@@ -21,7 +21,9 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p public
-          cp index.html lab.html warehouse.html style.css catalog.js labs.js public/
+          cp *.html *.js *.css public/
+          if [ -d engineering ]; then cp -r engineering public/; fi
+          if [ -d models ]; then cp -r models public/; fi
           cp -r worldforge public/
           touch public/.nojekyll
       - uses: actions/upload-pages-artifact@v4
