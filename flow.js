@@ -1,0 +1,17 @@
+/* Educational D2Q9 lattice Boltzmann + passive scalar transport. No engineering validation. */
+class Flow{
+ constructor(nx=96,ny=56,mode='thermal',opts={}){Object.assign(this,{nx,ny,mode,inlet:0.045,nu:.075,alpha:.045,supply:22,heat:6,fans:2,layout:'left',...opts});this.n=nx*ny;this.f=new Float32Array(this.n*9);this.next=new Float32Array(this.n*9);this.u=new Float32Array(this.n);this.v=new Float32Array(this.n);this.rho=new Float32Array(this.n);this.T=new Float32Array(this.n).fill(this.supply);this.tmp=new Float32Array(this.n);this.solid=new Uint8Array(this.n);this.hot=new Uint8Array(this.n);this.stepCount=0;this.cx=[0,1,0,-1,0,1,-1,-1,1];this.cy=[0,0,1,0,-1,1,1,-1,-1];this.w=[4/9,1/9,1/9,1/9,1/9,1/36,1/36,1/36,1/36];this.opp=[0,3,4,1,2,7,8,5,6];for(let i=0;i<this.n;i++)for(let k=0;k<9;k++)this.f[i*9+k]=this.w[k];this.geometry()}
+ geometry(){const {nx,ny}=this;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let i=y*nx+x;if(y===0||y===ny-1)this.solid[i]=1;if(this.mode==='wind'){let a=(x-nx*.35)/(nx*.085),b=(y-ny*.5)/(ny*.14);if(a*a+b*b<1)this.solid[i]=1}else{for(let j=0;j<8;j++){let X=Math.floor(nx*(.24+(j%4)*.16)),Y=Math.floor(ny*(.28+Math.floor(j/4)*.40));if(Math.abs(x-X)<=nx*.035&&Math.abs(y-Y)<=ny*.085)this.solid[i]=this.hot[i]=1}}}}
+ eq(k,r,u,v){let e=this.cx[k]*u+this.cy[k]*v;return this.w[k]*r*(1+3*e+4.5*e*e-1.5*(u*u+v*v))}
+ inletAt(y){if(this.mode==='wind')return true;for(let k=0;k<this.fans;k++)if(Math.abs(y-(k+.5)*this.ny/this.fans)<this.ny/(this.fans*4))return true;return false}
+ step(){let {nx,ny,f,next,solid,cx,cy,opp,u,v,rho,T,tmp}=this;let omega=1/(3*this.nu+.5);next.fill(0);
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let i=y*nx+x;if(solid[i])continue;let r=0,a=0,b=0;for(let k=0;k<9;k++){let q=f[i*9+k];r+=q;a+=q*cx[k];b+=q*cy[k]}if(!Number.isFinite(r)||r<.01)throw Error('數值不穩定，請重置或降低流速');a/=r;b/=r;rho[i]=r;u[i]=a;v[i]=b;for(let k=0;k<9;k++){let q=f[i*9+k]+omega*(this.eq(k,r,a,b)-f[i*9+k]),X=x+cx[k],Y=y+cy[k],j=Y*nx+X;if(X<0||X>=nx||Y<0||Y>=ny||solid[j])next[i*9+opp[k]]+=q;else next[j*9+k]+=q}}
+ // Approximate inlet/outlet reservoirs: equilibrium inlet, zero-gradient outlet.
+ for(let y=1;y<ny-1;y++){let left=y*nx,right=left+nx-1,rev=this.layout==='right',a=rev?right:left,b=rev?left:right,sign=rev?-1:1;if(this.inletAt(y)){for(let k=0;k<9;k++)next[a*9+k]=this.eq(k,1,sign*this.inlet,0)}for(let k=0;k<9;k++)next[b*9+k]=next[(b-sign)*9+k]}
+ this.f=next;this.next=f;
+ // Upwind advection, explicit diffusion, prescribed hot-surface flux proxy.
+ for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let i=y*nx+x;if(solid[i]){tmp[i]=T[i];continue}let c=T[i],ns=[x>0?i-1:i,x<nx-1?i+1:i,y>0?i-nx:i,y<ny-1?i+nx:i],z=ns.map(j=>solid[j]?c:T[j]),heat=ns.reduce((a,j)=>a+this.hot[j],0)*this.heat*.0015;let adv=-u[i]*(u[i]>=0?c-z[0]:z[1]-c)-v[i]*(v[i]>=0?c-z[2]:z[3]-c);tmp[i]=c+adv+this.alpha*(z.reduce((a,b)=>a+b,0)-4*c)+heat;if((this.layout==='right'?x===nx-1:x===0)&&this.inletAt(y))tmp[i]=this.supply}
+ this.T=tmp;this.tmp=T;this.stepCount++}
+ stats(){let sum=0,max=-Infinity,speed=0,count=0;for(let i=0;i<this.n;i++)if(!this.solid[i]){sum+=this.T[i];max=Math.max(max,this.T[i]);speed+=Math.hypot(this.u[i],this.v[i]);count++}return {mean:sum/count,max,speed:speed/count,steps:this.stepCount}}
+}
+if(typeof module!=='undefined')module.exports=Flow;
