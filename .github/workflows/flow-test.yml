@@ -13,3 +13,8 @@ jobs:
       - run: node tests/flow.cjs
       - run: node --check thermal.js
       - run: node --check catalog.js
+
+      - run: node --input-type=module --check < so101.js
+      - run: node --input-type=module --check < thermal3d.js
+      - run: node --input-type=module --check < hand.js
+      - run: node --check engineering.js
