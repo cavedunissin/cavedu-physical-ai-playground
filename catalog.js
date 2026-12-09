@@ -194,6 +194,16 @@ const LABS = [
     href: 'soft-grasping.html',
     featured: true,
     badge: '柔體物理'
+  },
+  {
+    id: 'vla',
+    name: 'VLA 視覺語言動作實驗室',
+    category: 'Vision-Language-Action',
+    group: 'perception',
+    tags: ['VLA', 'Action Chunk', 'RGB 224×224'],
+    desc: '六模式 VLA 教學沙盒：自然語言指令規劃、Action Chunk 視野、224×224 觀測與遠端 JSON 推論介面。',
+    href: 'vla.html',
+    badge: 'VLA 6-Mode'
   }
 ];
 
@@ -227,7 +237,8 @@ const CAVEDU_REFS = {
   so101: ['相關技術文章搜尋', 'https://blog.cavedu.com/?s=SO-101'],
   thermal3d: ['相關技術文章搜尋', 'https://blog.cavedu.com/?s=WebGPU'],
   photo: ['CFD 相關文章搜尋', 'https://blog.cavedu.com/?s=CFD'],
-  softgrasp: ['機器人相關教學', 'https://blog.cavedu.com/?s=robot']
+  softgrasp: ['機器人相關教學', 'https://blog.cavedu.com/?s=robot'],
+  vla: ['VLA 與機器人學習文章搜尋', 'https://blog.cavedu.com/?s=VLA']
 };
 
 const NVIDIA_REFS = {
@@ -252,7 +263,8 @@ const NVIDIA_REFS = {
   so101: ['Isaac Lab 官方文件', 'https://isaac-sim.github.io/IsaacLab/main/'],
   thermal3d: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
   photo: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
-  softgrasp: ['Isaac Lab 延伸學習', 'https://isaac-sim.github.io/IsaacLab/main/']
+  softgrasp: ['Isaac Lab 延伸學習', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  vla: ['NVIDIA Isaac GR00T', 'https://github.com/NVIDIA/Isaac-GR00T']
 };
 
 function resourceLinks(id) {
@@ -873,6 +885,45 @@ function thumbnail(c, id, t = 0) {
     x.fillStyle = '#4fa99c';
     x.fillRect(144 + squeeze, 64, 7, 36);
     x.fillRect(209 - squeeze, 64, 7, 36);
+  } else if (id === 'vla') {
+    // Vision (224x224 box) + Language token pill -> Action Chunk trajectory + arm
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 1.6;
+    x.strokeRect(22, 30, 74, 56);
+    x.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    x.fillRect(22, 30, 74, 56);
+    x.fillStyle = '#ef5350';
+    x.fillRect(42, 54, 16, 16);
+    x.fillStyle = '#a9ec70';
+    x.font = '9px monospace';
+    x.fillText('RGB 224', 32, 44);
+    // Language prompt pill
+    x.fillStyle = 'rgba(169, 236, 112, 0.14)';
+    x.strokeStyle = '#a9ec70';
+    x.fillRect(22, 98, 96, 26);
+    x.strokeRect(22, 98, 96, 26);
+    x.fillStyle = '#e8eff4';
+    x.fillText('"Pick red..."', 30, 114);
+    // Action chunk dotted arc to target bin
+    x.strokeStyle = '#a9ec70';
+    x.setLineDash([4, 4]);
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(156, 94);
+    x.quadraticCurveTo(222, 24, 294, 96);
+    x.stroke();
+    x.setLineDash([]);
+    for (let k = 0; k <= 5; k++) {
+      const u = k / 5;
+      const ax = (1 - u) * (1 - u) * 156 + 2 * (1 - u) * u * 222 + u * u * 294;
+      const ay = (1 - u) * (1 - u) * 94 + 2 * (1 - u) * u * 24 + u * u * 96;
+      x.fillStyle = k === 5 ? '#f59e0b' : '#a9ec70';
+      x.beginPath();
+      x.arc(ax, ay, 4, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.strokeStyle = '#38bdf8';
+    x.strokeRect(274, 96, 44, 28);
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VLA 遠端推論介面說明 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html">CAVEDU<span> / Physical AI</span></a>
+    <nav>
+      <a href="vla.html">返回 VLA 實驗 ↗</a>
+      <a href="index.html#labs">全部實驗</a>
+    </nav>
+  </header>
+  <main>
+    <small>VLA REMOTE ADAPTER · JSON PROTOCOL</small>
+    <h2>VLA 遠端推論轉接器規格</h2>
+    <p>當你在 <a href="vla.html" style="color:var(--accent)">VLA Labs</a> 選擇「Remote JSON adapter」時，瀏覽器會以 HTTPS <code>POST</code> 傳送 JSON 狀態至你自備的轉接伺服器，並期望回傳一組 Action Chunk。</p>
+
+    <section class="panel" style="margin-bottom:20px">
+      <h3>1. Request JSON 格式</h3>
+      <pre style="white-space:pre-wrap;overflow:auto">{
+  "prompt": "Put the red cube into the blue container.",
+  "horizon": 8,
+  "state": { "ee": [430, 185], "grip": 1, "joints": [-0.82, -1.45] },
+  "objects": [
+    { "id": "red_cube", "x": 390, "y": 382, "fragile": false }
+  ],
+  "bins": [
+    { "id": "blue_bin", "x": 655, "y": 365 }
+  ]
+}</pre>
+    </section>
+
+    <section class="panel" style="margin-bottom:20px">
+      <h3>2. Response JSON 格式</h3>
+      <pre style="white-space:pre-wrap;overflow:auto">{
+  "actions": [
+    { "x": 410, "y": 240, "grip": 1.0, "label": "approach" },
+    { "x": 395, "y": 310, "grip": 1.0, "label": "descend" }
+  ]
+}</pre>
+      <p>伺服器需開放 CORS（<code>Access-Control-Allow-Origin</code>）以允許 GitHub Pages 網域呼叫。此協議為輕量教學用 HTTP JSON 包裝，不直接相容 OpenPI 原生 WebSocket 協定。</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -17,6 +17,7 @@ jobs:
       - run: node --check thermal.js
       - run: node --check engineering.js
       - run: node --check tech-info.js
+      - run: node --check vla.js
       - run: node --check worldforge/engine.js
       - run: node --input-type=module --check < so101.js
       - run: node --input-type=module --check < thermal3d.js

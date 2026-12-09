@@ -1,0 +1,514 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('view');
+  const ctx = canvas.getContext('2d');
+  const obsCanvas = $('obs');
+  const obsCtx = obsCanvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const BASE = { x: 260, y: 420 };
+  const L1 = 220;
+  const L2 = 200;
+
+  const MODES = [
+    {
+      id: 'vla',
+      label: '01 指令到動作',
+      heading: 'VLA 指令到動作沙盒',
+      desc: '輸入自然語言指令，由規則式代理拆解目標物體與容器，透過平面雙連桿 IK 執行抓取與放置。'
+    },
+    {
+      id: 'chunk',
+      label: '02 Action Chunking',
+      heading: 'Action Chunking 動作塊視野',
+      desc: '調整 Action Horizon（1–16 步），觀察一次預測多步動作塊與逐幀閉迴路重新規劃的差異。'
+    },
+    {
+      id: 'obs',
+      label: '03 RGB 觀測管線',
+      heading: '虛擬 224×224 RGB 觀測',
+      desc: '將工作空間即時渲染為標準 224×224 視覺輸入張量，對照真實場景狀態與語意條件。'
+    },
+    {
+      id: 'soft',
+      label: '04 語意輕柔夾取',
+      heading: '語意條件化安全夾取',
+      desc: '當指令含 gently / strawberry / balloon 等語意時，自動調降末端速度與夾持力門檻。'
+    },
+    {
+      id: 'dataset',
+      label: '05 軌跡資料匯出',
+      heading: 'VLA Episode 資料收集與匯出',
+      desc: '執行任務時自動記錄每步的指令、關節角度、夾爪開合與 Action Chunk，可匯出 JSON 供教學分析。'
+    },
+    {
+      id: 'remote',
+      label: '06 遠端推論介面',
+      heading: 'Remote JSON Adapter 模式',
+      desc: '將目前狀態與指令以 HTTPS POST 送往自備推論轉接器（如 OpenPI / OpenVLA / GR00T 包裝服務）。'
+    }
+  ];
+
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  let activeMode = new URLSearchParams(location.search).get('mode') || 'vla';
+  if (!MODES.some(m => m.id === activeMode)) activeMode = 'vla';
+
+  let running = false;
+  let raf = 0;
+  let tickCount = 0;
+  let ee = { x: 430, y: 200, grip: 1 }; // grip: 1 open, 0 closed
+  let heldId = null;
+  let objects = [];
+  let bins = [];
+  let planQueue = []; // array of { x, y, grip, gentle, label }
+  let currentChunk = [];
+  let episodeLog = [];
+
+  function initScene(randomize = false) {
+    const jitter = () => (randomize ? (Math.random() - 0.5) * 70 : 0);
+    objects = [
+      { id: 'red_cube', name: 'red cube', color: '#ef5350', x: clamp(390 + jitter(), 310, 560), y: 382, r: 17, kind: 'cube', fragile: false },
+      { id: 'green_cube', name: 'green cube', color: '#66bb6a', x: clamp(465 + jitter(), 310, 560), y: 382, r: 17, kind: 'cube', fragile: false },
+      { id: 'strawberry', name: 'strawberry', color: '#f06292', x: clamp(530 + jitter(), 330, 580), y: 384, r: 15, kind: 'berry', fragile: true },
+      { id: 'balloon', name: 'balloon', color: '#ffb74d', x: clamp(335 + jitter(), 300, 540), y: 378, r: 20, kind: 'balloon', fragile: true }
+    ];
+    bins = [
+      { id: 'blue_bin', name: 'blue container', color: '#38bdf8', x: 655, y: 365, w: 96, h: 48 },
+      { id: 'yellow_bin', name: 'yellow container', color: '#facc15', x: 655, y: 270, w: 96, h: 48 },
+      { id: 'safe_area', name: 'safe area', color: '#a9ec70', x: 110, y: 365, w: 100, h: 48 }
+    ];
+    ee = { x: 430, y: 185, grip: 1 };
+    heldId = null;
+    planQueue = [];
+    currentChunk = [];
+    episodeLog = [];
+    tickCount = 0;
+    running = false;
+    $('status').textContent = '場景已就緒';
+    render();
+    updateOutput();
+  }
+
+  function solveIK(tx, ty) {
+    const dx = tx - BASE.x;
+    const dy = ty - BASE.y;
+    const raw = Math.hypot(dx, dy);
+    const d = clamp(raw, Math.abs(L1 - L2) + 1, L1 + L2 - 1);
+    const cosB = clamp((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1);
+    const b = -Math.acos(cosB);
+    const a = Math.atan2(dy, dx) - Math.atan2(L2 * Math.sin(b), L1 + L2 * Math.cos(b));
+    const ex = BASE.x + L1 * Math.cos(a);
+    const ey = BASE.y + L1 * Math.sin(a);
+    const fx = ex + L2 * Math.cos(a + b);
+    const fy = ey + L2 * Math.sin(a + b);
+    return { a, b, ex, ey, fx, fy };
+  }
+
+  function parseInstruction(text) {
+    const t = text.toLowerCase();
+    const gentle = t.includes('gently') || t.includes('soft') || t.includes('strawberry') || t.includes('balloon');
+    const tasks = [];
+
+    if (t.includes('sort')) {
+      tasks.push({ objId: 'red_cube', binId: 'blue_bin', gentle: false });
+      tasks.push({ objId: 'green_cube', binId: 'yellow_bin', gentle: false });
+      return tasks;
+    }
+
+    let objId = 'red_cube';
+    if (t.includes('green')) objId = 'green_cube';
+    else if (t.includes('straw') || t.includes('berry')) objId = 'strawberry';
+    else if (t.includes('balloon')) objId = 'balloon';
+
+    let binId = 'blue_bin';
+    if (t.includes('yellow')) binId = 'yellow_bin';
+    else if (t.includes('safe') || t.includes('left')) binId = 'safe_area';
+    else if (objId === 'strawberry' && !t.includes('blue')) binId = 'safe_area';
+
+    tasks.push({ objId, binId, gentle });
+    return tasks;
+  }
+
+  function buildPlanFromPrompt() {
+    const tasks = parseInstruction($('prompt').value || '');
+    const steps = [];
+    for (const task of tasks) {
+      const obj = objects.find(o => o.id === task.objId);
+      const bin = bins.find(b => b.id === task.binId);
+      if (!obj || !bin) continue;
+      const gripClosed = task.gentle ? 0.35 : 0.12;
+      steps.push({ x: obj.x, y: obj.y - 80, grip: 1, gentle: task.gentle, label: 'Approach ' + obj.name });
+      steps.push({ x: obj.x, y: obj.y - 4, grip: 1, gentle: task.gentle, label: 'Descend to ' + obj.name });
+      steps.push({ x: obj.x, y: obj.y - 4, grip: gripClosed, gentle: task.gentle, label: (task.gentle ? 'Gentle grasp ' : 'Grasp ') + obj.name });
+      steps.push({ x: obj.x, y: 185, grip: gripClosed, gentle: task.gentle, label: 'Lift ' + obj.name });
+      steps.push({ x: bin.x, y: Math.min(185, bin.y - 70), grip: gripClosed, gentle: task.gentle, label: 'Move to ' + bin.name });
+      steps.push({ x: bin.x, y: bin.y - 10, grip: gripClosed, gentle: task.gentle, label: 'Lower into ' + bin.name });
+      steps.push({ x: bin.x, y: bin.y - 10, grip: 1, gentle: task.gentle, label: 'Release ' + obj.name });
+      steps.push({ x: bin.x, y: 185, grip: 1, gentle: task.gentle, label: 'Retract' });
+    }
+    return steps;
+  }
+
+  function generateRuleChunk() {
+    const horizon = +$('horizon').value;
+    const speed = +$('speed').value;
+    if (!planQueue.length) return [];
+    const chunk = [];
+    let cx = ee.x;
+    let cy = ee.y;
+    let cg = ee.grip;
+    let qIdx = 0;
+
+    for (let k = 0; k < horizon; k++) {
+      if (qIdx >= planQueue.length) break;
+      const wp = planQueue[qIdx];
+      const stepDist = wp.gentle ? Math.max(4, speed * 1.4) : speed * 2.4;
+      const dx = wp.x - cx;
+      const dy = wp.y - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > stepDist) {
+        cx += (dx / dist) * stepDist;
+        cy += (dy / dist) * stepDist;
+      } else {
+        cx = wp.x;
+        cy = wp.y;
+        cg += clamp(wp.grip - cg, -0.25, 0.25);
+        if (Math.abs(wp.grip - cg) < 0.05) {
+          cg = wp.grip;
+          qIdx++;
+        }
+      }
+      chunk.push({ x: Math.round(cx), y: Math.round(cy), grip: Number(cg.toFixed(2)), label: wp.label });
+    }
+    return chunk;
+  }
+
+  async function fetchRemoteChunk() {
+    const url = $('endpoint').value.trim();
+    if (!url) throw Error('請先填寫遠端 HTTPS endpoint，或切回 Browser rule-based policy。');
+    const ik = solveIK(ee.x, ee.y);
+    const payload = {
+      prompt: $('prompt').value,
+      horizon: +$('horizon').value,
+      state: { ee: [ee.x, ee.y], grip: ee.grip, joints: [ik.a, ik.b] },
+      objects: objects.map(o => ({ id: o.id, x: o.x, y: o.y, fragile: o.fragile })),
+      bins: bins.map(b => ({ id: b.id, x: b.x, y: b.y }))
+    };
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw Error('遠端推論服務回傳 HTTP ' + res.status);
+    const data = await res.json();
+    if (!Array.isArray(data.actions) || !data.actions.length) {
+      throw Error('遠端回應缺少非空的 actions 陣列');
+    }
+    return data.actions.slice(0, +$('horizon').value);
+  }
+
+  async function executeStep() {
+    try {
+      if (!currentChunk.length) {
+        if ($('policy').value === 'remote') {
+          $('status').textContent = '正在向遠端推論介面請求 Action Chunk…';
+          currentChunk = await fetchRemoteChunk();
+        } else {
+          if (!planQueue.length) planQueue = buildPlanFromPrompt();
+          currentChunk = generateRuleChunk();
+        }
+      }
+
+      if (!currentChunk.length) {
+        running = false;
+        $('status').textContent = '任務已完成（佇列為空）';
+        render();
+        updateOutput();
+        return;
+      }
+
+      const act = currentChunk.shift();
+      ee.x = clamp(act.x, 40, W - 40);
+      ee.y = clamp(act.y, 40, H - 55);
+      ee.grip = clamp(act.grip, 0, 1);
+
+      // Pop satisfied waypoints from rule queue
+      if (planQueue.length) {
+        const wp = planQueue[0];
+        if (Math.hypot(wp.x - ee.x, wp.y - ee.y) < 6 && Math.abs(wp.grip - ee.grip) < 0.08) {
+          planQueue.shift();
+        }
+      }
+
+      // Grasp / release attachment approximation
+      if (!heldId && ee.grip < 0.5) {
+        const target = objects.find(o => Math.hypot(o.x - ee.x, o.y - ee.y) < 30);
+        if (target) heldId = target.id;
+      } else if (heldId && ee.grip > 0.7) {
+        const obj = objects.find(o => o.id === heldId);
+        if (obj) {
+          const inBin = bins.find(b => Math.abs(obj.x - b.x) < b.w / 2 && Math.abs(obj.y - b.y) < b.h);
+          obj.y = inBin ? inBin.y : 382;
+        }
+        heldId = null;
+      }
+
+      if (heldId) {
+        const obj = objects.find(o => o.id === heldId);
+        if (obj) {
+          obj.x = ee.x;
+          obj.y = ee.y + 8;
+        }
+      }
+
+      tickCount++;
+      const ik = solveIK(ee.x, ee.y);
+      episodeLog.push({
+        step: tickCount,
+        prompt: $('prompt').value,
+        action: act,
+        joints: [Number(ik.a.toFixed(3)), Number(ik.b.toFixed(3))],
+        held: heldId
+      });
+
+      $('status').textContent = `執行中（步數 ${tickCount}）：${act.label || 'Action Chunk'}`;
+      render();
+      updateOutput();
+    } catch (e) {
+      running = false;
+      $('status').textContent = '執行失敗：' + e.message;
+    }
+  }
+
+  function render() {
+    // Main workspace
+    ctx.fillStyle = '#0d1721';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(148, 184, 209, 0.09)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 40) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // Table surface
+    ctx.fillStyle = '#1b2b38';
+    ctx.fillRect(0, 405, W, 75);
+
+    // Bins
+    for (const b of bins) {
+      ctx.fillStyle = b.color + '24';
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 2;
+      ctx.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+      ctx.strokeRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+      ctx.fillStyle = '#e8eff4';
+      ctx.font = '12px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.name, b.x, b.y + b.h / 2 + 16);
+    }
+
+    // Action chunk trajectory preview
+    if (currentChunk.length) {
+      ctx.strokeStyle = 'rgba(169, 236, 112, 0.7)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ee.x, ee.y);
+      for (const act of currentChunk) ctx.lineTo(act.x, act.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const act of currentChunk) {
+        ctx.fillStyle = '#a9ec70';
+        ctx.beginPath();
+        ctx.arc(act.x, act.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Objects
+    for (const o of objects) {
+      ctx.fillStyle = o.color;
+      if (o.kind === 'cube') {
+        ctx.fillRect(o.x - o.r, o.y - o.r, o.r * 2, o.r * 2);
+      } else {
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#eef4f8';
+      ctx.font = '11px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(o.name, o.x, o.y - o.r - 6);
+    }
+
+    // Planar 2-link arm
+    const ik = solveIK(ee.x, ee.y);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(BASE.x, BASE.y);
+    ctx.lineTo(ik.ex, ik.ey);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#a9ec70';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(ik.ex, ik.ey);
+    ctx.lineTo(ik.fx, ik.fy);
+    ctx.stroke();
+
+    for (const [jx, jy] of [[BASE.x, BASE.y], [ik.ex, ik.ey], [ik.fx, ik.fy]]) {
+      ctx.fillStyle = '#eef4f8';
+      ctx.beginPath();
+      ctx.arc(jx, jy, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Parallel gripper jaws
+    const spread = 8 + ee.grip * 14;
+    ctx.strokeStyle = '#eef4f8';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(ik.fx - spread, ik.fy);
+    ctx.lineTo(ik.fx - spread, ik.fy + 20);
+    ctx.moveTo(ik.fx + spread, ik.fy);
+    ctx.lineTo(ik.fx + spread, ik.fy + 20);
+    ctx.stroke();
+
+    // Render 224x224 virtual RGB observation crop
+    obsCtx.fillStyle = '#0a121a';
+    obsCtx.fillRect(0, 0, 224, 224);
+    obsCtx.drawImage(canvas, 60, 40, 680, 420, 0, 0, 224, 224);
+    obsCtx.strokeStyle = 'rgba(169, 236, 112, 0.5)';
+    obsCtx.strokeRect(1, 1, 222, 222);
+    obsCtx.fillStyle = '#a9ec70';
+    obsCtx.font = '11px monospace';
+    obsCtx.textAlign = 'left';
+    obsCtx.fillText('RGB 224x224 · t=' + tickCount, 8, 16);
+  }
+
+  function updateOutput() {
+    const ik = solveIK(ee.x, ee.y);
+    $('output').textContent = JSON.stringify(
+      {
+        mode: activeMode,
+        policy: $('policy').value,
+        horizon: +$('horizon').value,
+        step: tickCount,
+        held: heldId,
+        joints_rad: [Number(ik.a.toFixed(3)), Number(ik.b.toFixed(3))],
+        ee: { x: Math.round(ee.x), y: Math.round(ee.y), grip: Number(ee.grip.toFixed(2)) },
+        next_chunk: currentChunk.slice(0, 4)
+      },
+      null,
+      2
+    );
+  }
+
+  function renderTabs() {
+    const root = $('tabs');
+    root.innerHTML = '';
+    for (const m of MODES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = m.id === activeMode ? '' : 'secondary';
+      btn.textContent = m.label;
+      btn.onclick = () => {
+        activeMode = m.id;
+        if (m.id === 'remote') $('policy').value = 'remote';
+        else $('policy').value = 'rule';
+        applyModeUI();
+      };
+      root.append(btn);
+    }
+  }
+
+  function applyModeUI() {
+    const m = MODES.find(x => x.id === activeMode) || MODES[0];
+    $('heading').textContent = m.heading;
+    $('desc').textContent = m.desc;
+    renderTabs();
+
+    const spec = $('specific');
+    spec.innerHTML = '';
+    if (activeMode === 'dataset') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'secondary';
+      btn.textContent = '匯出 Episode JSON（' + episodeLog.length + ' 步）';
+      btn.onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify({ format: 'cavedu-vla-episode-v1', steps: episodeLog }, null, 2)], {
+            type: 'application/json'
+          })
+        );
+        a.download = 'vla-episode.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      spec.append(btn);
+    } else if (activeMode === 'soft') {
+      $('prompt').value = 'Pick up the strawberry gently.';
+    }
+    updateOutput();
+  }
+
+  async function loop() {
+    if (!running) return;
+    await executeStep();
+    if (running) {
+      raf = setTimeout(loop, Math.max(40, 220 - +$('speed').value * 14));
+    }
+  }
+
+  $('preset').onchange = () => {
+    $('prompt').value = $('preset').value;
+    planQueue = [];
+    currentChunk = [];
+  };
+  $('horizon').oninput = () => {
+    $('hv').value = $('horizon').value;
+    currentChunk = [];
+    updateOutput();
+  };
+  $('run').onclick = () => {
+    if (!running) {
+      if (!planQueue.length && !currentChunk.length) planQueue = buildPlanFromPrompt();
+      running = true;
+      loop();
+    }
+  };
+  $('step').onclick = () => {
+    running = false;
+    clearTimeout(raf);
+    executeStep();
+  };
+  $('stop').onclick = () => {
+    running = false;
+    clearTimeout(raf);
+    $('status').textContent = '已停止';
+  };
+  $('reset').onclick = () => {
+    clearTimeout(raf);
+    initScene(false);
+  };
+  $('random').onclick = () => {
+    clearTimeout(raf);
+    initScene(true);
+  };
+
+  initScene(false);
+  applyModeUI();
+})();
