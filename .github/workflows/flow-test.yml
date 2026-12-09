@@ -1,4 +1,4 @@
-name: Flow solver tests
+name: Flow solver & syntax tests
 on: [push, workflow_dispatch]
 permissions:
   contents: read
@@ -11,13 +11,17 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/flow.cjs
-      - run: node --check thermal.js
       - run: node --check catalog.js
-
+      - run: node --check landing.js
+      - run: node --check labs.js
+      - run: node --check thermal.js
+      - run: node --check engineering.js
+      - run: node --check tech-info.js
+      - run: node --check worldforge/engine.js
       - run: node --input-type=module --check < so101.js
       - run: node --input-type=module --check < thermal3d.js
       - run: node --input-type=module --check < hand.js
-      - run: node --check engineering.js
-
       - run: node --input-type=module --check < photo-cfd.js
-      - run: node --check tech-info.js
+      - run: node --input-type=module --check < soft-grasping.js
+      - run: node --input-type=module --check < soft-grasping-extra.js
+      - run: node --input-type=module --check < worldforge/assets.js

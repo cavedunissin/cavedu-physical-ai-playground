@@ -1,29 +1,887 @@
-const LABS=[
-{id:'world',name:'文字生成模擬世界',category:'生成式模擬',desc:'輸入文字建立倉庫，觀察自主移動機器人導航。',href:'warehouse.html'},
-{id:'asset',name:'SimReady 資產工作室',category:'資產與物理',desc:'匯入模型或以照片近似生成杯子，加入碰撞體。',href:'worldforge/index.html'},
-{id:'arm',name:'機械手臂操作實驗',category:'運動學',desc:'點選目標，求解平面雙連桿逆向運動學。'},
-{id:'slam',name:'SLAM 建圖探索',category:'感知',desc:'操控機器人，以虛擬測距感測器建立佔據網格。'},
-{id:'fleet',name:'群體智慧',category:'多代理系統',desc:'探索多機器人的目標追蹤與局部避讓。'},
-{id:'learn',name:'機器人學習競技場',category:'強化學習',desc:'在離散網格環境訓練 Q-learning 控制器。'},
-{id:'data',name:'合成資料工廠',category:'電腦視覺',desc:'隨機生成場景並匯出影像及二維標註。'},
-{id:'drive',name:'自主駕駛實驗',category:'控制',desc:'追蹤道路並依距離控制煞車。'},
-{id:'human',name:'人形機器人實驗',category:'平衡',desc:'探索關節姿態與重心投影。'},
-{id:'drone',name:'無人機飛行實驗',category:'PD 控制',desc:'調整垂直飛行控制器並追蹤目標高度。'},
-{id:'gap',name:'Sim2Real 挑戰',category:'穩健控制',desc:'比較同一控制器在不同質量與阻力下的表現。'},
-{id:'factory',name:'AI 智慧工廠',category:'排程',desc:'比較派工策略與設備故障的影響。'}];
-function thumbnail(c,id,t=0){const x=c.getContext('2d'),w=c.width,h=c.height;x.fillStyle='#101c27';x.fillRect(0,0,w,h);x.strokeStyle='#263b49';for(let i=-w;i<2*w;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i-w*.35,h);x.stroke()}for(let j=0;j<h;j+=24){x.beginPath();x.moveTo(0,j);x.lineTo(w,j);x.stroke()}x.save();x.scale(w/360,h/155);x.strokeStyle='#9bea78';x.fillStyle='#9bea78';if(['world','fleet','slam','factory'].includes(id)){for(let i=0;i<9;i++){x.fillStyle='#344c5c';x.fillRect(35+(i%3)*105,20+Math.floor(i/3)*45,66,22)}for(let i=0;i<6;i++){let a=i*1.7+t*.012,px=180+145*Math.sin(a),py=77+57*Math.cos(a*1.3);x.fillStyle='#a9ec70';x.fillRect(px-7,py-5,14,10);x.strokeStyle='#a9ec7040';x.beginPath();x.arc(px,py,18,0,Math.PI*2);x.stroke()}}else if(id==='arm'||id==='human'){x.lineWidth=12;x.lineCap='round';x.beginPath();x.moveTo(110,130);x.lineTo(155,50);x.lineTo(240,83);x.stroke();x.fillStyle='#eee';x.beginPath();x.arc(155,50,7,0,7);x.fill()}else if(id==='asset'){x.strokeStyle='#a9ec70';x.lineWidth=2;x.strokeRect(115,32,115,100);for(let i=0;i<7;i++){x.beginPath();x.ellipse(165,45+i*12,42,10,0,0,7);x.stroke()}x.beginPath();x.arc(213,75,25,-1.5,1.5);x.stroke()}else if(id==='data'||id==='learn'){for(let i=0;i<9;i++){x.fillStyle=['#a9ec70','#55b5e7','#f2b86b'][i%3];x.fillRect(35+i%5*65,25+Math.floor(i/5)*65,25,25);x.strokeRect(30+i%5*65,20+Math.floor(i/5)*65,35,35)}}else{x.lineWidth=3;x.beginPath();for(let i=0;i<300;i++)x.lineTo(30+i,80+38*Math.sin(i*.027)*Math.exp(-i/160));x.stroke();x.strokeStyle='#55b5e7';x.beginPath();x.moveTo(20,80);x.lineTo(340,80);x.stroke()}x.restore()}
+const LABS = [
+  {
+    id: 'world',
+    name: '文字生成模擬世界',
+    category: '生成式模擬',
+    group: 'systems',
+    tags: ['A*', 'Canvas 2D', 'USD Export'],
+    desc: '輸入中英文描述建立智慧倉庫，即時觀察多台自主移動機器人導航、LiDAR 掃描與動態避障。',
+    href: 'warehouse.html'
+  },
+  {
+    id: 'asset',
+    name: 'SimReady 資產工作室',
+    category: '資產與物理',
+    group: 'systems',
+    tags: ['Three.js', 'Rapier WASM', 'GLB/STL'],
+    desc: '匯入 3D 模型或以照片近似生成容器，配置質量、摩擦係數與碰撞體並測試剛體物理。',
+    href: 'worldforge/index.html'
+  },
+  {
+    id: 'arm',
+    name: '機械手臂操作實驗',
+    category: '運動學',
+    group: 'robotics',
+    tags: ['2-Link IK', 'Canvas 2D'],
+    desc: '點選工作空間內任意目標，即時求解平面雙連桿逆向運動學與肘部構型切換。'
+  },
+  {
+    id: 'slam',
+    name: 'SLAM 建圖探索',
+    category: '感知',
+    group: 'perception',
+    tags: ['Occupancy Grid', 'Raycasting'],
+    desc: '操控機器人探索未知空間，以虛擬測距感測器即時建立二維佔據網格地圖。'
+  },
+  {
+    id: 'fleet',
+    name: '群體智慧',
+    category: '多代理系統',
+    group: 'systems',
+    tags: ['Multi-Agent', 'Local Avoidance'],
+    desc: '探索多台機器人在共享空間中的目標追蹤、局部避讓半徑與壅塞現象。'
+  },
+  {
+    id: 'learn',
+    name: '機器人學習競技場',
+    category: '強化學習',
+    group: 'perception',
+    tags: ['Q-Learning', 'MDP'],
+    desc: '在離散網格環境中訓練表格式 Q-learning 控制器，觀察探索率與策略收斂過程。'
+  },
+  {
+    id: 'data',
+    name: '合成資料工廠',
+    category: '電腦視覺',
+    group: 'perception',
+    tags: ['Synthetic Data', 'PNG + JSON'],
+    desc: '以隨機種子大量生成場景，一鍵匯出影像與標準二維邊界框（BBox）標註資料。'
+  },
+  {
+    id: 'drive',
+    name: '自主駕駛實驗',
+    category: '控制',
+    group: 'robotics',
+    tags: ['Path Tracking', 'AEB'],
+    desc: '模擬彎道車道追蹤、轉向增益調整與前方障礙物距離煞車控制。'
+  },
+  {
+    id: 'human',
+    name: '人形機器人實驗',
+    category: '平衡',
+    group: 'robotics',
+    tags: ['COM Projection', 'Statics'],
+    desc: '調整軀幹傾角、膝關節與手臂姿態，觀察加權重心投影與足部支撐裕度。'
+  },
+  {
+    id: 'drone',
+    name: '無人機飛行實驗',
+    category: 'PD 控制',
+    group: 'robotics',
+    tags: ['PD Control', 'Dynamics'],
+    desc: '調整比例與微分增益，觀察垂直飛行器的目標高度追蹤、超越量與穩定時間。'
+  },
+  {
+    id: 'gap',
+    name: 'Sim2Real 挑戰',
+    category: '穩健控制',
+    group: 'robotics',
+    tags: ['Domain Gap', 'Robustness'],
+    desc: '對比同一組控制器在不同質量與空氣阻力擾動下的軌跡誤差與穩健性。'
+  },
+  {
+    id: 'factory',
+    name: 'AI 智慧工廠',
+    category: '排程',
+    group: 'systems',
+    tags: ['Queueing', 'Scheduling'],
+    desc: '以離散事件佇列模型比較輪詢與最短佇列派工策略在設備故障時的產能影響。'
+  },
+  {
+    id: 'air',
+    name: 'CFD 氣流模擬',
+    category: '流體力學',
+    group: 'fluid',
+    tags: ['D2Q9 LBM', 'CPU Solver'],
+    desc: '以 D2Q9 格子波茲曼法求解二維流場，觀察流道導流板與設備周圍的流速分布。',
+    href: 'thermal.html?mode=air'
+  },
+  {
+    id: 'thermal',
+    name: '廠房熱流數位孿生原型',
+    category: '熱傳',
+    group: 'fluid',
+    tags: ['Passive Scalar', 'D2Q9 LBM'],
+    desc: '結合流場與被動溫度純量傳輸，觀察發熱機櫃周圍的對流冷卻與熱點擴散。',
+    href: 'thermal.html?mode=thermal'
+  },
+  {
+    id: 'hvac',
+    name: '空調配置比較',
+    category: '工程模擬',
+    group: 'fluid',
+    tags: ['HVAC', 'A/B Compare'],
+    desc: '在相同初始條件下進行 600 步對照，比較左右送風配置、風口數與死角溫度。',
+    href: 'thermal.html?mode=hvac'
+  },
+  {
+    id: 'wind',
+    name: '虛擬風洞',
+    category: '流體力學',
+    group: 'fluid',
+    tags: ['Wake Flow', 'D2Q9 LBM'],
+    desc: '調整入口流速與運動黏度，即時觀察圓柱障礙物周圍的速度場與尾流渦街。',
+    href: 'thermal.html?mode=wind'
+  },
+  {
+    id: 'hand',
+    name: 'MediaPipe 手勢遙操作',
+    category: '機器人控制',
+    group: 'robotics',
+    tags: ['MediaPipe', 'Teleop', 'JSON'],
+    desc: '透過本機攝影機手部關鍵點追蹤控制平面機械臂與夾爪，支援軌跡錄製與重播。',
+    href: 'hand.html',
+    badge: 'MediaPipe'
+  },
+  {
+    id: 'engineering',
+    name: 'OpenFOAM 工程案例與 AI 工具鏈',
+    category: '工程 CFD',
+    group: 'fluid',
+    tags: ['OpenFOAM', 'Reynolds', 'Python'],
+    desc: '即時計算雷諾數並產出 OpenFOAM 矩形流道案例腳本，銜接真實工程 CFD 與 PhysicsNeMo。',
+    href: 'engineering.html'
+  },
+  {
+    id: 'so101',
+    name: 'SO-101 MuJoCo 動力學',
+    category: '機器人動力學',
+    group: 'robotics',
+    tags: ['MuJoCo WASM', 'MJCF', '6-DOF'],
+    desc: '在瀏覽器載入官方 MuJoCo WASM 與 SO-101 原始 MJCF 模型，支援六軸致動器與手勢映射。',
+    href: 'so101.html',
+    featured: true,
+    badge: 'MuJoCo WASM'
+  },
+  {
+    id: 'thermal3d',
+    name: 'WebGPU 三維熱傳',
+    category: '科學運算',
+    group: 'fluid',
+    tags: ['WebGPU', 'WGSL', '3D Grid'],
+    desc: '利用 WebGPU Compute Shader 加速 64×40×24 三維對流擴散計算與互動高度切片檢視。',
+    href: 'thermal3d.html',
+    badge: 'WebGPU'
+  },
+  {
+    id: 'photo',
+    name: 'Photo-to-CFD 照片到虛擬風洞',
+    category: '旗艦實驗',
+    group: 'fluid',
+    tags: ['Three.js', 'GLB/OBJ/STL', 'LBM'],
+    desc: '上傳照片擠出輪廓或匯入三維網格，投影至二維虛擬風洞並自動比較多角度尾流表現。',
+    href: 'photo-cfd.html',
+    featured: true,
+    badge: '旗艦實驗'
+  },
+  {
+    id: 'softgrasp',
+    name: '柔性物體夾取實驗室',
+    category: '柔體物理與控制',
+    group: 'robotics',
+    tags: ['PBD Soft Body', 'Three.js', 'Q-Learning'],
+    desc: '六種易損物體 × 五種夾爪近似配置，探索柔體變形、接觸負荷熱圖、力回授與安全夾力搜尋。',
+    href: 'soft-grasping.html',
+    featured: true,
+    badge: '柔體物理'
+  }
+];
 
-const CAVEDU_REFS={world:['SimReady Central 倉儲場景教學','https://blog.cavedu.com/2026/11/09/simready-central-isaac-sim-tutorial/'],asset:['碰撞與摩擦力設定教學','https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/'],arm:['CAD／URDF 到 Isaac Sim','https://blog.cavedu.com/2026/11/14/isaac-sim-cad-urdf-physics-pitfalls/'],slam:['Jetson AMR × ROS 2 建圖與導航','https://blog.cavedu.com/2026/02/12/nvidia-jetson-amr-ros/'],fleet:['Jetson AMR × ROS 2','https://blog.cavedu.com/2026/02/12/nvidia-jetson-amr-ros/'],learn:['SO-101 虛實整合課程','https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/'],data:['NVIDIA Isaac 機器人實作坊','https://blog.cavedu.com/2025/12/22/nvidia-dli-isaac-robotics-workshop/'],drive:['Jetson AMR × ROS 2','https://blog.cavedu.com/2026/02/12/nvidia-jetson-amr-ros/'],human:['CAD／URDF 與物理設定','https://blog.cavedu.com/2026/11/14/isaac-sim-cad-urdf-physics-pitfalls/'],drone:['Isaac Sim 物理設定','https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/'],gap:['SO-101 Sim-to-Real 實作','https://blog.cavedu.com/2026/11/25/post-1795575330'],factory:['SimReady 倉儲場景','https://blog.cavedu.com/2026/11/09/simready-central-isaac-sim-tutorial/']};
-const NVIDIA_REFS={"world":["Isaac Sim 官方文件","https://docs.isaacsim.omniverse.nvidia.com/latest/index.html"],"asset":["機器人剛體與碰撞設定","https://docs.isaacsim.omniverse.nvidia.com/6.0.1/robot_setup_tutorials/tutorial_intro_assemble_robot.html"],"arm":["機械手臂 URDF 至抓取搬運","https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html"],"slam":["Isaac ROS Nvblox 建圖","https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_nvblox/index.html"],"fleet":["Isaac ROS 套件與導航","https://nvidia-isaac-ros.github.io/repositories_and_packages/"],"learn":["Isaac Lab 強化學習","https://isaac-sim.github.io/IsaacLab/main/source/concepts/reinforcement_learning.html"],"data":["Isaac Sim Replicator 合成資料","https://docs.isaacsim.omniverse.nvidia.com/latest/replicator_tutorials/index.html"],"drive":["NVIDIA 自駕模擬","https://developer.nvidia.com/drive/simulation/"],"human":["人形機器人 USD 設定","https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_humanoid_workflow_prepare_usd.html"],"drone":["Isaac Lab 機器人學習框架（延伸）","https://isaac-sim.github.io/IsaacLab/main/"],"gap":["Isaac Lab Sim2Real 訓練","https://isaac-sim.github.io/IsaacLab/develop/source/policy_deployment/04_reach/reach_policy.html"],"factory":["Isaac Sim 場景式合成資料","https://docs.isaacsim.omniverse.nvidia.com/latest/replicator_tutorials/tutorial_replicator_scene_based_sdg.html"]};
-function resourceLinks(id){const c=CAVEDU_REFS[id],n=NVIDIA_REFS[id]||['Isaac Sim 官方文件（延伸學習）','https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'];return '<p><a href="'+c[1]+'" target="_blank" rel="noopener">CAVEDU：'+c[0]+'</a><br><a href="'+n[1]+'" target="_blank" rel="noopener">NVIDIA：'+n[0]+'</a></p>'}
+const LAB_GROUPS = [
+  { id: 'all', label: '全部實驗' },
+  { id: 'robotics', label: '機器人與控制' },
+  { id: 'fluid', label: '流體與熱傳 CFD' },
+  { id: 'perception', label: '感知與學習' },
+  { id: 'systems', label: '模擬與多代理' }
+];
 
-LABS.push({"id":"air","name":"CFD 氣流模擬","category":"流體力學","desc":"D2Q9 LBM 數值求解，觀察設備周圍流場。","href":"thermal.html?mode=air"});CAVEDU_REFS['air']=['PhysicsNeMo 相關文章搜尋','https://blog.cavedu.com/?s=PhysicsNeMo'];NVIDIA_REFS['air']=['PhysicsNeMo 官方文件','https://docs.nvidia.com/physicsnemo/latest/'];
-LABS.push({"id":"thermal","name":"廠房熱流數位孿生原型","category":"熱傳","desc":"以被動純量模擬熱源周圍的對流與擴散。","href":"thermal.html?mode=thermal"});CAVEDU_REFS['thermal']=['PhysicsNeMo 相關文章搜尋','https://blog.cavedu.com/?s=PhysicsNeMo'];NVIDIA_REFS['thermal']=['PhysicsNeMo 官方文件','https://docs.nvidia.com/physicsnemo/latest/'];
-LABS.push({"id":"hvac","name":"空調配置比較","category":"工程模擬","desc":"比較不同送風側、風口數與熱源強度。","href":"thermal.html?mode=hvac"});CAVEDU_REFS['hvac']=['PhysicsNeMo 相關文章搜尋','https://blog.cavedu.com/?s=PhysicsNeMo'];NVIDIA_REFS['hvac']=['PhysicsNeMo 官方文件','https://docs.nvidia.com/physicsnemo/latest/'];
-LABS.push({"id":"wind","name":"虛擬風洞","category":"流體力學","desc":"觀察圓柱周圍的速度場與尾流。","href":"thermal.html?mode=wind"});CAVEDU_REFS['wind']=['PhysicsNeMo 相關文章搜尋','https://blog.cavedu.com/?s=PhysicsNeMo'];NVIDIA_REFS['wind']=['PhysicsNeMo 官方文件','https://docs.nvidia.com/physicsnemo/latest/'];
-LABS.push({"id":"hand","name":"MediaPipe 手勢遙操作","category":"機器人控制","desc":"攝影機手部追蹤、平面 IK、錄製與重播。","href":"hand.html"});CAVEDU_REFS['hand']=['相關技術文章搜尋','https://blog.cavedu.com/?s=SO-101'];NVIDIA_REFS['hand']=['Isaac Lab 官方文件','https://isaac-sim.github.io/IsaacLab/main/'];
-LABS.push({"id":"engineering","name":"OpenFOAM 工程案例與 AI 工具鏈","category":"工程 CFD","desc":"下載矩形流道案例，延伸至工程求解與 PhysicsNeMo。","href":"engineering.html"});CAVEDU_REFS['engineering']=['相關技術文章搜尋','https://blog.cavedu.com/?s=PhysicsNeMo'];NVIDIA_REFS['engineering']=['PhysicsNeMo 官方文件','https://docs.nvidia.com/physicsnemo/latest/'];
-LABS.push({"id":"so101","name":"SO-101 MuJoCo 動力學","category":"機器人動力學","desc":"載入原始 MJCF 與 STL、六軸致動器與手勢關節映射。","href":"so101.html"});CAVEDU_REFS['so101']=['相關技術文章搜尋','https://blog.cavedu.com/?s=SO-101'];NVIDIA_REFS['so101']=['Isaac Lab 官方文件','https://isaac-sim.github.io/IsaacLab/main/'];
-LABS.push({"id":"thermal3d","name":"WebGPU 三維熱傳","category":"科學運算","desc":"GPU 計算三維對流擴散與高度切片。","href":"thermal3d.html"});CAVEDU_REFS['thermal3d']=['相關技術文章搜尋','https://blog.cavedu.com/?s=WebGPU'];NVIDIA_REFS['thermal3d']=['PhysicsNeMo 官方文件','https://docs.nvidia.com/physicsnemo/latest/'];
-LABS.push({id:'photo',name:'Photo-to-CFD 照片到虛擬風洞',category:'旗艦實驗',desc:'照片輪廓擠出、3D 模型匯入、二維風洞與角度比較。',href:'photo-cfd.html'});CAVEDU_REFS.photo=['CFD 相關文章搜尋','https://blog.cavedu.com/?s=CFD'];NVIDIA_REFS.photo=['PhysicsNeMo 官方文件','https://docs.nvidia.com/physicsnemo/latest/'];
-LABS.push({id:'softgrasp',name:'柔性物體夾取實驗室',category:'柔體物理與控制',desc:'以六種易損物體、五種夾爪近似配置探索變形、接觸負荷與安全搬運。',href:'soft-grasping.html'});CAVEDU_REFS.softgrasp=['機器人相關教學','https://blog.cavedu.com/?s=robot'];NVIDIA_REFS.softgrasp=['Isaac Lab 延伸學習','https://isaac-sim.github.io/IsaacLab/main/'];
+const CAVEDU_REFS = {
+  world: ['SimReady Central 倉儲場景教學', 'https://blog.cavedu.com/2026/11/09/simready-central-isaac-sim-tutorial/'],
+  asset: ['碰撞與摩擦力設定教學', 'https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/'],
+  arm: ['CAD／URDF 到 Isaac Sim', 'https://blog.cavedu.com/2026/11/14/isaac-sim-cad-urdf-physics-pitfalls/'],
+  slam: ['Jetson AMR × ROS 2 建圖與導航', 'https://blog.cavedu.com/2026/02/12/nvidia-jetson-amr-ros/'],
+  fleet: ['Jetson AMR × ROS 2', 'https://blog.cavedu.com/2026/02/12/nvidia-jetson-amr-ros/'],
+  learn: ['SO-101 虛實整合課程', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/'],
+  data: ['NVIDIA Isaac 機器人實作坊', 'https://blog.cavedu.com/2025/12/22/nvidia-dli-isaac-robotics-workshop/'],
+  drive: ['Jetson AMR × ROS 2', 'https://blog.cavedu.com/2026/02/12/nvidia-jetson-amr-ros/'],
+  human: ['CAD／URDF 與物理設定', 'https://blog.cavedu.com/2026/11/14/isaac-sim-cad-urdf-physics-pitfalls/'],
+  drone: ['Isaac Sim 物理設定', 'https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/'],
+  gap: ['SO-101 Sim-to-Real 實作', 'https://blog.cavedu.com/2026/11/25/post-1795575330'],
+  factory: ['SimReady 倉儲場景', 'https://blog.cavedu.com/2026/11/09/simready-central-isaac-sim-tutorial/'],
+  air: ['PhysicsNeMo 相關文章搜尋', 'https://blog.cavedu.com/?s=PhysicsNeMo'],
+  thermal: ['PhysicsNeMo 相關文章搜尋', 'https://blog.cavedu.com/?s=PhysicsNeMo'],
+  hvac: ['PhysicsNeMo 相關文章搜尋', 'https://blog.cavedu.com/?s=PhysicsNeMo'],
+  wind: ['PhysicsNeMo 相關文章搜尋', 'https://blog.cavedu.com/?s=PhysicsNeMo'],
+  hand: ['相關技術文章搜尋', 'https://blog.cavedu.com/?s=SO-101'],
+  engineering: ['相關技術文章搜尋', 'https://blog.cavedu.com/?s=PhysicsNeMo'],
+  so101: ['相關技術文章搜尋', 'https://blog.cavedu.com/?s=SO-101'],
+  thermal3d: ['相關技術文章搜尋', 'https://blog.cavedu.com/?s=WebGPU'],
+  photo: ['CFD 相關文章搜尋', 'https://blog.cavedu.com/?s=CFD'],
+  softgrasp: ['機器人相關教學', 'https://blog.cavedu.com/?s=robot']
+};
+
+const NVIDIA_REFS = {
+  world: ['Isaac Sim 官方文件', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
+  asset: ['機器人剛體與碰撞設定', 'https://docs.isaacsim.omniverse.nvidia.com/6.0.1/robot_setup_tutorials/tutorial_intro_assemble_robot.html'],
+  arm: ['機械手臂 URDF 至抓取搬運', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html'],
+  slam: ['Isaac ROS Nvblox 建圖', 'https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_nvblox/index.html'],
+  fleet: ['Isaac ROS 套件與導航', 'https://nvidia-isaac-ros.github.io/repositories_and_packages/'],
+  learn: ['Isaac Lab 強化學習', 'https://isaac-sim.github.io/IsaacLab/main/source/concepts/reinforcement_learning.html'],
+  data: ['Isaac Sim Replicator 合成資料', 'https://docs.isaacsim.omniverse.nvidia.com/latest/replicator_tutorials/index.html'],
+  drive: ['NVIDIA 自駕模擬', 'https://developer.nvidia.com/drive/simulation/'],
+  human: ['人形機器人 USD 設定', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_humanoid_workflow_prepare_usd.html'],
+  drone: ['Isaac Lab 機器人學習框架（延伸）', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  gap: ['Isaac Lab Sim2Real 訓練', 'https://isaac-sim.github.io/IsaacLab/develop/source/policy_deployment/04_reach/reach_policy.html'],
+  factory: ['Isaac Sim 場景式合成資料', 'https://docs.isaacsim.omniverse.nvidia.com/latest/replicator_tutorials/tutorial_replicator_scene_based_sdg.html'],
+  air: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  thermal: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  hvac: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  wind: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  hand: ['Isaac Lab 官方文件', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  engineering: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  so101: ['Isaac Lab 官方文件', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  thermal3d: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  photo: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  softgrasp: ['Isaac Lab 延伸學習', 'https://isaac-sim.github.io/IsaacLab/main/']
+};
+
+function resourceLinks(id) {
+  const c = CAVEDU_REFS[id] || ['CAVEDU 技術部落格', 'https://blog.cavedu.com/'];
+  const n = NVIDIA_REFS[id] || ['Isaac Sim 官方文件（延伸學習）', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'];
+  return (
+    '<p class="ref-links">' +
+    '<a href="' + c[1] + '" target="_blank" rel="noopener">CAVEDU：' + c[0] + '</a><br>' +
+    '<a href="' + n[1] + '" target="_blank" rel="noopener">NVIDIA：' + n[0] + '</a>' +
+    '</p>'
+  );
+}
+
+function thumbnail(c, id, t = 0) {
+  const x = c.getContext('2d');
+  const w = c.width;
+  const h = c.height;
+  const phase = t * 0.03;
+
+  // Base deep scientific background + subtle grid
+  const bg = x.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#0a121a');
+  bg.addColorStop(1, '#101d29');
+  x.fillStyle = bg;
+  x.fillRect(0, 0, w, h);
+
+  x.strokeStyle = 'rgba(148, 184, 209, 0.08)';
+  x.lineWidth = 1;
+  for (let gx = 0; gx < w; gx += 28) {
+    x.beginPath();
+    x.moveTo(gx, 0);
+    x.lineTo(gx, h);
+    x.stroke();
+  }
+  for (let gy = 0; gy < h; gy += 28) {
+    x.beginPath();
+    x.moveTo(0, gy);
+    x.lineTo(w, gy);
+    x.stroke();
+  }
+
+  x.save();
+  x.scale(w / 360, h / 155);
+
+  if (id === 'world') {
+    // Warehouse racks + AMR path + LiDAR scan
+    for (let r = 0; r < 6; r++) {
+      const rx = 50 + (r % 3) * 95;
+      const ry = 22 + Math.floor(r / 3) * 74;
+      x.fillStyle = '#243848';
+      x.strokeStyle = '#3f5d73';
+      x.fillRect(rx, ry, 62, 24);
+      x.strokeRect(rx, ry, 62, 24);
+      x.fillStyle = '#d49a56';
+      x.fillRect(rx + 6, ry + 5, 16, 14);
+      x.fillRect(rx + 28, ry + 5, 22, 14);
+    }
+    const bx = 95 + ((phase * 32) % 190);
+    const by = 68 + Math.sin(phase * 1.4) * 14;
+    x.strokeStyle = 'rgba(169, 236, 112, 0.5)';
+    x.setLineDash([4, 4]);
+    x.beginPath();
+    x.moveTo(45, 72);
+    x.lineTo(180, 62);
+    x.lineTo(315, 76);
+    x.stroke();
+    x.setLineDash([]);
+    x.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    x.beginPath();
+    x.arc(bx, by, 26, 0, Math.PI * 2);
+    x.stroke();
+    x.fillStyle = '#a9ec70';
+    x.fillRect(bx - 8, by - 6, 16, 12);
+  } else if (id === 'asset') {
+    // Wireframe 3D bounding box + hollow cup + collider rings
+    x.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    x.setLineDash([4, 3]);
+    x.strokeRect(112, 24, 136, 108);
+    x.setLineDash([]);
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 1.8;
+    const tilt = Math.sin(phase) * 4;
+    for (let i = 0; i < 6; i++) {
+      x.beginPath();
+      x.ellipse(174, 42 + i * 14, 38 - i * 1.2, 9, 0, 0, Math.PI * 2);
+      x.stroke();
+    }
+    x.beginPath();
+    x.arc(216, 78 + tilt * 0.2, 21, -1.4, 1.4);
+    x.stroke();
+    x.fillStyle = '#f59e0b';
+    x.beginPath();
+    x.arc(174, 24 + Math.abs(Math.sin(phase * 1.5)) * 18, 6, 0, Math.PI * 2);
+    x.fill();
+  } else if (id === 'arm') {
+    // 2-link planar IK arm + workspace arc + moving target
+    const tx = 240 + Math.cos(phase) * 32;
+    const ty = 62 + Math.sin(phase * 1.3) * 26;
+    x.strokeStyle = 'rgba(148, 184, 209, 0.16)';
+    x.setLineDash([3, 4]);
+    x.beginPath();
+    x.arc(118, 128, 136, -Math.PI * 0.85, 0.1);
+    x.stroke();
+    x.setLineDash([]);
+    const ex = 166 + Math.cos(phase * 0.7) * 14;
+    const ey = 54 + Math.sin(phase * 0.7) * 10;
+    x.lineCap = 'round';
+    x.lineWidth = 12;
+    x.strokeStyle = '#55b5e7';
+    x.beginPath();
+    x.moveTo(118, 128);
+    x.lineTo(ex, ey);
+    x.stroke();
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 9;
+    x.beginPath();
+    x.moveTo(ex, ey);
+    x.lineTo(tx, ty);
+    x.stroke();
+    for (const [px, py] of [[118, 128], [ex, ey]]) {
+      x.fillStyle = '#e8eff4';
+      x.beginPath();
+      x.arc(px, py, 6, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.fillStyle = '#f59e0b';
+    x.beginPath();
+    x.arc(tx, ty, 6, 0, Math.PI * 2);
+    x.fill();
+  } else if (id === 'slam') {
+    // Occupancy grid + LiDAR rays
+    const cells = [
+      [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1],
+      [3, 2], [9, 2], [3, 3], [6, 3], [9, 3], [3, 4], [6, 4], [9, 4],
+      [3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5]
+    ];
+    for (let gy = 1; gy <= 5; gy++) {
+      for (let gx = 3; gx <= 9; gx++) {
+        x.fillStyle = 'rgba(39, 91, 88, 0.45)';
+        x.fillRect(gx * 26, gy * 22, 23, 19);
+      }
+    }
+    for (const [gx, gy] of cells) {
+      x.fillStyle = '#c28753';
+      x.fillRect(gx * 26, gy * 22, 23, 19);
+    }
+    const rx = 148;
+    const ry = 82;
+    x.strokeStyle = 'rgba(169, 236, 112, 0.4)';
+    x.lineWidth = 1;
+    for (let a = 0; a < 18; a++) {
+      const ang = (a / 18) * Math.PI * 2 + phase * 0.4;
+      x.beginPath();
+      x.moveTo(rx, ry);
+      x.lineTo(rx + Math.cos(ang) * 62, ry + Math.sin(ang) * 44);
+      x.stroke();
+    }
+    x.fillStyle = '#a9ec70';
+    x.beginPath();
+    x.arc(rx, ry, 7, 0, Math.PI * 2);
+    x.fill();
+  } else if (id === 'fleet') {
+    // Multi-agent swarm with separation rings & goal lines
+    for (let i = 0; i < 7; i++) {
+      const a = i * 1.45 + phase * 0.65;
+      const px = 180 + Math.sin(a) * 125;
+      const py = 78 + Math.cos(a * 1.25) * 48;
+      const gx = 180 + Math.cos(i * 2.1) * 110;
+      const gy = 78 + Math.sin(i * 1.9) * 44;
+      x.strokeStyle = 'rgba(85, 181, 231, 0.28)';
+      x.beginPath();
+      x.moveTo(px, py);
+      x.lineTo(gx, gy);
+      x.stroke();
+      x.strokeStyle = 'rgba(169, 236, 112, 0.22)';
+      x.beginPath();
+      x.arc(px, py, 18, 0, Math.PI * 2);
+      x.stroke();
+      x.fillStyle = '#a9ec70';
+      x.beginPath();
+      x.arc(px, py, 5, 0, Math.PI * 2);
+      x.fill();
+    }
+  } else if (id === 'learn') {
+    // Gridworld Q-learning arrows + goal
+    const ox = 72;
+    const oy = 18;
+    const cs = 24;
+    const walls = new Set(['2,1', '2,2', '2,3', '5,2', '5,3', '5,4']);
+    for (let r = 0; r < 5; r++) {
+      for (let col = 0; col < 9; col++) {
+        const key = col + ',' + r;
+        const px = ox + col * cs;
+        const py = oy + r * cs;
+        x.fillStyle = walls.has(key)
+          ? '#324656'
+          : col === 8 && r === 4
+          ? '#2c824e'
+          : '#162836';
+        x.fillRect(px + 1, py + 1, cs - 2, cs - 2);
+        if (!walls.has(key) && !(col === 8 && r === 4)) {
+          x.strokeStyle = '#7ac8a3';
+          x.lineWidth = 1.4;
+          x.beginPath();
+          x.moveTo(px + 7, py + 12);
+          x.lineTo(px + 17, py + 12);
+          x.stroke();
+        }
+      }
+    }
+    const step = Math.floor((phase * 3) % 8);
+    x.fillStyle = '#f59e0b';
+    x.beginPath();
+    x.arc(ox + step * cs + 12, oy + 12, 6, 0, Math.PI * 2);
+    x.fill();
+  } else if (id === 'data') {
+    // Synthetic shapes + crisp detection bounding boxes
+    const items = [
+      { x: 52, y: 34, w: 68, h: 52, col: '#55b5e7', kind: 'box', label: 'box 0.98' },
+      { x: 152, y: 54, w: 58, h: 58, col: '#a9ec70', kind: 'circle', label: 'cyl 0.95' },
+      { x: 244, y: 30, w: 64, h: 66, col: '#f59e0b', kind: 'tri', label: 'tri 0.92' }
+    ];
+    for (const it of items) {
+      x.fillStyle = it.col;
+      if (it.kind === 'box') {
+        x.fillRect(it.x + 8, it.y + 8, it.w - 16, it.h - 16);
+      } else if (it.kind === 'circle') {
+        x.beginPath();
+        x.arc(it.x + it.w / 2, it.y + it.h / 2, it.w * 0.36, 0, Math.PI * 2);
+        x.fill();
+      } else {
+        x.beginPath();
+        x.moveTo(it.x + it.w / 2, it.y + 8);
+        x.lineTo(it.x + it.w - 8, it.y + it.h - 8);
+        x.lineTo(it.x + 8, it.y + it.h - 8);
+        x.closePath();
+        x.fill();
+      }
+      x.strokeStyle = '#e8eff4';
+      x.lineWidth = 1.2;
+      x.strokeRect(it.x, it.y, it.w, it.h);
+      x.fillStyle = '#e8eff4';
+      x.font = '9px monospace';
+      x.fillText(it.label, it.x + 2, it.y - 4);
+    }
+  } else if (id === 'drive') {
+    // Sinusoidal lane + autonomous vehicle + radar cone
+    const cy = xx => 78 + Math.sin(xx * 0.018) * 26;
+    x.strokeStyle = '#607a8e';
+    x.lineWidth = 2;
+    for (const off of [-24, 24]) {
+      x.beginPath();
+      for (let xx = 0; xx <= 360; xx += 8) {
+        xx ? x.lineTo(xx, cy(xx) + off) : x.moveTo(xx, cy(xx) + off);
+      }
+      x.stroke();
+    }
+    x.strokeStyle = 'rgba(245, 223, 82, 0.5)';
+    x.setLineDash([8, 8]);
+    x.beginPath();
+    for (let xx = 0; xx <= 360; xx += 8) {
+      xx ? x.lineTo(xx, cy(xx)) : x.moveTo(xx, cy(xx));
+    }
+    x.stroke();
+    x.setLineDash([]);
+    const cx = 60 + ((phase * 38) % 210);
+    const py = cy(cx);
+    x.fillStyle = 'rgba(169, 236, 112, 0.16)';
+    x.beginPath();
+    x.moveTo(cx + 10, py);
+    x.lineTo(cx + 84, py - 20);
+    x.lineTo(cx + 84, py + 20);
+    x.closePath();
+    x.fill();
+    x.fillStyle = '#a9ec70';
+    x.fillRect(cx - 12, py - 7, 24, 14);
+    x.fillStyle = '#ef6b6b';
+    x.fillRect(286, cy(286) - 10, 14, 20);
+  } else if (id === 'human') {
+    // Humanoid posture + COM plumb line + support bar
+    const lean = Math.sin(phase) * 0.22;
+    const ank = [180, 134];
+    const knee = [188, 102];
+    const hip = [178, 72];
+    const head = [178 + Math.sin(lean) * 44, 72 - Math.cos(lean) * 44];
+    x.lineCap = 'round';
+    x.strokeStyle = '#55b5e7';
+    x.lineWidth = 8;
+    x.beginPath();
+    x.moveTo(...ank);
+    x.lineTo(...knee);
+    x.lineTo(...hip);
+    x.stroke();
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 10;
+    x.beginPath();
+    x.moveTo(...hip);
+    x.lineTo(...head);
+    x.stroke();
+    x.fillStyle = '#e8eff4';
+    x.beginPath();
+    x.arc(head[0], head[1] - 6, 10, 0, Math.PI * 2);
+    x.fill();
+    const comX = (hip[0] + head[0]) * 0.5;
+    x.strokeStyle = '#f59e0b';
+    x.lineWidth = 1.6;
+    x.setLineDash([4, 3]);
+    x.beginPath();
+    x.moveTo(comX, 24);
+    x.lineTo(comX, 138);
+    x.stroke();
+    x.setLineDash([]);
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 5;
+    x.beginPath();
+    x.moveTo(148, 138);
+    x.lineTo(212, 138);
+    x.stroke();
+  } else if (id === 'drone') {
+    // Altitude target + damped PD response + quadrotor
+    x.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+    x.setLineDash([5, 4]);
+    x.beginPath();
+    x.moveTo(24, 58);
+    x.lineTo(336, 58);
+    x.stroke();
+    x.setLineDash([]);
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 2.5;
+    x.beginPath();
+    for (let i = 0; i <= 260; i += 4) {
+      const xx = 28 + i;
+      const yy = 58 + 64 * Math.exp(-i / 68) * Math.cos(i * 0.045);
+      i ? x.lineTo(xx, yy) : x.moveTo(xx, yy);
+    }
+    x.stroke();
+    const dy = 58 + Math.sin(phase * 1.5) * 6;
+    x.strokeStyle = '#e8eff4';
+    x.lineWidth = 3;
+    x.beginPath();
+    x.moveTo(286, dy);
+    x.lineTo(330, dy);
+    x.stroke();
+    x.fillStyle = '#55b5e7';
+    x.fillRect(300, dy - 5, 16, 10);
+  } else if (id === 'gap') {
+    // Dual Sim vs Real trajectories
+    x.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+    x.setLineDash([4, 4]);
+    x.beginPath();
+    x.moveTo(24, 54);
+    x.lineTo(336, 54);
+    x.stroke();
+    x.setLineDash([]);
+    const drawCurve = (col, decay, freq, offset) => {
+      x.strokeStyle = col;
+      x.lineWidth = 2.4;
+      x.beginPath();
+      for (let i = 0; i <= 300; i += 4) {
+        const xx = 28 + i;
+        const yy = 54 + offset + 56 * Math.exp(-i / decay) * Math.cos(i * freq);
+        i ? x.lineTo(xx, yy) : x.moveTo(xx, yy);
+      }
+      x.stroke();
+    };
+    drawCurve('#a9ec70', 60, 0.045, 0);
+    drawCurve('#38bdf8', 115, 0.032, 18);
+  } else if (id === 'factory') {
+    // 3 workstations + queues + progress bars
+    for (let i = 0; i < 3; i++) {
+      const py = 22 + i * 42;
+      x.fillStyle = i === 1 ? '#6e3235' : '#1d4540';
+      x.strokeStyle = i === 1 ? '#e06b6b' : '#4fa99c';
+      x.fillRect(216, py, 96, 30);
+      x.strokeRect(216, py, 96, 30);
+      x.fillStyle = '#a9ec70';
+      const prog = i === 1 ? 0.25 : ((phase * 0.4 + i * 0.35) % 1);
+      x.fillRect(224, py + 18, 80 * prog, 5);
+      const qCount = i === 1 ? 5 : 2 + i;
+      for (let q = 0; q < qCount; q++) {
+        x.fillStyle = '#55b5e7';
+        x.fillRect(194 - q * 22, py + 7, 15, 15);
+      }
+    }
+  } else if (id === 'air' || id === 'hvac') {
+    // Streamlines around obstacles / HVAC ducts
+    for (let i = 0; i < 6; i++) {
+      const y0 = 20 + i * 23;
+      x.strokeStyle = id === 'hvac' && i % 2 === 0 ? '#38bdf8' : '#a9ec70';
+      x.lineWidth = 1.6;
+      x.beginPath();
+      for (let xx = 14; xx <= 346; xx += 8) {
+        const bump = Math.exp(-Math.pow((xx - 160) / 48, 2)) * (y0 < 78 ? -16 : 16);
+        const wave = Math.sin(xx * 0.05 - phase * 2 + i) * 3;
+        xx === 14 ? x.moveTo(xx, y0 + bump + wave) : x.lineTo(xx, y0 + bump + wave);
+      }
+      x.stroke();
+    }
+    x.fillStyle = '#263948';
+    x.strokeStyle = '#53738a';
+    x.fillRect(138, 56, 44, 42);
+    x.strokeRect(138, 56, 44, 42);
+    if (id === 'hvac') {
+      x.fillStyle = '#38bdf8';
+      x.fillRect(10, 32, 8, 28);
+      x.fillRect(10, 96, 8, 28);
+    }
+  } else if (id === 'thermal') {
+    // Thermal plumes around heated equipment
+    for (const [hx, hy] of [[120, 56], [210, 56], [120, 102], [210, 102]]) {
+      const rad = x.createRadialGradient(hx + 22, hy, 4, hx + 40, hy, 64);
+      rad.addColorStop(0, 'rgba(239, 68, 68, 0.85)');
+      rad.addColorStop(0.45, 'rgba(245, 196, 81, 0.45)');
+      rad.addColorStop(1, 'rgba(34, 84, 208, 0)');
+      x.fillStyle = rad;
+      x.beginPath();
+      x.arc(hx + 40, hy, 64, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = '#1f2d3a';
+      x.strokeStyle = '#ef6b6b';
+      x.fillRect(hx - 14, hy - 11, 28, 22);
+      x.strokeRect(hx - 14, hy - 11, 28, 22);
+    }
+  } else if (id === 'wind') {
+    // Cylinder + Karman vortex street wake
+    for (let s = -2; s <= 2; s++) {
+      x.strokeStyle = s === 0 ? '#38bdf8' : 'rgba(169, 236, 112, 0.65)';
+      x.lineWidth = 1.6;
+      x.beginPath();
+      for (let xx = 16; xx <= 346; xx += 6) {
+        let yy = 78 + s * 22;
+        if (xx > 110) {
+          yy += Math.sin((xx - 110) * 0.065 - phase * 2.5 + s) * (s === 0 ? 18 : 8) * Math.min(1, (xx - 110) / 80);
+        }
+        xx === 16 ? x.moveTo(xx, yy) : x.lineTo(xx, yy);
+      }
+      x.stroke();
+    }
+    x.fillStyle = '#334a5d';
+    x.strokeStyle = '#9eafbd';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.arc(106, 78, 22, 0, Math.PI * 2);
+    x.fill();
+    x.stroke();
+  } else if (id === 'hand') {
+    // MediaPipe hand landmarks + pinch line
+    const palm = [110, 114];
+    const fingers = [
+      [78, 86], [96, 46], [116, 40], [134, 48], [148, 66]
+    ];
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 2;
+    for (const f of fingers) {
+      x.beginPath();
+      x.moveTo(...palm);
+      x.lineTo((palm[0] + f[0]) * 0.5, (palm[1] + f[1]) * 0.5 - 4);
+      x.lineTo(...f);
+      x.stroke();
+      x.fillStyle = '#a9ec70';
+      x.beginPath();
+      x.arc(f[0], f[1], 3.5, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.strokeStyle = '#f59e0b';
+    x.setLineDash([3, 3]);
+    x.beginPath();
+    x.moveTo(fingers[0][0], fingers[0][1]);
+    x.lineTo(fingers[1][0], fingers[1][1]);
+    x.stroke();
+    x.setLineDash([]);
+    // Linked planar arm on right
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 8;
+    x.lineCap = 'round';
+    x.beginPath();
+    x.moveTo(212, 130);
+    x.lineTo(248, 66);
+    x.lineTo(304, 84);
+    x.stroke();
+  } else if (id === 'engineering') {
+    // Structured OpenFOAM mesh + parabolic laminar velocity profile
+    x.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+    x.lineWidth = 1;
+    for (let gx = 40; gx <= 320; gx += 20) {
+      x.beginPath();
+      x.moveTo(gx, 28);
+      x.lineTo(gx, 128);
+      x.stroke();
+    }
+    for (let gy = 28; gy <= 128; gy += 20) {
+      x.beginPath();
+      x.moveTo(40, gy);
+      x.lineTo(320, gy);
+      x.stroke();
+    }
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 2.2;
+    x.beginPath();
+    for (let gy = 28; gy <= 128; gy += 4) {
+      const norm = (gy - 78) / 50;
+      const vx = 72 + (1 - norm * norm) * 110;
+      gy === 28 ? x.moveTo(vx, gy) : x.lineTo(vx, gy);
+    }
+    x.stroke();
+    x.fillStyle = '#a9ec70';
+    x.font = 'bold 11px monospace';
+    x.fillText('Re = uH/ν', 218, 62);
+    x.fillStyle = '#9eafbd';
+    x.font = '10px monospace';
+    x.fillText('simpleFoam', 218, 80);
+  } else if (id === 'so101') {
+    // 6-DOF articulated SO-101 arm + cube
+    const sway = Math.sin(phase) * 12;
+    const pts = [
+      [115, 134],
+      [126, 98],
+      [162 + sway * 0.4, 52],
+      [226 + sway * 0.7, 68],
+      [264 + sway, 98]
+    ];
+    x.lineCap = 'round';
+    x.strokeStyle = '#e8eff4';
+    x.lineWidth = 10;
+    x.beginPath();
+    pts.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p)));
+    x.stroke();
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 4;
+    x.stroke();
+    for (const [px, py] of pts) {
+      x.fillStyle = '#111c27';
+      x.strokeStyle = '#a9ec70';
+      x.lineWidth = 2;
+      x.beginPath();
+      x.arc(px, py, 5.5, 0, Math.PI * 2);
+      x.fill();
+      x.stroke();
+    }
+    x.fillStyle = '#f59e0b';
+    x.fillRect(256, 118, 20, 18);
+  } else if (id === 'thermal3d') {
+    // Stacked isometric 3D thermal slices
+    for (let k = 0; k < 4; k++) {
+      const oy = 112 - k * 22;
+      x.fillStyle = `rgba(${80 + k * 48}, ${140 - k * 18}, ${220 - k * 35}, 0.25)`;
+      x.strokeStyle = k === 2 ? '#a9ec70' : 'rgba(148, 184, 209, 0.35)';
+      x.lineWidth = k === 2 ? 1.8 : 1;
+      x.beginPath();
+      x.moveTo(180, oy - 24);
+      x.lineTo(286, oy);
+      x.lineTo(180, oy + 24);
+      x.lineTo(74, oy);
+      x.closePath();
+      x.fill();
+      x.stroke();
+    }
+    const glow = x.createRadialGradient(180, 74, 4, 180, 74, 44);
+    glow.addColorStop(0, 'rgba(249, 115, 22, 0.9)');
+    glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    x.fillStyle = glow;
+    x.beginPath();
+    x.arc(180, 74, 44, 0, Math.PI * 2);
+    x.fill();
+  } else if (id === 'photo') {
+    // Photo frame -> 3D extruded airfoil -> wind streamlines
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 1.6;
+    x.strokeRect(28, 42, 74, 70);
+    x.fillStyle = 'rgba(56, 189, 248, 0.2)';
+    x.fillRect(28, 42, 74, 70);
+    x.fillStyle = '#a9ec70';
+    x.beginPath();
+    x.ellipse(65, 77, 22, 12, -0.2, 0, Math.PI * 2);
+    x.fill();
+    // Arrow
+    x.strokeStyle = '#9eafbd';
+    x.beginPath();
+    x.moveTo(114, 77);
+    x.lineTo(142, 77);
+    x.stroke();
+    // Streamlines around extruded airfoil
+    for (let s = -2; s <= 2; s++) {
+      x.strokeStyle = s === 0 ? '#a9ec70' : 'rgba(56, 189, 248, 0.65)';
+      x.lineWidth = 1.5;
+      x.beginPath();
+      for (let xx = 152; xx <= 340; xx += 6) {
+        const yBase = 77 + s * 19;
+        const deflect = Math.exp(-Math.pow((xx - 224) / 36, 2)) * (s < 0 ? -10 : s > 0 ? 10 : 0);
+        const wake = xx > 240 ? Math.sin(xx * 0.08 - phase * 2 + s) * 4 : 0;
+        xx === 152 ? x.moveTo(xx, yBase + deflect + wake) : x.lineTo(xx, yBase + deflect + wake);
+      }
+      x.stroke();
+    }
+    x.fillStyle = '#a9ec70';
+    x.beginPath();
+    x.ellipse(222, 77, 30, 11, -0.18, 0, Math.PI * 2);
+    x.fill();
+  } else if (id === 'softgrasp') {
+    // Deformable soft object with stress glow + parallel gripper jaws
+    const squeeze = 6 + Math.sin(phase * 1.4) * 5;
+    const grad = x.createRadialGradient(180, 92, 6, 180, 92, 42);
+    grad.addColorStop(0, '#f59e0b');
+    grad.addColorStop(0.55, '#ef4444');
+    grad.addColorStop(1, '#e97182');
+    x.fillStyle = grad;
+    x.beginPath();
+    x.ellipse(180, 92, 42 - squeeze * 0.6, 36 + squeeze * 0.35, 0, 0, Math.PI * 2);
+    x.fill();
+    x.strokeStyle = 'rgba(255,255,255,0.28)';
+    x.lineWidth = 1;
+    x.stroke();
+    // Gripper top + jaws
+    x.fillStyle = '#dce4e7';
+    x.fillRect(126, 22, 108, 14);
+    x.fillRect(130 + squeeze, 36, 14, 76);
+    x.fillRect(216 - squeeze, 36, 14, 76);
+    x.fillStyle = '#4fa99c';
+    x.fillRect(144 + squeeze, 64, 7, 36);
+    x.fillRect(209 - squeeze, 64, 7, 36);
+  } else {
+    x.lineWidth = 2.5;
+    x.strokeStyle = '#a9ec70';
+    x.beginPath();
+    for (let i = 0; i < 300; i++) {
+      x.lineTo(30 + i, 80 + 36 * Math.sin(i * 0.027) * Math.exp(-i / 160));
+    }
+    x.stroke();
+  }
+
+  x.restore();
+}

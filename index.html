@@ -1,1 +1,168 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAVEDU | Physical AI Playground</title><link rel="stylesheet" href="style.css"><header><a class="brand" href="index.html">CAVEDU<span> / 實驗室</span></a><nav><a href="#labs">互動實驗</a><a href="https://blog.cavedu.com/">技術部落格 ↗</a></nav></header><main><section class="hero"><div><small>研究 · 教育 · 開放網頁</small><h1>讓人工智慧<br><em>走進物理世界。</em></h1><p>探索機器人、感知、流體、熱傳與學習。二十二個互動實驗，直接在瀏覽器操作。</p><a class="btn" href="photo-cfd.html">旗艦實驗：Photo-to-CFD ↗</a> <a class="btn" href="soft-grasping.html">柔體夾取 ↗</a> <a href="#labs">全部實驗 ↓</a></div><canvas id="hero" width="600" height="380" aria-label="機器人車隊動畫"></canvas></section><section id="labs"><div class="sectionhead"><div><small>互動實驗集</small><h2>動手實驗，理解技術。</h2></div><span>22 個實驗 / 初期原型</span></div><div id="cards"></div></section></main><footer>CAVEDU Physical AI Playground · 教育用模擬原型 · <a href="https://blog.cavedu.com/">CAVEDU Blog</a></footer><script src="catalog.js"></script><script>const cards=document.querySelector('#cards');for(const [i,l] of LABS.entries()){let a=document.createElement('a');a.className='tile';a.href=l.href||'lab.html?id='+l.id;a.innerHTML=`<canvas width="360" height="155"></canvas><div class="tilebody"><small>LAB ${String(i+1).padStart(2,'0')} / ${l.category}</small><h3>${l.name}</h3><p>${l.desc}</p><span>開啟實驗 ↗</span></div>`;const wrap=document.createElement("article");wrap.append(a);cards.append(wrap);const links=document.createElement("div");links.className="tilebody";links.innerHTML=resourceLinks(l.id);wrap.append(links);thumbnail(a.querySelector('canvas'),l.id)}let frame=0;function hero(){thumbnail(document.querySelector('#hero'),'fleet',frame++);requestAnimationFrame(hero)}hero();</script><script src="tech-info.js" data-lab="home"></script></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CAVEDU | Physical AI Playground</title>
+  <meta name="description" content="CAVEDU Physical AI Playground — 二十二個瀏覽器即時互動實驗，涵蓋機器人運動學、MuJoCo 動力學、CFD 流體與熱傳、柔體夾取與多代理模擬。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body class="landing">
+  <header>
+    <a class="brand" href="index.html">
+      <span class="brand-mark">AI</span>
+      CAVEDU<span> / PHYSICAL AI</span>
+    </a>
+    <nav>
+      <a href="#flagship">旗艦實驗</a>
+      <a href="#labs">全部實驗</a>
+      <a href="#tracks">學習路線</a>
+      <a href="https://blog.cavedu.com/" target="_blank" rel="noopener">技術部落格 ↗</a>
+      <span class="nav-pill">22 LABS · IN-BROWSER</span>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero-section">
+      <div class="hero-copy">
+        <span class="eyebrow">Open Education · Robotics · Physics · WebGPU</span>
+        <h1>讓人工智慧<br><em>走進物理世界。</em></h1>
+        <p class="hero-lead">
+          二十二個免安裝、免 API Key 的瀏覽器互動實驗。從平面逆向運動學、MuJoCo 機械臂動力學、柔體夾取，到格子波茲曼流體力學與 WebGPU 三維熱傳，動手調參、即時觀察物理規律。
+        </p>
+        <div class="hero-actions">
+          <a class="btn" href="photo-cfd.html">體驗旗艦實驗：Photo-to-CFD ↗</a>
+          <a class="btn secondary" href="soft-grasping.html">柔體夾取實驗室 ↗</a>
+          <a class="btn secondary" href="#labs">瀏覽全部 22 個實驗 ↓</a>
+        </div>
+        <div class="hero-metrics">
+          <div class="hero-stat">
+            <strong>22</strong>
+            <span>互動教學實驗</span>
+          </div>
+          <div class="hero-stat">
+            <strong>0</strong>
+            <span>API Key / 安裝門檻</span>
+          </div>
+          <div class="hero-stat">
+            <strong>4</strong>
+            <span>Physical AI 核心領域</span>
+          </div>
+          <div class="hero-stat">
+            <strong>100%</strong>
+            <span>瀏覽器本機運算</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-stage" aria-label="即時互動物理預覽舞台">
+        <div class="stage-bar">
+          <div class="stage-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="stage-modes" role="tablist" aria-label="預覽模式切換">
+            <button type="button" class="stage-tab is-active" data-mode="fleet">群體導航</button>
+            <button type="button" class="stage-tab" data-mode="wind">虛擬風洞</button>
+            <button type="button" class="stage-tab" data-mode="arm">機械手臂 IK</button>
+          </div>
+        </div>
+        <div class="stage-canvas-wrap">
+          <canvas id="hero-canvas" width="720" height="450" aria-label="即時物理互動畫布"></canvas>
+        </div>
+        <div class="stage-hud">
+          <span id="hero-hud-text">MODE <b>FLEET_NAV</b> · LIVE INTERACTIVE PREVIEW</span>
+          <span>60 FPS · CANVAS 2D</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flagship Spotlight -->
+    <section id="flagship" class="section-block">
+      <div class="section-head">
+        <div>
+          <span class="kicker">FLAGSHIP EXPERIENCES</span>
+          <h2>精選旗艦實驗</h2>
+          <p>結合 Three.js、MuJoCo WASM、MediaPipe 與 LBM 數值求解的代表性互動模組。</p>
+        </div>
+      </div>
+      <div id="flagship-grid" class="flagship-grid"></div>
+    </section>
+
+    <!-- 22 Labs Explorer -->
+    <section id="labs" class="section-block">
+      <div class="section-head">
+        <div>
+          <span class="kicker">INTERACTIVE LAB CATALOG</span>
+          <h2>動手實驗，理解物理與控制。</h2>
+          <p id="lab-count">顯示 22 / 22 個互動實驗</p>
+        </div>
+      </div>
+
+      <div class="explorer-toolbar">
+        <div id="filter-pills" class="filter-pills" role="tablist" aria-label="依領域篩選實驗"></div>
+        <div class="search-box">
+          <input id="lab-search" type="search" placeholder="搜尋實驗名稱、技術或關鍵字…" aria-label="搜尋實驗">
+          <kbd>/</kbd>
+        </div>
+      </div>
+
+      <div id="cards" class="lab-grid"></div>
+    </section>
+
+    <!-- Learning Tracks -->
+    <section id="tracks" class="section-block">
+      <div class="section-head">
+        <div>
+          <span class="kicker">LEARNING PATHWAYS</span>
+          <h2>依領域探索 Physical AI</h2>
+          <p>點選任一主題路線，直接篩選對應的互動實驗模組。</p>
+        </div>
+      </div>
+      <div class="tracks-grid">
+        <button type="button" class="track-card" data-group="robotics">
+          <span class="track-num">01 / ROBOTICS &amp; CONTROL</span>
+          <h3>機器人與控制</h3>
+          <p>逆向運動學、PD 控制、Sim2Real 擾動、手勢遙操作、柔體夾取與 SO-101 MuJoCo 動力學。</p>
+        </button>
+        <button type="button" class="track-card" data-group="fluid">
+          <span class="track-num">02 / CFD &amp; THERMAL</span>
+          <h3>流體與熱傳模擬</h3>
+          <p>D2Q9 格子波茲曼法、廠房熱對流、空調配置對照、照片虛擬風洞、WebGPU 3D 熱傳與 OpenFOAM。</p>
+        </button>
+        <button type="button" class="track-card" data-group="perception">
+          <span class="track-num">03 / PERCEPTION &amp; RL</span>
+          <h3>感知與強化學習</h3>
+          <p>佔據網格建圖（SLAM）、表格式 Q-learning 策略收斂與合成資料邊界框標註匯出。</p>
+        </button>
+        <button type="button" class="track-card" data-group="systems">
+          <span class="track-num">04 / MULTI-AGENT &amp; ASSETS</span>
+          <h3>模擬場景與多代理</h3>
+          <p>文字生成智慧倉庫、SimReady 剛體資產工作室、多機器人群體避讓與智慧工廠排程。</p>
+        </button>
+      </div>
+
+      <div class="notice-banner">
+        <div>
+          <h3>教育原型與物理近似聲明</h3>
+          <p>本站實驗為 CAVEDU Physical AI Playground 開放教學原型，旨在協助建立物理直覺與演算法概念；數值結果與簡化模型不應直接作為正式工程設計、實機安全評估或商業決策依據。</p>
+        </div>
+        <a class="btn secondary" href="engineering.html">前往工程工具鏈 ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>CAVEDU Physical AI Playground · 開放教育用模擬原型</span>
+    <span>
+      <a href="https://blog.cavedu.com/" target="_blank" rel="noopener">CAVEDU 技術部落格</a> ·
+      <a href="https://github.com/cavedunissin/cavedu-physical-ai-playground" target="_blank" rel="noopener">GitHub Repository</a>
+    </span>
+  </footer>
+
+  <script src="catalog.js"></script>
+  <script src="landing.js"></script>
+</body>
+</html>
