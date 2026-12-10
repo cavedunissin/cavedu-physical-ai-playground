@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interactive Lab #01：Physics &amp; Collision | CAVEDU</title>
+<meta name="description" content="CAVEDU Interactive Lab #01：用 Three.js × Rapier 在瀏覽器動手理解物理與碰撞 — Mesh 比較、自由落體、斜面摩擦、夾爪抓取、錯誤 Collider。">
+<link rel="stylesheet" href="style.css">
+<style>
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+  .tabs button{background:rgba(255,255,255,.05);color:var(--fg);border:1px solid var(--line-strong)}
+  .tabs button:hover{background:rgba(255,255,255,.1);color:var(--fg)}
+  .tabs button.on{background:var(--accent);color:#091506;border-color:transparent;font-weight:700}
+  #scene{height:520px;min-width:0}
+  #scene canvas{width:100%;height:100%;display:block}
+  .tabpanel{display:none}
+  .tabpanel.on{display:block}
+  .tabpanel h3{margin:4px 0 8px;font-size:17px}
+  .tabpanel p{font-size:13.5px}
+  #metrics{white-space:pre-line;font:13px/1.7 var(--font-mono);color:var(--muted);background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  #metrics b{color:var(--accent)}
+  #status{margin:12px 0 4px}
+  .hint{font-size:12px;color:var(--muted)}
+  .checkrow{display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px}
+  .checkrow input{accent-color:var(--accent)}
+  select{width:100%}
+  output{color:var(--accent);font-family:var(--font-mono)}
+  @media(max-width:860px){#scene{height:420px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="index.html">CAVEDU<span> / Physical AI</span></a><nav><a href="index.html#labs">返回全部實驗 ↗</a></nav></header>
+<main>
+<small>CAVEDU INTERACTIVE LAB · 01</small>
+<h2>Physics &amp; Collision｜物理與碰撞</h2>
+<p>不用先安裝大型模擬器，直接用 Three.js 與 Rapier 探索自由落體、斜面摩擦、夾爪抓取，以及碰撞模型設定錯誤時會發生什麼事。Visual Mesh 負責外觀，Collision Mesh 決定物理引擎實際計算的接觸形狀。</p>
+
+<div class="tabs" role="tablist">
+  <button type="button" class="on" data-tab="mesh">Mesh 比較</button>
+  <button type="button" data-tab="fall">自由落體</button>
+  <button type="button" data-tab="slope">斜面摩擦</button>
+  <button type="button" data-tab="grip">夾爪抓取</button>
+  <button type="button" data-tab="wrong">錯誤 Collider</button>
+</div>
+
+<div class="labgrid">
+  <section>
+    <div id="scene"></div>
+    <p id="status" role="status">載入 Three.js / Rapier 函式庫中…</p>
+    <div class="controls">
+      <button id="run" type="button">開始實驗</button>
+      <button id="release" type="button" class="secondary" hidden>放開夾爪</button>
+      <button id="reset" type="button" class="secondary">重設場景</button>
+    </div>
+    <p id="metrics"></p>
+    <p class="hint">滑鼠或手指拖曳旋轉 · 滾輪或雙指縮放 · 需要連線下載 Three.js / Rapier 函式庫</p>
+  </section>
+
+  <aside class="panel">
+    <label class="checkrow"><input type="checkbox" id="showCollider" checked> 顯示 Collision Mesh</label>
+
+    <div class="tabpanel on" id="panel-mesh">
+      <h3>實驗一：Visual Mesh 和 Collision Mesh</h3>
+      <p>Visual Mesh 是畫面上看到的模型，可以保留細節與材質；Collision Mesh 是物理引擎拿來判斷接觸的形狀，通常會簡化以減少每個時間步的幾何量。</p>
+      <p>五種形狀並排比較才有意義：立方體、球體、圓柱體、不規則方體、膠囊體，各自的綠色線框就是 Rapier 實際使用的碰撞體。簡化不能犧牲接觸區域的代表性，否則模擬結果會和視覺外觀不一致。</p>
+    </div>
+
+    <div class="tabpanel" id="panel-fall">
+      <h3>實驗二：自由落體</h3>
+      <p>方塊從地板頂面約 2.7 m 的高度差開始下落。忽略空氣阻力，理想落地時間由 t = √(2h/g) 估算，取 g = 9.81 m/s² 得約 0.74 秒。Rapier 的離散時間步、初始位置與碰撞解算會讓觀察值略有差異。</p>
+      <p>改變質量不會讓真空中的自由落體加速度變大；但質量、接觸材質與恢復係數會影響碰撞接觸及回彈表現。</p>
+    </div>
+
+    <div class="tabpanel" id="panel-slope">
+      <h3>實驗三：斜面摩擦</h3>
+      <p>斜面固定為 25°，滑桿調整物體與斜面的摩擦係數 μ。若物體沿斜面向下滑動，忽略其他阻力時，沿斜面的理想加速度可估為 a = g(sin θ − μ cos θ)。當 μ ≥ tan θ 時，靜摩擦力可能抵銷重力沿斜面的分量；對 25° 而言，臨界值約 0.47。</p>
+      <label>斜面摩擦 μ <output id="muSlopeVal">0.25</output><input id="muSlope" type="range" min="0" max="0.5" step="0.05" value="0.25"></label>
+      <p class="hint">滑桿可直接用滑鼠拖曳。本頁方塊開啟 CCD、物理以 120 Hz 子步運算、地面為 0.5 m 厚碰撞體，低摩擦高速滑動也不會穿模消失。</p>
+    </div>
+
+    <div class="tabpanel" id="panel-grip">
+      <h3>實驗四：機器人夾爪抓取</h3>
+      <p>夾爪抓取由兩個運動學碰撞體模擬平行夾爪閉合，再以低速向上移動；方塊則是有質量的動態剛體（約 0.055 kg）。程式依方塊是否實際升高，回報抓取或滑落。這是可互動的教學簡化模型，並未模擬真實夾爪的致動器、力感測器或力限制。</p>
+      <label>接觸摩擦 μ <output id="muGripVal">0.10</output><input id="muGrip" type="range" min="0" max="0.5" step="0.05" value="0.10"></label>
+      <p class="hint">滑桿同步調整方塊與夾爪指面的接觸摩擦 μ：μ 越低越容易滑脫，μ 越高越可能隨夾爪升高。抓取成功後按「放開夾爪」，方塊會在重力作用下落回地面。</p>
+    </div>
+
+    <div class="tabpanel" id="panel-wrong">
+      <h3>實驗五：錯誤 Collider 尺寸過大</h3>
+      <p>切換形狀，看看碰撞體比視覺大一倍時會發生什麼事：Rapier 先以較大的碰撞盒接觸地板，因此物體會懸在地板上方。這呈現 Collider 大於 Visual Mesh 時，物理接觸與畫面外觀不一致的結果。</p>
+      <label>形狀<select id="wrongShape">
+        <option value="cube">立方體（視覺 0.52 m／碰撞體 1.04 m）</option>
+        <option value="sphere">球體（視覺 Ø 0.52 m／碰撞體 Ø 1.04 m）</option>
+        <option value="cyl">圓柱體（視覺 Ø 0.52 m／碰撞體 Ø 1.04 m）</option>
+        <option value="irreg">不規則方體（視覺 0.52 × 0.34 × 0.66 m／碰撞體 1.04 × 0.68 × 1.32 m）</option>
+      </select></label>
+      <p class="hint">核對 CAD 或 URDF 資產時，請檢查碰撞體與視覺模型的尺寸、位置、方向及單位。</p>
+    </div>
+
+    <p class="hint">延伸學習：<a href="https://blog.cavedu.com/2026/12/10/cavedu-interactive-lab-01-physics-collision/" target="_blank" rel="noopener">CAVEDU Interactive Lab #01 文章</a> · <a href="https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/" target="_blank" rel="noopener">SimReady Physics Authoring</a> · <a href="https://rapier.rs/javascript3d/" target="_blank" rel="noopener">Rapier 文件</a></p>
+  </aside>
+</div>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
+<script type="module" src="lab01.js"></script>
+<script src="tech-info.js" data-lab="lab01"></script>
+</body>
+</html>

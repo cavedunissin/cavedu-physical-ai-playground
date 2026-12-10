@@ -18,6 +18,17 @@ const LABS = [
     href: 'worldforge/index.html'
   },
   {
+    id: 'lab01',
+    name: 'Interactive Lab #01：Physics & Collision',
+    category: '物理與碰撞',
+    group: 'robotics',
+    tags: ['Three.js', 'Rapier WASM', 'Collision'],
+    desc: '五種情境動手理解機器人物理與碰撞：Mesh 比較、自由落體、斜面摩擦、夾爪抓取、錯誤 Collider。方塊開 CCD、120 Hz 子步，低摩擦也不穿模。',
+    href: 'lab01.html',
+    featured: true,
+    badge: 'Interactive Lab #01'
+  },
+  {
     id: 'arm',
     name: '機械手臂操作實驗',
     category: '運動學',
@@ -218,6 +229,7 @@ const LAB_GROUPS = [
 const CAVEDU_REFS = {
   world: ['SimReady Central 倉儲場景教學', 'https://blog.cavedu.com/2026/11/09/simready-central-isaac-sim-tutorial/'],
   asset: ['碰撞與摩擦力設定教學', 'https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/'],
+  lab01: ['CAVEDU Interactive Lab #01 文章', 'https://blog.cavedu.com/2026/12/10/cavedu-interactive-lab-01-physics-collision/'],
   arm: ['CAD／URDF 到 Isaac Sim', 'https://blog.cavedu.com/2026/11/14/isaac-sim-cad-urdf-physics-pitfalls/'],
   slam: ['Jetson AMR × ROS 2 建圖與導航', 'https://blog.cavedu.com/2026/02/12/nvidia-jetson-amr-ros/'],
   fleet: ['Jetson AMR × ROS 2', 'https://blog.cavedu.com/2026/02/12/nvidia-jetson-amr-ros/'],
@@ -244,6 +256,7 @@ const CAVEDU_REFS = {
 const NVIDIA_REFS = {
   world: ['Isaac Sim 官方文件', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
   asset: ['機器人剛體與碰撞設定', 'https://docs.isaacsim.omniverse.nvidia.com/6.0.1/robot_setup_tutorials/tutorial_intro_assemble_robot.html'],
+  lab01: ['Isaac Sim 官方文件', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
   arm: ['機械手臂 URDF 至抓取搬運', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html'],
   slam: ['Isaac ROS Nvblox 建圖', 'https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_nvblox/index.html'],
   fleet: ['Isaac ROS 套件與導航', 'https://nvidia-isaac-ros.github.io/repositories_and_packages/'],

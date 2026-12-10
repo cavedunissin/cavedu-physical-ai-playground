@@ -38,6 +38,7 @@ STANDALONE_PAGES = [
     ("hand.html", "#camera"),
     ("engineering.html", "#generate"),
     ("soft-grasping.html", "#lift"),
+    ("lab01.html", "#run"),
     ("worldforge/index.html", "#generate"),
 ]
 
@@ -155,6 +156,18 @@ def main():
                     name = path.replace("/", "-").replace(".html", "")
                     page.screenshot(path=str(shot_dir / f"{name}.png"),
                                     full_page=True)
+
+            # Lab #01: all five tabs switch and the run button works
+            # without throwing, even if the CDN engine is still loading
+            # (lab01.js guards every control until Rapier is ready).
+            errors = check_page(
+                page, f"{base}/lab01.html", "#run",
+                clicks=["[data-tab='fall']", "[data-tab='slope']",
+                        "[data-tab='grip']", "[data-tab='wrong']",
+                        "[data-tab='mesh']", "#run", "#reset"],
+                label="lab01 tabs")
+            print(f"lab01 tabs: ok errors={errors}")
+            failures += [f"lab01 tabs: {e}" for e in errors]
 
             # WorldForge Asset Studio regression check (P1): every id that
             # assets.js reads must exist and be readable in the live DOM.

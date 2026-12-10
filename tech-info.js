@@ -27,6 +27,7 @@
     photo: 'Three.js 0.169.0、GLTF/OBJ/STL、InstancedMesh、2D 投影、D2Q9 LBM',
     softgrasp: 'Three.js 0.169.0、ColladaLoader、PBD 質點距離約束、力回授、Q-learning、MediaPipe',
     vla: 'Canvas 2D、平面 IK、Action Chunk、虛擬 224×224 RGB 觀測、Remote JSON Adapter',
+    lab01: 'Three.js 0.169.0、Rapier 0.14.0、CCD、120 Hz 子步、運動學夾爪',
     home: 'HTML、CSS、JavaScript、GitHub Pages'
   };
 
@@ -54,7 +55,8 @@
     thermal3d: ['熱源強度', '指定風速', '不同高度切片的溫度變化'],
     photo: ['預設網格形狀', '模型旋轉角度', '二維投影流場差異'],
     softgrasp: ['目標物體材質', '夾爪配置與摩擦係數', '接觸負荷、變形與安全夾力區間'],
-    vla: ['自然語言指令', 'Action Horizon 長度', '軌跡平滑度與易損物體抓取策略']
+    vla: ['自然語言指令', 'Action Horizon 長度', '軌跡平滑度與易損物體抓取策略'],
+    lab01: ['斜面摩擦係數 μ', '自由落體起始高度', '夾爪摩擦與釋放時機', '碰撞體與視覺尺寸差異']
   };
 
   const names = {
@@ -81,7 +83,8 @@
     thermal3d: 'WebGPU 三維熱傳',
     photo: '照片虛擬風洞',
     softgrasp: '柔性物體夾取實驗室',
-    vla: 'VLA 視覺語言動作實驗室'
+    vla: 'VLA 視覺語言動作實驗室',
+    lab01: 'Interactive Lab #01：物理與碰撞'
   };
 
   const cases = topics[id] || ['主要控制參數', '初始條件', '輸出指標與限制'];

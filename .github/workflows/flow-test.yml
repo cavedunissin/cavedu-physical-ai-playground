@@ -28,6 +28,7 @@ jobs:
       - run: node --input-type=module --check < soft-grasping.js
       - run: node --input-type=module --check < soft-grasping-extra.js
       - run: node --input-type=module --check < worldforge/assets.js
+      - run: node --input-type=module --check < lab01.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:

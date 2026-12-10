@@ -1,6 +1,6 @@
 # CAVEDU Physical AI Playground
 
-純瀏覽器運行的 Physical AI 開放教育互動實驗室（共 23 個實驗原型），免後端、免 API Key，涵蓋機器人運動學、VLA 視覺語言動作、MuJoCo WASM 動力學、柔體夾取、D2Q9 LBM 流體／熱傳、WebGPU 三維熱傳、強化學習與多代理倉儲模擬。
+純瀏覽器運行的 Physical AI 開放教育互動實驗室（共 24 個實驗原型），免後端、免 API Key，涵蓋機器人運動學、VLA 視覺語言動作、MuJoCo WASM 動力學、柔體夾取、D2Q9 LBM 流體／熱傳、WebGPU 三維熱傳、強化學習與多代理倉儲模擬。
 
 線上體驗：<https://cavedunissin.github.io/cavedu-physical-ai-playground/>
 
@@ -14,9 +14,10 @@ python -m http.server 8000
 
 接著開啟 <http://localhost:8000>。
 
-## 實驗總覽（23 個互動模組）
+## 實驗總覽（24 個互動模組）
 
 - **旗艦實驗**：Photo-to-CFD 照片到虛擬風洞（`photo-cfd.html`）、柔性物體夾取實驗室（`soft-grasping.html`）、SO-101 MuJoCo 動力學（`so101.html`）。
+- **Interactive Lab #01：物理與碰撞**（`lab01.html`）：Three.js × Rapier 五情境 — Mesh 比較（五種形狀）、自由落體（3.0 m，約 0.74 s）、斜面摩擦（25°，μ 滑桿）、夾爪抓取（放開夾爪讓方塊落回地面）、錯誤 Collider（四種形狀，碰撞體 2 倍大）。方塊開 CCD、物理 120 Hz 子步、地面 0.5 m 厚，低摩擦高速滑動也不穿模。
 - **機器人與控制**：機械手臂 2-Link IK、自主駕駛、人形重心平衡、無人機 PD 控制、Sim2Real 擾動比較、MediaPipe 手勢遙操作（`hand.html`）。
 - **流體與熱傳 CFD**：CFD 氣流模擬、廠房熱流數位孿生、空調左右送風比較、虛擬風洞（`thermal.html?mode=...`）、WebGPU 三維熱傳（`thermal3d.html`）、OpenFOAM 工程案例產生器（`engineering.html`）。
 - **感知、強化學習與多代理**：VLA 視覺語言動作六模式沙盒（`vla.html`）、SLAM 佔據網格建圖、表格式 Q-learning、合成資料工廠、群體智慧、AI 智慧工廠、文字生成模擬倉庫（`worldforge/index.html`）、SimReady 資產工作室（`worldforge/index.html`）。
