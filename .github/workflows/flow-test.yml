@@ -18,7 +18,9 @@ jobs:
       - run: node --check engineering.js
       - run: node --check tech-info.js
       - run: node --check vla.js
+      - run: node --check flow.js
       - run: node --check worldforge/engine.js
+      - run: node --check worldforge/main.js
       - run: node --input-type=module --check < so101.js
       - run: node --input-type=module --check < thermal3d.js
       - run: node --input-type=module --check < hand.js
@@ -26,3 +28,13 @@ jobs:
       - run: node --input-type=module --check < soft-grasping.js
       - run: node --input-type=module --check < soft-grasping-extra.js
       - run: node --input-type=module --check < worldforge/assets.js
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: python tests/smoke.py
