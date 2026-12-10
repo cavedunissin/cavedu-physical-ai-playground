@@ -6,7 +6,7 @@ const LABS = [
     group: 'systems',
     tags: ['A*', 'Canvas 2D', 'USD Export'],
     desc: '輸入中英文描述建立智慧倉庫，即時觀察多台自主移動機器人導航、LiDAR 掃描與動態避障。',
-    href: 'warehouse.html'
+    href: 'worldforge/index.html'
   },
   {
     id: 'asset',

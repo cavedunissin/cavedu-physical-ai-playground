@@ -1,18 +1,197 @@
-from playwright.sync_api import sync_playwright
+"""Browser smoke test for the CAVEDU Physical AI Playground.
+
+Serves the repo over HTTP from the repo root and loads every page with
+Playwright's bundled Chromium, failing on any uncaught page error.
+
+Setup (once):
+    pip install playwright
+    playwright install chromium
+
+Usage:
+    python tests/smoke.py [--port 8137] [--screenshots]
+
+With --screenshots, full-page screenshots are saved under test-results/.
+Exit code is non-zero if any page raises an uncaught error, a required
+element is missing, or a page fails to load.
+"""
+
+import argparse
+import sys
+import threading
+import time
+import urllib.request
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-root=Path(__file__).resolve().parents[1]
-def inline(name,lab=None):
- s=(root/name).read_text().replace('<link rel="stylesheet" href="style.css">',"<style>"+(root/"style.css").read_text()+"</style>")
- for f in ["catalog.js","labs.js"]:
-  js=(root/f).read_text()
-  if f=="labs.js" and lab: js=js.replace("new URLSearchParams(location.search).get('id')||'arm'",repr(lab))
-  s=s.replace(f'<script src="{f}"></script>',"<script>"+js+"</script>")
- return s
-with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']); page=b.new_page(viewport={'width':1440,'height':900}); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
- base='file:///mnt/data/cavedu-playground/'
- page.set_content(inline('index.html'));page.wait_for_timeout(300);print('cards',page.locator('.tile').count());page.screenshot(path='cavedu-playground-preview.png',full_page=True)
- for lab in ['arm','slam','fleet','learn','data','drive','human','drone','gap','factory']:
-  page.close();page=b.new_page(viewport={'width':1440,'height':900});page.on('pageerror',lambda e:errors.append(str(e)));n=len(errors);page.set_content(inline('lab.html',lab));page.wait_for_timeout(300);page.locator('#action').click();page.wait_for_timeout(100);page.locator('#toggle').click();page.locator('#reset').click();print(lab,page.locator('#metrics').inner_text().replace('\n',' | '), 'errors',errors[n:]);
-  if lab=='arm':page.screenshot(path='cavedu-robot-lab-preview.png')
- b.close()
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# (page path, CSS selector that must be present after load)
+STANDALONE_PAGES = [
+    ("index.html", ".tile"),
+    ("so101.html", "#load"),
+    ("photo-cfd.html", "#run"),
+    ("vla.html", "#run"),
+    ("vla-adapter.html", "main h2"),
+    ("thermal.html", "#play"),
+    ("thermal3d.html", "#start"),
+    ("hand.html", "#camera"),
+    ("engineering.html", "#generate"),
+    ("soft-grasping.html", "#lift"),
+    ("worldforge/index.html", "#generate"),
+]
+
+# lab.html experiments (generic lab shell, driven by ?id=...)
+LAB_IDS = ["arm", "slam", "fleet", "learn", "data",
+           "drive", "human", "drone", "gap", "factory"]
+
+# WorldForge Asset Studio controls (P1 regression: these ids must exist
+# and be readable by worldforge/assets.js).
+WORLDFORGE_ASSET_IDS = [
+    "#assetFriction", "#assetCollider", "#assetHeight", "#assetMass",
+    "#assetBounce", "#assetDrop", "#assetSpawn", "#assetExport",
+    "#assetCup", "#assetStatus",
+]
+
+
+def serve_forever(server):
+    server.serve_forever()
+
+
+def wait_for_server(url, timeout=10):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=2) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            time.sleep(0.2)
+    return False
+
+
+def check_page(page, url, selector=None, clicks=(), label=None):
+    """Load one page, collect uncaught errors, optionally click controls."""
+    label = label or url
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(url, wait_until="load", timeout=30000)
+    page.wait_for_timeout(700)
+    if selector:
+        page.wait_for_selector(selector, timeout=10000)
+    for button in clicks:
+        locator = page.locator(button)
+        if locator.count():
+            locator.first.click(timeout=5000)
+            page.wait_for_timeout(150)
+    return errors
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=0,
+                        help="HTTP port (0 = pick a free one)")
+    parser.add_argument("--screenshots", action="store_true",
+                        help="save full-page screenshots under test-results/")
+    args = parser.parse_args()
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print("playwright is not installed. Run: pip install playwright && "
+              "playwright install chromium", file=sys.stderr)
+        return 2
+
+    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT))
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=serve_forever, args=(server,),
+                              daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+    if not wait_for_server(base + "/index.html"):
+        print("local HTTP server did not start", file=sys.stderr)
+        return 2
+
+    shot_dir = ROOT / "test-results"
+    if args.screenshots:
+        shot_dir.mkdir(exist_ok=True)
+
+    failures = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(args=["--no-sandbox"])
+            context = browser.new_context(viewport={"width": 1440,
+                                                    "height": 900})
+            page = context.new_page()
+
+            # Landing page: all experiment cards render.
+            errors = check_page(page, f"{base}/index.html", ".tile")
+            tiles = page.locator(".tile").count()
+            print(f"index.html: {tiles} cards, errors={errors}")
+            if tiles < 20:
+                failures.append(f"index.html: only {tiles} cards")
+            failures += [f"index.html: {e}" for e in errors]
+
+            # Generic lab shell, one run per experiment.
+            for lab in LAB_IDS:
+                errors = check_page(
+                    page, f"{base}/lab.html?id={lab}", "#metrics",
+                    clicks=["#action", "#toggle", "#reset"], label=lab)
+                metrics = page.locator("#metrics").inner_text() \
+                    .replace("\n", " | ")
+                print(f"lab {lab}: {metrics} errors={errors}")
+                failures += [f"lab {lab}: {e}" for e in errors]
+                if args.screenshots:
+                    page.screenshot(path=str(shot_dir / f"lab-{lab}.png"),
+                                    full_page=True)
+
+            # Standalone pages: load cleanly, key control present.
+            for path, selector in STANDALONE_PAGES:
+                errors = check_page(page, f"{base}/{path}", selector)
+                print(f"{path}: ok errors={errors}")
+                failures += [f"{path}: {e}" for e in errors]
+                if args.screenshots:
+                    name = path.replace("/", "-").replace(".html", "")
+                    page.screenshot(path=str(shot_dir / f"{name}.png"),
+                                    full_page=True)
+
+            # WorldForge Asset Studio regression check (P1): every id that
+            # assets.js reads must exist and be readable in the live DOM.
+            page.goto(f"{base}/worldforge/index.html",
+                      wait_until="load", timeout=30000)
+            page.wait_for_timeout(700)
+            missing = []
+            for sel in WORLDFORGE_ASSET_IDS:
+                if page.locator(sel).count() == 0:
+                    missing.append(sel)
+            # Reading .value through the same lookups assets.js uses.
+            values = page.evaluate(
+                "() => ({friction: document.getElementById('assetFriction')"
+                ".value, collider: document.getElementById('assetCollider')"
+                ".value})")
+            print(f"worldforge asset panel: {values} missing={missing}")
+            if missing:
+                failures.append(
+                    f"worldforge asset panel missing: {missing}")
+            if values["friction"] in (None, "") or \
+                    values["collider"] not in ("compound", "box", "hull"):
+                failures.append(
+                    f"worldforge asset panel unreadable: {values}")
+
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    if failures:
+        print(f"\nSMOKE FAILED: {len(failures)} problem(s)")
+        for failure in failures:
+            print(" -", failure)
+        return 1
+    print("\nSMOKE PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

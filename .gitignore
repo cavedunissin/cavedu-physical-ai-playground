@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# playwright / test output
+test-results/
+playwright-report/
+
+# local preview screenshots from smoke tests
+cavedu-*.png
+
+# OS
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/
+.idea/
