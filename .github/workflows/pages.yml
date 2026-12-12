@@ -21,7 +21,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p public
-          cp *.html *.js *.css public/
+          cp *.html *.js *.css *.png public/
           if [ -d engineering ]; then cp -r engineering public/; fi
           if [ -d models ]; then cp -r models public/; fi
           cp -r worldforge public/
