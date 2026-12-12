@@ -23,7 +23,7 @@ try {
   $('model').append(renderer.domElement);
   new OrbitControls(cam, renderer.domElement);
 } catch (e) {
-  $('status').textContent = 'WebGL 預覽不可用，仍可計算二維流場';
+  setStatus('WebGL 預覽不可用，仍可計算二維流場');
 }
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2));
@@ -38,6 +38,8 @@ let photo = null;
 let photoMaskGrid = null; // { w, h, data: Uint8Array } for fast 2D rotated projection
 let token = 0;
 let compareToken = 0;
+let statusUntil = 0;
+const setStatus = (msg, holdMs = 8000) => { $('status').textContent = msg; statusUntil = Date.now() + holdMs; };
 
 const material = new THREE.MeshStandardMaterial({ color: 0x8bd9ad });
 
@@ -186,7 +188,7 @@ $('run').onclick = () => {
   try {
     reset();
   } catch (e) {
-    $('status').textContent = e.message;
+    setStatus(e.message);
   }
 };
 $('pause').onclick = () => {
@@ -203,7 +205,7 @@ $('photo').onchange = async () => {
     $('preview').hidden = false;
     $('preview').onload = () => URL.revokeObjectURL(url);
   } catch (e) {
-    $('status').textContent = e.message;
+    setStatus(e.message);
   }
 };
 
@@ -258,7 +260,7 @@ $('extrude').onclick = () => {
     $('preset').value = 'custom';
     setObject(group, { w, h, data: grid });
   } catch (e) {
-    $('status').textContent = e.message;
+    setStatus(e.message);
   }
 };
 
@@ -279,7 +281,7 @@ $('mesh').onchange = async () => {
       setObject(o, null);
     }
   } catch (e) {
-    $('status').textContent = e.message;
+    setStatus(e.message);
   }
 };
 
@@ -308,7 +310,7 @@ $('compare').onclick = () => {
     cases = angles.map(make);
     object.rotation.y = (+$('angle').value * Math.PI) / 180;
   } catch (e) {
-    $('status').textContent = e.message;
+    setStatus(e.message);
     return;
   }
   let k = 0;
@@ -377,10 +379,10 @@ function frame() {
     ctx.drawImage(offscreen, 0, 0, c.width, c.height);
 
     if (renderer) renderer.render(scene, cam);
-    $('status').textContent = '二維 LBM 步數 ' + sim.stepCount + '；模型投影與格點速度（未校正）';
+    if (Date.now() > statusUntil) $('status').textContent = '二維 LBM 步數 ' + sim.stepCount + '；模型投影與格點速度（未校正）';
   } catch (e) {
     running = false;
-    $('status').textContent = e.message;
+    setStatus(e.message);
   }
   requestAnimationFrame(frame);
 }
@@ -392,9 +394,9 @@ $('preset').onchange = () => {
   if (id === 'custom') return;
   try {
     setObject(makePreset(id), null);
-    $('status').textContent = '已切換預設模型；三維預覽與 CFD 流場已更新';
+    setStatus('已切換預設模型；三維預覽與 CFD 流場已更新', 4000);
   } catch (e) {
-    $('status').textContent = e.message;
+    setStatus(e.message);
   }
 };
 requestAnimationFrame(frame);

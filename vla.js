@@ -96,10 +96,17 @@
     const raw = Math.hypot(dx, dy);
     const d = clamp(raw, Math.abs(L1 - L2) + 1, L1 + L2 - 1);
     const cosB = clamp((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1);
-    const b = -Math.acos(cosB);
-    const a = Math.atan2(dy, dx) - Math.atan2(L2 * Math.sin(b), L1 + L2 * Math.cos(b));
-    const ex = BASE.x + L1 * Math.cos(a);
-    const ey = BASE.y + L1 * Math.sin(a);
+    // Elbow-up: evaluate both IK branches and keep the elbow higher on
+    // screen (smaller y) so the arm does not dip through the table.
+    let best = null;
+    for (const sign of [1, -1]) {
+      const b = sign * Math.acos(cosB);
+      const a = Math.atan2(dy, dx) - Math.atan2(L2 * Math.sin(b), L1 + L2 * Math.cos(b));
+      const ex = BASE.x + L1 * Math.cos(a);
+      const ey = BASE.y + L1 * Math.sin(a);
+      if (!best || ey < best.ey) best = { a, b, ex, ey };
+    }
+    const { a, b, ex, ey } = best;
     const fx = ex + L2 * Math.cos(a + b);
     const fy = ey + L2 * Math.sin(a + b);
     return { a, b, ex, ey, fx, fy };
