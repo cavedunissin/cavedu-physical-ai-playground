@@ -56,7 +56,7 @@
     photo: ['預設網格形狀', '模型旋轉角度', '二維投影流場差異'],
     softgrasp: ['目標物體材質', '夾爪配置與摩擦係數', '接觸負荷、變形與安全夾力區間'],
     vla: ['自然語言指令', 'Action Horizon 長度', '軌跡平滑度與易損物體抓取策略'],
-    lab01: ['斜面摩擦係數 μ', '自由落體起始高度', '夾爪摩擦與釋放時機', '碰撞體與視覺尺寸差異']
+    lab01: ['斜面摩擦係數 μ', '自由落體起始高度', '夾爪摩擦與釋放時機', '碰撞體與視覺尺寸差異', '物體形狀（方塊／球／圓柱）', '物體質量與滑行距離', '斜面角度與下滑加速度', 'Sim2Real 質量倍率與停止距離']
   };
 
   const names = {
@@ -104,18 +104,37 @@
   (document.querySelector('main') || document.body).append(section);
 
   let prompt = '';
+  let lastKey = '';
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const num = (min, max, step) => {
+    const v = min + Math.floor(Math.random() * ((max - min) / step + 1)) * step;
+    return Math.round(v / step) * step;
+  };
+  function conditions() {
+    if (id !== 'lab01') return '';
+    return '｜建議條件：μ = ' + num(0.05, 1, 0.05).toFixed(2) +
+      '、起始高度 ' + num(1, 5, 0.5).toFixed(1) + ' m' +
+      '、形狀 ' + pick(['方塊', '球', '圓柱', '膠囊', '圓錐']) +
+      '、質量倍率 ' + num(0.5, 3, 0.25).toFixed(2) + '×';
+  }
   function draw() {
-    const idxA = Math.floor(Math.random() * cases.length);
-    let idxB = Math.floor(Math.random() * cases.length);
-    if (cases.length > 1 && idxB === idxA) {
-      idxB = (idxA + 1 + Math.floor(Math.random() * (cases.length - 1))) % cases.length;
-    }
+    let idxA, idxB, key, tries = 0;
+    do {
+      idxA = Math.floor(Math.random() * cases.length);
+      idxB = Math.floor(Math.random() * cases.length);
+      if (cases.length > 1 && idxB === idxA) {
+        idxB = (idxA + 1 + Math.floor(Math.random() * (cases.length - 1))) % cases.length;
+      }
+      key = idxA + '-' + idxB;
+      tries++;
+    } while (key === lastKey && tries < 20);
+    lastKey = key;
     const a = cases[idxA];
     const b = cases[idxB];
     const challenge =
       '案例：' + title +
       '｜變因調整：' + a +
-      '｜對照觀察：' + b +
+      '｜對照觀察：' + b + conditions() +
       '。請在頁面手動設定基準與變化後條件，記錄數據差異、可能原因，以及此教育用模型的限制。';
     prompt =
       '我正在使用 CAVEDU Physical AI Playground 的「' + title +
