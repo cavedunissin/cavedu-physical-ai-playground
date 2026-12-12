@@ -96,8 +96,23 @@
     '<h3>隨機測試案例與 AI 輔助 Prompt</h3>' +
     '<p>抽取不同操作條件，照著案例在本頁手動調整並觀察結果；建議條件僅供探索練習，並非標準答案。</p>' +
     '<div id="randomCase" aria-live="polite"></div>' +
+    (id === 'lab01' ?
+      '<div id="caseParams" style="display:grid;gap:10px;margin:14px 0">' +
+      '<label>實驗分頁 <select id="rcTab">' +
+      '<option value="mesh">Mesh 比較</option><option value="fall">自由落體</option>' +
+      '<option value="slope">斜面摩擦</option><option value="grip">夾爪抓取</option>' +
+      '<option value="wrong">錯誤 Collider</option></select></label>' +
+      '<label>斜面摩擦 μ <output id="rcMuSlopeVal">0.25</output>' +
+      '<input id="rcMuSlope" type="range" min="0" max="0.5" step="0.05" value="0.25"></label>' +
+      '<label>夾爪接觸 μ <output id="rcMuGripVal">0.10</output>' +
+      '<input id="rcMuGrip" type="range" min="0" max="0.5" step="0.05" value="0.10"></label>' +
+      '<label>錯誤 Collider 形狀 <select id="rcShape">' +
+      '<option value="cube">立方體</option><option value="sphere">球體</option>' +
+      '<option value="cyl">圓柱體</option><option value="irreg">不規則方體</option></select></label>' +
+      '</div>' : '') +
     '<div class="controls">' +
     '<button id="drawCase" type="button">抽一個隨機案例</button>' +
+    (id === 'lab01' ? '<button id="applyCase" type="button" class="secondary">套用到頁面</button>' : '') +
     '<button id="copyCase" type="button" class="secondary">複製 AI 提示</button>' +
     '</div>' +
     '<p id="copyStatus" role="status"></p>';
@@ -110,16 +125,47 @@
     const v = min + Math.floor(Math.random() * ((max - min) / step + 1)) * step;
     return Math.round(v / step) * step;
   };
+  const $id = s => document.getElementById(s);
+  const shapeNames = { cube: '立方體', sphere: '球體', cyl: '圓柱體', irreg: '不規則方體' };
+  const tabNames = { mesh: 'Mesh 比較', fall: '自由落體', slope: '斜面摩擦', grip: '夾爪抓取', wrong: '錯誤 Collider' };
   function conditions() {
     if (id !== 'lab01') return '';
-    return '｜建議條件：斜面 μ = ' + num(0, 0.5, 0.05).toFixed(2) +
-      '、夾爪接觸 μ = ' + num(0, 0.5, 0.05).toFixed(2) +
-      '、錯誤 Collider 形狀 ' + pick(['立方體', '球體', '圓柱體', '不規則方體']);
+    return '｜條件：分頁「' + tabNames[$id('rcTab').value] + '」' +
+      '、斜面 μ = ' + Number($id('rcMuSlope').value).toFixed(2) +
+      '、夾爪接觸 μ = ' + Number($id('rcMuGrip').value).toFixed(2) +
+      '、錯誤 Collider 形狀 ' + shapeNames[$id('rcShape').value];
+  }
+  function applyToPage() {
+    if (id !== 'lab01') return;
+    const setRange = (target, val) => {
+      const el = $id(target);
+      if (el) { el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); }
+    };
+    setRange('muSlope', $id('rcMuSlope').value);
+    setRange('muGrip', $id('rcMuGrip').value);
+    const shape = $id('wrongShape');
+    if (shape) { shape.value = $id('rcShape').value; shape.dispatchEvent(new Event('change', { bubbles: true })); }
+    const tabBtn = document.querySelector('[data-tab="' + $id('rcTab').value + '"]');
+    if (tabBtn) tabBtn.click();
+    $id('copyStatus').textContent = '參數已套用到頁面（分頁、滑桿、形狀選單），按「開始實驗」即可觀察。';
+  }
+  function randomizeParams() {
+    if (id !== 'lab01') return;
+    $id('rcTab').value = pick(Object.keys(tabNames));
+    $id('rcMuSlope').value = num(0, 0.5, 0.05);
+    $id('rcMuGrip').value = num(0, 0.5, 0.05);
+    $id('rcShape').value = pick(Object.keys(shapeNames));
+    syncParamLabels();
+  }
+  function syncParamLabels() {
+    if (id !== 'lab01') return;
+    $id('rcMuSlopeVal').textContent = Number($id('rcMuSlope').value).toFixed(2);
+    $id('rcMuGripVal').textContent = Number($id('rcMuGrip').value).toFixed(2);
   }
   const controls = {
     lab01: '本頁實際控制項（請只用這些，不要假設其他滑桿）：五個實驗分頁「Mesh 比較／自由落體／斜面摩擦／夾爪抓取／錯誤 Collider」；按鈕「開始實驗」「放開夾爪」（抓取成功後出現）「重設場景」；勾選框「顯示 Collision Mesh」。可調參數只有三個：斜面摩擦 μ 滑桿（0–0.50，間隔 0.05，預設 0.25，斜面固定 25°）、夾爪接觸摩擦 μ 滑桿（0–0.50，間隔 0.05，預設 0.10）、錯誤 Collider 形狀下拉選單（立方體／球體／圓柱體／不規則方體，碰撞體為視覺 2 倍大）。固定條件：自由落體方塊 0.30 m、中心起始高度 3.00 m、落差約 2.7 m、理論落地時間約 0.74 s；夾爪方塊質量約 0.055 kg。頁面指標欄會顯示：實測落地時間（s）、預測沿斜面加速度 a = g(sin25° − μcos25°)（m/s²）、抓取成功或滑落結果、視覺與碰撞體尺寸。操作步驟請寫明切換到哪個分頁、滑桿調到多少、按哪個按鈕、記錄指標欄的哪個數字。'
   };
-  function draw() {
+  function draw(autoApply = true) {
     let idxA, idxB, key, tries = 0;
     do {
       idxA = Math.floor(Math.random() * cases.length);
@@ -131,8 +177,13 @@
       tries++;
     } while (key === lastKey && tries < 20);
     lastKey = key;
-    const a = cases[idxA];
-    const b = cases[idxB];
+    randomizeParams();
+    render(cases[idxA], cases[idxB]);
+    if (autoApply) applyToPage();
+  }
+  let curA = '', curB = '';
+  function render(a, b) {
+    curA = a; curB = b;
     const challenge =
       '案例：' + title +
       '｜變因調整：' + a +
@@ -150,6 +201,13 @@
   }
 
   document.querySelector('#drawCase').onclick = draw;
+  if (id === 'lab01') {
+    document.querySelector('#applyCase').onclick = applyToPage;
+    for (const fid of ['rcTab', 'rcMuSlope', 'rcMuGrip', 'rcShape']) {
+      $id(fid).addEventListener('input', () => { syncParamLabels(); render(curA, curB); });
+      $id(fid).addEventListener('change', applyToPage);
+    }
+  }
   document.querySelector('#copyCase').onclick = async () => {
     try {
       await navigator.clipboard.writeText(prompt);
@@ -158,7 +216,7 @@
       document.querySelector('#copyStatus').textContent = '瀏覽器未授權剪貼簿；可展開提示後手動複製。';
     }
   };
-  draw();
+  draw(false);
 
   const info = document.createElement('section');
   info.className = 'tech-info-panel';
