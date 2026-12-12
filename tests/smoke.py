@@ -169,6 +169,31 @@ def main():
             print(f"lab01 tabs: ok errors={errors}")
             failures += [f"lab01 tabs: {e}" for e in errors]
 
+            # Interactive Lab #02: strawberry is the default target, the
+            # safe-force search + lift actually holds, and place releases.
+            errors = check_page(page, f"{base}/soft-grasping.html", "#lift",
+                                label="lab02")
+            target = page.locator("#target").input_value()
+            page.locator("#auto").click()
+            page.wait_for_timeout(300)
+            force = page.locator("#force").input_value()
+            page.locator("#lift").click()
+            page.wait_for_timeout(2500)
+            metrics = page.locator("#metrics").inner_text()
+            page.locator("#place").click()
+            page.wait_for_timeout(300)
+            released = page.locator("#force").input_value()
+            print(f"lab02: target={target} auto-force={force} "
+                  f"metrics={metrics!r} released-force={released} "
+                  f"errors={errors}")
+            if target != "berry":
+                failures.append(f"lab02: default target is {target}")
+            if "成功抬升" not in metrics:
+                failures.append(f"lab02: lift did not hold: {metrics}")
+            if released != "0":
+                failures.append(f"lab02: place did not release: {released}")
+            failures += [f"lab02: {e}" for e in errors]
+
             # WorldForge Asset Studio regression check (P1): every id that
             # assets.js reads must exist and be readable in the live DOM.
             page.goto(f"{base}/worldforge/index.html",

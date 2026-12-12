@@ -197,14 +197,14 @@ const LABS = [
   },
   {
     id: 'softgrasp',
-    name: '柔性物體夾取實驗室',
+    name: 'Interactive Lab #02：Soft Body 草莓抓取',
     category: '柔體物理與控制',
     group: 'robotics',
     tags: ['PBD Soft Body', 'Three.js', 'Q-Learning'],
-    desc: '六種易損物體 × 五種夾爪近似配置，探索柔體變形、接觸負荷熱圖、力回授與安全夾力搜尋。',
+    desc: '預設抓草莓：六種易損物體 × 五種夾爪近似配置，探索柔體變形、接觸負荷熱圖、力回授與安全夾力搜尋。',
     href: 'soft-grasping.html',
     featured: true,
-    badge: '柔體物理'
+    badge: 'Interactive Lab #02'
   },
   {
     id: 'vla',
