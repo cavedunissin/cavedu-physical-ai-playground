@@ -145,6 +145,30 @@ originRing.rotation.x = -Math.PI / 2;
 originRing.position.y = 0.0005;
 scene.add(originRing);
 
+// Arena props for Isaac Lab Vision / Semantic Segmentation / Depth perception
+const targetBall = new THREE.Mesh(
+  new THREE.SphereGeometry(0.055, 28, 20),
+  new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.1 })
+);
+targetBall.position.set(0.14, 0.055, 0.42);
+targetBall.castShadow = true;
+targetBall.receiveShadow = true;
+targetBall.userData.semClass = 'ball';
+scene.add(targetBall);
+
+const obstacleCone = new THREE.Mesh(
+  new THREE.ConeGeometry(0.06, 0.18, 24),
+  new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.4, metalness: 0.15 })
+);
+obstacleCone.position.set(-0.26, 0.09, 0.36);
+obstacleCone.castShadow = true;
+obstacleCone.receiveShadow = true;
+obstacleCone.userData.semClass = 'obstacle';
+scene.add(obstacleCone);
+
+floor.userData.semClass = 'floor';
+basePad.userData.semClass = 'floor';
+
 // --- Robot Hierarchy Root ---
 // robotRoot: world position (posX, 0, posZ) & heading (yaw), +Z forward, +Y up, +X left
 const robotRoot = new THREE.Group();
@@ -689,8 +713,109 @@ const state = {
   recoveryTimer: 0,
   // Camera view mode
   camMode: 'follow',
-  camAnim: null
+  camAnim: null,
+  visionMode: 'rgb'
 };
+
+// --- Isaac Lab Vision / Semantic Segmentation / Depth Render Modes ---
+const SEMANTIC_COLORS = {
+  head: 0xf59e0b,
+  torso: 0x38bdf8,
+  left_leg: 0xa9ec70,
+  right_leg: 0xa855f7,
+  feet: 0xec4899,
+  ball: 0xef4444,
+  obstacle: 0x22d3ee,
+  floor: 0x1e293b
+};
+const PART_PALETTE = [
+  0x38bdf8, 0xf59e0b, 0xa9ec70, 0xa855f7, 0xec4899,
+  0x22d3ee, 0xf97316, 0x84cc16, 0x6366f1, 0xef4444,
+  0x14b8a6, 0xeab308, 0xf43f5e, 0x60a5fa
+];
+const semanticMatCache = new Map();
+const partMatCache = new Map();
+const depthOverrideMat = new THREE.MeshDepthMaterial();
+const segLegendEl = $('seg-legend');
+
+function getSemanticMat(cls) {
+  if (!semanticMatCache.has(cls)) {
+    semanticMatCache.set(cls, new THREE.MeshBasicMaterial({ color: SEMANTIC_COLORS[cls] ?? 0x64748b }));
+  }
+  return semanticMatCache.get(cls);
+}
+
+function getPartMat(idx) {
+  const k = idx % PART_PALETTE.length;
+  if (!partMatCache.has(k)) {
+    partMatCache.set(k, new THREE.MeshBasicMaterial({ color: PART_PALETTE[k] }));
+  }
+  return partMatCache.get(k);
+}
+
+function classifyMicroDuckMesh(mesh) {
+  if (mesh.userData.semClass) return mesh.userData.semClass;
+  const names = [];
+  let cur = mesh;
+  while (cur) {
+    if (cur.name) names.push(cur.name.toLowerCase());
+    if (cur.userData?.meshName) names.push(String(cur.userData.meshName).toLowerCase());
+    cur = cur.parent;
+  }
+  const full = names.join(' ');
+  if (full.includes('sole') || full.includes('foot') || full.includes('ankle')) return 'feet';
+  if (full.includes('head') || full.includes('neck') || full.includes('jaw') || full.includes('beak') || full.includes('eye') || full.includes('lens') || full.includes('antenna')) return 'head';
+  if (full.includes('left')) return 'left_leg';
+  if (full.includes('right')) return 'right_leg';
+  return 'torso';
+}
+
+function applyVisionMode(mode) {
+  state.visionMode = mode;
+  document.querySelectorAll('.vision-preset').forEach(b => {
+    b.classList.toggle('is-active', b.dataset.vision === mode);
+  });
+  if (segLegendEl) segLegendEl.hidden = mode !== 'semantic';
+
+  if (mode === 'depth') {
+    scene.overrideMaterial = depthOverrideMat;
+    scene.background = new THREE.Color(0x000000);
+    scene.fog = null;
+    return;
+  }
+
+  scene.overrideMaterial = null;
+  if (mode === 'rgb') {
+    scene.background = new THREE.Color(0x0b121b);
+    scene.fog = new THREE.FogExp2(0x0b121b, 0.24);
+  } else {
+    scene.background = new THREE.Color(0x050911);
+    scene.fog = null;
+  }
+
+  let partIdx = 0;
+  const bodyIndexMap = new Map();
+  scene.traverse(obj => {
+    if (!obj.isMesh) return;
+    if (obj === originRing || obj.parent === pushArrowGroup) return;
+    if (!obj.userData._rgbMat) obj.userData._rgbMat = obj.material;
+    if (mode === 'rgb') {
+      obj.material = obj.userData._rgbMat;
+    } else if (mode === 'semantic') {
+      obj.material = getSemanticMat(classifyMicroDuckMesh(obj));
+    } else if (mode === 'part') {
+      const key = obj.parent?.name || obj.uuid;
+      if (!bodyIndexMap.has(key)) bodyIndexMap.set(key, partIdx++);
+      obj.material = obj.userData.semClass === 'floor'
+        ? getSemanticMat('floor')
+        : getPartMat(bodyIndexMap.get(key));
+    }
+  });
+}
+
+document.querySelectorAll('.vision-preset').forEach(btn => {
+  btn.addEventListener('click', () => applyVisionMode(btn.dataset.vision));
+});
 
 const heldKeys = new Set();
 const heldDirs = new Set();
@@ -1113,8 +1238,19 @@ function animate(now) {
   const rightStance = liftR < 0.004;
   const marginPct = updateSupportAndCoM(leftStance, rightStance);
 
-  // Camera follow or preset transition
-  if (state.camAnim) {
+  // Camera follow, head POV, or preset transition
+  if (state.camMode === 'head') {
+    state.camAnim = null;
+    const headPitchRad = (state.headPitchDeg * Math.PI) / 180;
+    const headYawRad = (state.headYawDeg * Math.PI) / 180;
+    const totalYaw = state.yaw + headYawRad;
+    const eyeY = NOMINAL_TRUNK_Y - crouchM + 0.145;
+    const fwdX = Math.sin(totalYaw) * Math.cos(headPitchRad);
+    const fwdY = -Math.sin(headPitchRad) - 0.12;
+    const fwdZ = Math.cos(totalYaw) * Math.cos(headPitchRad);
+    camera.position.set(state.posX + Math.sin(totalYaw) * 0.055, eyeY, state.posZ + Math.cos(totalYaw) * 0.055);
+    orbit.target.set(camera.position.x + fwdX * 0.45, Math.max(0.02, eyeY + fwdY * 0.45), camera.position.z + fwdZ * 0.45);
+  } else if (state.camAnim) {
     state.camAnim.t = Math.min(1, state.camAnim.t + dt * 3.0);
     const ease = 1 - Math.pow(1 - state.camAnim.t, 3);
     camera.position.lerpVectors(state.camAnim.startPos, state.camAnim.endPos, ease);

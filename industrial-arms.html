@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>工業與協作機械手臂 3D 工作室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .arms-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .arms-header-row p {
+      margin-bottom: 0;
+    }
+    /* Top 4-Arm Switcher Spec Cards */
+    .arm-switcher {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .arm-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 15px;
+      border-radius: 13px;
+      background: linear-gradient(180deg, rgba(17, 27, 38, 0.92), rgba(11, 18, 27, 0.95));
+      border: 1px solid var(--line);
+      color: var(--fg);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+      overflow: hidden;
+    }
+    .arm-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      height: 3px;
+      background: var(--arm-color, var(--accent));
+      opacity: 0.35;
+      transition: opacity 0.2s ease;
+    }
+    .arm-card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-2px);
+      background: linear-gradient(180deg, rgba(21, 34, 48, 0.96), rgba(12, 20, 30, 0.98));
+    }
+    .arm-card:hover::before {
+      opacity: 0.75;
+    }
+    .arm-card.is-active {
+      border-color: var(--arm-color, var(--accent));
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), 0 0 0 1px color-mix(in srgb, var(--arm-color, #a9ec70) 35%, transparent) inset;
+      background: linear-gradient(180deg, rgba(22, 36, 52, 0.98), rgba(11, 19, 28, 0.98));
+    }
+    .arm-card.is-active::before {
+      opacity: 1;
+    }
+    .arm-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .arm-brand {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--arm-color, var(--cyan));
+    }
+    .arm-name {
+      margin: 2px 0 0;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--fg);
+    }
+    .arm-badge {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 184, 209, 0.18);
+    }
+    .arm-card.is-active .arm-badge {
+      color: #070b10;
+      background: var(--arm-color, var(--accent));
+      border-color: transparent;
+    }
+    .arm-specs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 184, 209, 0.12);
+    }
+    .spec-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .spec-label {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    .spec-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--fg);
+      white-space: nowrap;
+    }
+    /* 3D Studio Stage (Matches SO-101 PBR Studio) */
+    .arms-stage {
+      height: 560px;
+      min-height: 420px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .arms-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .arms-stage #scene:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.loading {
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .tcp-hud {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: none;
+    }
+    .tcp-hud-label {
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .tcp-axis {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tcp-axis b {
+      font-weight: 700;
+    }
+    .tcp-axis.ax-x b { color: #f87171; }
+    .tcp-axis.ax-y b { color: #a9ec70; }
+    .tcp-axis.ax-z b { color: #38bdf8; }
+    /* Glassmorphic Loading Overlay */
+    .arms-stage .canvas-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(13, 23, 34, 0.68), rgba(7, 11, 16, 0.84));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 5;
+    }
+    .overlay-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 24px 30px;
+      border-radius: 16px;
+      background: rgba(14, 22, 32, 0.88);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      max-width: 420px;
+      text-align: center;
+    }
+    .overlay-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stage-toolbar button.is-on {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.6);
+      color: var(--cyan);
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Right Actuator Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .mode-pill.demo {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .pose-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .pose-btn {
+      padding: 6px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      text-align: center;
+      cursor: pointer;
+    }
+    .pose-btn:hover {
+      background: rgba(169, 236, 112, 0.12);
+      border-color: rgba(169, 236, 112, 0.45);
+      color: var(--accent);
+      transform: none;
+    }
+    .pose-btn.is-active {
+      background: rgba(169, 236, 112, 0.18);
+      border-color: rgba(169, 236, 112, 0.65);
+      color: var(--accent);
+    }
+    .tcp-panel {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 9px 10px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      background: rgba(7, 11, 16, 0.55);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+    }
+    .tcp-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tcp-cell span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .tcp-cell strong {
+      font-size: 13px;
+      color: var(--fg);
+    }
+    .tcp-cell.ax-x strong { color: #fca5a5; }
+    .tcp-cell.ax-y strong { color: #bef264; }
+    .tcp-cell.ax-z strong { color: #7dd3fc; }
+    .joint-row {
+      display: block;
+      margin: 10px 0;
+    }
+    .joint-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+    .joint-title {
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .console-meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 1024px) {
+      .arm-switcher {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .arm-switcher {
+        grid-template-columns: 1fr;
+      }
+      .arms-stage {
+        height: 400px;
+      }
+      .tcp-hud {
+        left: 14px;
+        right: 14px;
+        bottom: 42px;
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="arms-header-row">
+      <div>
+        <small>MUJOCO MENAGERIE · THREE.JS PBR ROBOTICS STUDIO</small>
+        <h2>工業與協作機械手臂 3D 工作室</h2>
+        <p>直連 Google DeepMind MuJoCo Menagerie 官方高精度 3D 網格（UR10e、KUKA LBR iiwa 14、Franka FR3）與 ABB IRB 1200 工業臂，即時比較自由度、工作半徑、負載能力與 3D 包絡空間。</p>
+      </div>
+    </div>
+
+    <!-- Top 4-Arm Switcher Cards -->
+    <div class="arm-switcher" id="arm-switcher" role="tablist" aria-label="機械手臂型號切換">
+      <button type="button" class="arm-card is-active" data-arm="ur10e" style="--arm-color:#6aa8d6" role="tab" aria-selected="true">
+        <div class="arm-card-head">
+          <div>
+            <div class="arm-brand">Universal Robots</div>
+            <div class="arm-name">UR10e</div>
+          </div>
+          <span class="arm-badge">OBJ 實模</span>
+        </div>
+        <div class="arm-specs">
+          <div class="spec-cell"><span class="spec-label">自由度</span><span class="spec-val">6-DOF</span></div>
+          <div class="spec-cell"><span class="spec-label">臂展</span><span class="spec-val">1300 mm</span></div>
+          <div class="spec-cell"><span class="spec-label">負載</span><span class="spec-val">12.5 kg</span></div>
+          <div class="spec-cell"><span class="spec-label">自重</span><span class="spec-val">33.5 kg</span></div>
+        </div>
+      </button>
+
+      <button type="button" class="arm-card" data-arm="iiwa14" style="--arm-color:#ff6c0a" role="tab" aria-selected="false">
+        <div class="arm-card-head">
+          <div>
+            <div class="arm-brand">KUKA Robotics</div>
+            <div class="arm-name">LBR iiwa 14</div>
+          </div>
+          <span class="arm-badge">OBJ 實模</span>
+        </div>
+        <div class="arm-specs">
+          <div class="spec-cell"><span class="spec-label">自由度</span><span class="spec-val">7-DOF</span></div>
+          <div class="spec-cell"><span class="spec-label">臂展</span><span class="spec-val">820 mm</span></div>
+          <div class="spec-cell"><span class="spec-label">負載</span><span class="spec-val">14.0 kg</span></div>
+          <div class="spec-cell"><span class="spec-label">自重</span><span class="spec-val">29.5 kg</span></div>
+        </div>
+      </button>
+
+      <button type="button" class="arm-card" data-arm="fr3" style="--arm-color:#e2e8f0" role="tab" aria-selected="false">
+        <div class="arm-card-head">
+          <div>
+            <div class="arm-brand">Franka Robotics</div>
+            <div class="arm-name">Franka FR3</div>
+          </div>
+          <span class="arm-badge">OBJ 實模</span>
+        </div>
+        <div class="arm-specs">
+          <div class="spec-cell"><span class="spec-label">自由度</span><span class="spec-val">7-DOF</span></div>
+          <div class="spec-cell"><span class="spec-label">臂展</span><span class="spec-val">855 mm</span></div>
+          <div class="spec-cell"><span class="spec-label">負載</span><span class="spec-val">3.0 kg</span></div>
+          <div class="spec-cell"><span class="spec-label">自重</span><span class="spec-val">17.8 kg</span></div>
+        </div>
+      </button>
+
+      <button type="button" class="arm-card" data-arm="irb1200" style="--arm-color:#f05a1a" role="tab" aria-selected="false">
+        <div class="arm-card-head">
+          <div>
+            <div class="arm-brand">ABB Robotics</div>
+            <div class="arm-name">IRB 1200-5/0.9</div>
+          </div>
+          <span class="arm-badge">PBR 精雕</span>
+        </div>
+        <div class="arm-specs">
+          <div class="spec-cell"><span class="spec-label">自由度</span><span class="spec-val">6-DOF</span></div>
+          <div class="spec-cell"><span class="spec-label">臂展</span><span class="spec-val">900 mm</span></div>
+          <div class="spec-cell"><span class="spec-label">負載</span><span class="spec-val">5.0 kg</span></div>
+          <div class="spec-cell"><span class="spec-label">自重</span><span class="spec-val">54.0 kg</span></div>
+        </div>
+      </button>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell arms-stage">
+          <canvas id="scene" width="800" height="560"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot loading"></span><span id="sim-hud">LOADING · UR10e</span></span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <div class="tcp-hud" aria-label="末端工具中心點座標">
+            <span class="tcp-hud-label">TCP (mm)</span>
+            <span class="tcp-axis ax-x"><b>X</b> <span id="hud-tcp-x">0</span></span>
+            <span class="tcp-axis ax-y"><b>Y</b> <span id="hud-tcp-y">0</span></span>
+            <span class="tcp-axis ax-z"><b>Z</b> <span id="hud-tcp-z">0</span></span>
+          </div>
+          <div id="scene-overlay" class="canvas-overlay">
+            <div class="overlay-card">
+              <span id="overlay-chip" class="overlay-chip">MUJOCO MENAGERIE · OBJ PBR</span>
+              <div id="load-spinner" class="spinner"></div>
+              <h3 id="overlay-title">正在載入 UR10e 官方 3D 模型…</h3>
+              <p id="overlay-desc">從 Google DeepMind MuJoCo Menagerie 並行下載高解析度關節網格中，請稍候。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button type="button" id="toggle-envelope" class="secondary">工作包絡球</button>
+            <button type="button" id="toggle-tcp" class="secondary is-on">TCP 座標軸</button>
+            <button type="button" id="toggle-wave" class="secondary">揮手展示</button>
+            <button type="button" id="reset" class="ghost">重置</button>
+          </div>
+          <p id="status" role="status">正在初始化 3D 工作室…</p>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3 id="console-title">UR10e 關節致動器控制台</h3>
+          <span id="mode-pill" class="mode-pill">6-DOF 滑桿</span>
+        </div>
+
+        <div class="pose-grid" role="group" aria-label="快速姿態預設">
+          <button type="button" class="pose-btn is-active" data-pose="home">Home</button>
+          <button type="button" class="pose-btn" data-pose="pick">Pick</button>
+          <button type="button" class="pose-btn" data-pose="inspect">Inspect</button>
+          <button type="button" class="pose-btn" data-pose="wave">Wave Demo</button>
+        </div>
+
+        <div class="tcp-panel" aria-label="即時 TCP 世界座標">
+          <div class="tcp-cell ax-x"><span>TCP X (mm)</span><strong id="tcp-x">0</strong></div>
+          <div class="tcp-cell ax-y"><span>TCP Y (mm)</span><strong id="tcp-y">0</strong></div>
+          <div class="tcp-cell ax-z"><span>TCP Z (mm)</span><strong id="tcp-z">0</strong></div>
+        </div>
+
+        <div id="controls"></div>
+
+        <div class="console-meta">
+          <p id="arm-desc">UR10e 為 6 軸大臂展協作機械手臂，1300 mm 工作半徑與 12.5 kg 負載廣泛應用於棧板堆疊、機台上下料與自動焊接。</p>
+          <p>
+            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/universal_robots_ur10e" target="_blank" rel="noopener">UR10e Menagerie</a> ·
+            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/kuka_iiwa_14" target="_blank" rel="noopener">iiwa 14 Menagerie</a> ·
+            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_fr3" target="_blank" rel="noopener">FR3 Menagerie</a> ·
+            <a href="https://blog.cavedu.com/" target="_blank" rel="noopener">CAVEDU 教學</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="industrial-arms.js"></script>
+  <script src="tech-info.js?v=5" data-lab="industrial_arms"></script>
+</body>
+</html>

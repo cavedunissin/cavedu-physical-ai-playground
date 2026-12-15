@@ -299,6 +299,50 @@ const LABS = [
     href: 'umi.html',
     featured: true,
     badge: 'NEW · UMI Teleop'
+  },
+  {
+    id: 'incontext',
+    name: 'Skild S1 風格：In-Context Learning 少樣本適應',
+    category: 'Foundation Policy',
+    group: 'perception',
+    tags: ['Skild S1', '0/1/3-Shot', 'Cross-Attention'],
+    desc: '免權重更新（Frozen Backbone）少樣本即時適應：將 1–3 組示範放進 Context Buffer，觀察官方 SO-101 立即學會顏色反轉、高弧避障與堆疊新規則與 Cross-Attention 權重。',
+    href: 'in-context.html',
+    featured: true,
+    badge: 'NEW · Skild S1 ICL'
+  },
+  {
+    id: 'humanoid_arena',
+    name: '世界級人形機器人展示館（Atlas × Figure × Optimus）',
+    category: '人形機器人與 VLA',
+    group: 'robotics',
+    tags: ['Electric Atlas', 'Figure Helix', 'Tesla Optimus'],
+    desc: '單一 3D 舞台即時切換三大巨頭架構：Boston Dynamics 360° 全身 MPC、Figure 02 Helix 雙系統 VLA（7Hz+200Hz）與 Tesla Optimus 端到端視覺網路與 4680 電池分揀。',
+    href: 'humanoid-arena.html',
+    featured: true,
+    badge: 'NEW · Atlas/Figure/Optimus'
+  },
+  {
+    id: 'industrial_arms',
+    name: '工業與協作機械手臂 3D 工作室（UR10e / KUKA / FR3 / ABB）',
+    category: '工業機械手臂',
+    group: 'robotics',
+    tags: ['UR10e OBJ', 'KUKA iiwa 14', 'Franka FR3'],
+    desc: '載入 MuJoCo Menagerie 官方真實 3D 網格：同場比較 Universal Robots UR10e、KUKA LBR iiwa 14、Franka FR3 與 ABB IRB 1200 的工作空間包絡球、6/7-DOF 與載重規格。',
+    href: 'industrial-arms.html',
+    featured: true,
+    badge: 'NEW · UR10e/KUKA/FR3/ABB'
+  },
+  {
+    id: 'simready_pipeline',
+    name: 'NVIDIA 5-Step SimReady 資產自動化管線',
+    category: 'SimReady 資產管線',
+    group: 'systems',
+    tags: ['CoACD Collision', 'OpenUSD .usda', 'MJCF .xml'],
+    desc: '互動體驗 NVIDIA 5 步驟前沿 AI 資產自動化：生成網格 → 尺度對齊 → CoACD 凸包碰撞分解 → PBR 與物理參數 → 落體驗證並一鍵匯出 OpenUSD 與 MuJoCo XML。',
+    href: 'simready-pipeline.html',
+    featured: true,
+    badge: 'NEW · 5-Step SimReady'
   }
 ];
 
@@ -342,7 +386,11 @@ const CAVEDU_REFS = {
   quadrotor: ['無人機與飛行控制教學', 'https://blog.cavedu.com/?s=drone'],
   dexhand: ['靈巧手與抓取控制教學', 'https://blog.cavedu.com/?s=Isaac+Lab'],
   gemini: ['Gemini 與 Physical AI 教學', 'https://blog.cavedu.com/?s=Gemini'],
-  umi: ['UMI 與模仿學習資料蒐集', 'https://blog.cavedu.com/?s=SO-101']
+  umi: ['UMI 與模仿學習資料蒐集', 'https://blog.cavedu.com/?s=SO-101'],
+  incontext: ['Foundation Policy 與模仿學習', 'https://blog.cavedu.com/?s=VLA'],
+  humanoid_arena: ['人形機器人與具身 AI 教學', 'https://blog.cavedu.com/?s=humanoid'],
+  industrial_arms: ['工業機械手臂與 URDF 教學', 'https://blog.cavedu.com/2026/11/14/isaac-sim-cad-urdf-physics-pitfalls/'],
+  simready_pipeline: ['GPT-6 Astra × NVIDIA SimReady 實作教學', 'https://blog.cavedu.com/2026/11/11/gpt-6-astra-nvidia-simready-tutorial/']
 };
 
 const NVIDIA_REFS = {
@@ -377,7 +425,11 @@ const NVIDIA_REFS = {
   quadrotor: ['Isaac Lab 飛行控制範例', 'https://isaac-sim.github.io/IsaacLab/main/'],
   dexhand: ['Isaac Lab 靈巧手操作', 'https://isaac-sim.github.io/IsaacLab/main/'],
   gemini: ['Google DeepMind Gemini Robotics', 'https://deepmind.google/models/gemini-robotics/'],
-  umi: ['UMI: Universal Manipulation Interface', 'https://umi-gripper.github.io/']
+  umi: ['UMI: Universal Manipulation Interface', 'https://umi-gripper.github.io/'],
+  incontext: ['Skild AI S1 In-Context Learning', 'https://skild.ai/blogs/s1'],
+  humanoid_arena: ['Figure AI / Tesla AI / Boston Dynamics', 'https://www.figure.ai/'],
+  industrial_arms: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie'],
+  simready_pipeline: ['NVIDIA 5-Step SimReady Assets Blog', 'https://developer.nvidia.com/blog/5-steps-to-create-simready-assets-for-robotics-with-frontier-ai-models/']
 };
 
 function resourceLinks(id) {
@@ -1271,6 +1323,87 @@ function thumbnail(c, id, t = 0) {
     x.fillStyle = '#a9ec70';
     x.font = '10px monospace';
     x.fillText('UMI · ARUCO TELEOP', 20, 26);
+  } else if (id === 'incontext') {
+    // Skild S1 In-Context Learning: 3 context demo cards -> cross-attention bars -> adapted arm arc
+    for (let k = 0; k < 3; k++) {
+      x.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      x.strokeStyle = k === 2 ? '#a9ec70' : '#38bdf8';
+      x.lineWidth = 1.5;
+      x.fillRect(24, 34 + k * 34, 68, 24);
+      x.strokeRect(24, 34 + k * 34, 68, 24);
+      x.fillStyle = '#e2e8f0';
+      x.font = '9px monospace';
+      x.fillText('DEMO #' + (k + 1), 34, 49 + k * 34);
+    }
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 2.2;
+    x.beginPath();
+    x.moveTo(118, 112);
+    x.quadraticCurveTo(210, 22, 304, 108);
+    x.stroke();
+    x.fillStyle = '#f59e0b';
+    x.fillRect(202, 78, 16, 44);
+    x.fillStyle = '#a9ec70';
+    x.font = '10px monospace';
+    x.fillText('0 WEIGHT UPDATES · 3-SHOT', 130, 26);
+  } else if (id === 'humanoid_arena') {
+    // 3 iconic humanoid silhouettes (Atlas / Figure 02 / Optimus)
+    const cols = ['#38bdf8', '#a855f7', '#a9ec70'];
+    const labels = ['ATLAS', 'FIGURE', 'OPTIMUS'];
+    for (let k = 0; k < 3; k++) {
+      const cx = 86 + k * 94;
+      x.strokeStyle = cols[k];
+      x.lineWidth = 3;
+      x.beginPath();
+      x.arc(cx, 48, 10, 0, Math.PI * 2);
+      x.moveTo(cx, 58); x.lineTo(cx, 96);
+      x.moveTo(cx - 18, 70); x.lineTo(cx + 18, 70);
+      x.moveTo(cx, 96); x.lineTo(cx - 11, 126);
+      x.moveTo(cx, 96); x.lineTo(cx + 11, 126);
+      x.stroke();
+      x.fillStyle = cols[k];
+      x.font = '9px monospace';
+      x.fillText(labels[k], cx - 18, 142);
+    }
+  } else if (id === 'industrial_arms') {
+    // Industrial UR10e / KUKA / FR3 / ABB silhouette + reach envelope arc
+    x.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    x.setLineDash([4, 4]);
+    x.lineWidth = 1.4;
+    x.beginPath();
+    x.arc(160, 122, 86, Math.PI, 0);
+    x.stroke();
+    x.setLineDash([]);
+    x.strokeStyle = '#f97316';
+    x.lineWidth = 8;
+    x.lineCap = 'round';
+    x.lineJoin = 'round';
+    const swing = Math.sin(phase) * 14;
+    x.beginPath();
+    x.moveTo(160, 124);
+    x.lineTo(132 + swing * 0.4, 76);
+    x.lineTo(204 + swing, 56);
+    x.lineTo(232 + swing, 74);
+    x.stroke();
+    x.fillStyle = '#38bdf8';
+    x.font = '10px monospace';
+    x.fillText('UR10e · KUKA · FR3 · ABB', 20, 26);
+  } else if (id === 'simready_pipeline') {
+    // 5-Step SimReady pipeline + CoACD convex cage
+    for (let k = 0; k < 5; k++) {
+      x.fillStyle = k === 2 ? '#a9ec70' : 'rgba(56, 189, 248, 0.25)';
+      x.fillRect(28 + k * 64, 122, 48, 10);
+    }
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 1.6;
+    x.strokeRect(142, 42, 76, 62);
+    x.strokeStyle = '#a9ec70';
+    x.setLineDash([3, 3]);
+    x.strokeRect(136, 36, 88, 74);
+    x.setLineDash([]);
+    x.fillStyle = '#e2e8f0';
+    x.font = '10px monospace';
+    x.fillText('5-STEP SIMREADY · USD/MJCF', 20, 24);
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';

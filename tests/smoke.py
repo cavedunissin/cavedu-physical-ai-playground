@@ -47,6 +47,10 @@ STANDALONE_PAGES = [
     ("dexterous-hand.html", "#scene"),
     ("gemini-robotics.html", "#run"),
     ("umi.html", "#record"),
+    ("in-context.html", "#run"),
+    ("humanoid-arena.html", "#run"),
+    ("industrial-arms.html", "#scene"),
+    ("simready-pipeline.html", "#drop-test"),
     ("worldforge/index.html", "#generate"),
 ]
 

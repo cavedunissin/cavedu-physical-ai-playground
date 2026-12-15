@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NVIDIA 5-Step SimReady 資產自動化管線工作室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --nv-green: #76b900;
+      --nv-lime: #a9ec70;
+      --nv-cyan: #38bdf8;
+      --nv-grad: linear-gradient(95deg, #76b900 0%, #a9ec70 46%, #38bdf8 100%);
+    }
+
+    .sr-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .sr-header-row h2 {
+      margin: 6px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sr-grad-text {
+      background: var(--nv-grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sr-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #d9f99d;
+      background: linear-gradient(135deg, rgba(118, 185, 0, 0.2), rgba(56, 189, 248, 0.16));
+      border: 1px solid rgba(169, 236, 112, 0.42);
+    }
+    .sr-header-row p {
+      margin: 0;
+      max-width: 860px;
+    }
+
+    /* Asset Selector Bar (4 Robotics Assets) */
+    .asset-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .asset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: rgba(17, 27, 38, 0.85);
+      border: 1px solid var(--line);
+      color: var(--fg);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .asset-btn:hover {
+      background: rgba(24, 38, 54, 0.92);
+      border-color: rgba(169, 236, 112, 0.45);
+      color: var(--fg);
+    }
+    .asset-btn.is-active {
+      background: linear-gradient(135deg, rgba(118, 185, 0, 0.16), rgba(56, 189, 248, 0.12));
+      border-color: rgba(169, 236, 112, 0.72);
+      box-shadow: 0 0 0 1px rgba(169, 236, 112, 0.25), 0 10px 24px rgba(0, 0, 0, 0.35);
+      color: var(--fg);
+    }
+    .asset-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .asset-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+    .asset-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+    .asset-btn.is-active .asset-tag {
+      background: rgba(169, 236, 112, 0.2);
+      color: var(--accent);
+    }
+    .asset-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* 5-Step Pipeline Stepper */
+    .pipeline-stepper {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .step-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(12, 20, 30, 0.85);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .step-tab:hover {
+      background: rgba(22, 34, 48, 0.92);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--fg);
+    }
+    .step-tab.is-active {
+      background: linear-gradient(135deg, rgba(118, 185, 0, 0.2), rgba(56, 189, 248, 0.16));
+      border-color: var(--nv-lime);
+      color: var(--fg);
+      box-shadow: 0 0 18px rgba(118, 185, 0, 0.18);
+    }
+    .step-tab.is-done {
+      border-color: rgba(169, 236, 112, 0.35);
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--nv-cyan);
+    }
+    .step-tab.is-active .step-num {
+      color: var(--nv-lime);
+    }
+    .step-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: inherit;
+    }
+
+    /* 3D PBR Studio Stage */
+    .simready-stage {
+      position: relative;
+      height: 540px;
+      min-height: 400px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background: radial-gradient(circle at 50% 34%, #132131 0%, #090f18 100%);
+      overflow: hidden;
+    }
+    .simready-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .simready-stage #scene:active {
+      cursor: grabbing;
+    }
+    .simready-stage #overlay-2d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      border-radius: 14px;
+    }
+
+    /* Glassmorphic HUD Pills */
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-pill.pass-pill {
+      color: #d9f99d;
+      border-color: rgba(169, 236, 112, 0.55);
+      background: rgba(18, 36, 16, 0.78);
+    }
+    .hud-pill.sim-pill {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.8);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 3;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.18);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .hud-telemetry {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 3;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .tele-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #cbd5e1;
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(8px);
+    }
+    .tele-chip strong {
+      color: var(--nv-lime);
+      font-weight: 700;
+    }
+
+    /* Stage Toolbar */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .overlay-toggles {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .toggle-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .toggle-chip:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--fg);
+      transform: none;
+    }
+    .toggle-chip.is-on {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .toggle-chip.is-on.lime {
+      background: rgba(169, 236, 112, 0.15);
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.52);
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Export Code Inspector Panel */
+    .inspector-panel {
+      margin-top: 12px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: rgba(7, 11, 16, 0.58);
+      border-bottom: 1px solid var(--line);
+    }
+    .inspector-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .insp-tab {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .insp-tab:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.06);
+      transform: none;
+    }
+    .insp-tab.is-active {
+      color: #070b10;
+      background: var(--nv-grad);
+      font-weight: 700;
+    }
+    .insp-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.13);
+      color: #7dd3fc;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .mini-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+      color: #fff;
+      transform: none;
+    }
+    .mini-btn.lime {
+      border-color: rgba(169, 236, 112, 0.5);
+      background: rgba(169, 236, 112, 0.16);
+      color: var(--accent);
+    }
+    .mini-btn.lime:hover {
+      background: rgba(169, 236, 112, 0.28);
+      color: #ecfccb;
+    }
+    .insp-body {
+      padding: 10px 12px;
+    }
+    .insp-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .code-pre {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(6, 10, 16, 0.88);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      color: #dbeafe;
+      font-family: var(--font-mono);
+      font-size: 11.2px;
+      line-height: 1.5;
+      max-height: 250px;
+      overflow: auto;
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    /* Right Pipeline Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .step-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      color: #d9f99d;
+      background: rgba(118, 185, 0, 0.2);
+      border: 1px solid rgba(169, 236, 112, 0.45);
+    }
+
+    .pipe-card {
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: rgba(7, 11, 16, 0.56);
+      border: 1px solid var(--line);
+      margin-bottom: 10px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .pipe-card.is-focus {
+      border-color: rgba(169, 236, 112, 0.62);
+      background: linear-gradient(180deg, rgba(118, 185, 0, 0.08), rgba(7, 11, 16, 0.68));
+      box-shadow: 0 0 0 1px rgba(169, 236, 112, 0.15);
+    }
+    .pipe-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .pipe-card-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+    .pipe-idx {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+    .pipe-card.is-focus .pipe-idx {
+      background: rgba(169, 236, 112, 0.22);
+      color: var(--accent);
+    }
+    .pipe-state {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .prompt-area {
+      width: 100%;
+      resize: vertical;
+      min-height: 52px;
+      padding: 8px 9px;
+      border-radius: 8px;
+      background: rgba(11, 18, 28, 0.9);
+      border: 1px solid var(--line-strong);
+      color: var(--fg);
+      font: 12px/1.45 var(--font-sans);
+      margin-bottom: 7px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .btn-row button {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin: 7px 0;
+    }
+    .metric-cell {
+      padding: 6px 7px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(148, 184, 209, 0.12);
+      font-family: var(--font-mono);
+      text-align: center;
+    }
+    .metric-cell span {
+      display: block;
+      font-size: 9.5px;
+      color: var(--muted);
+    }
+    .metric-cell strong {
+      display: block;
+      font-size: 12px;
+      color: var(--fg);
+      margin-top: 2px;
+    }
+
+    .slider-row {
+      margin: 7px 0 4px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .slider-head strong {
+      font-family: var(--font-mono);
+      color: var(--accent);
+      font-size: 11.5px;
+    }
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .tradeoff-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .bar-item {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .bar-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 3px;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .bar-fill.cyan {
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+    }
+    .bar-fill.lime {
+      background: linear-gradient(90deg, #76b900, #a9ec70);
+    }
+
+    /* PBR Material Grid */
+    .mat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .mat-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .mat-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(169, 236, 112, 0.45);
+      color: var(--fg);
+      transform: none;
+    }
+    .mat-btn.is-active {
+      background: rgba(169, 236, 112, 0.14);
+      border-color: var(--accent);
+      color: var(--fg);
+    }
+    .mat-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    /* Validation Result Card */
+    .val-card {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: rgba(9, 15, 24, 0.85);
+      border: 1px solid var(--line-strong);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .val-card.is-pass {
+      border-color: rgba(169, 236, 112, 0.65);
+      background: rgba(22, 42, 18, 0.45);
+    }
+    .val-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .val-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+    }
+    .val-card.is-pass .val-badge {
+      background: rgba(169, 236, 112, 0.22);
+      color: var(--accent);
+    }
+
+    .console-meta {
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .console-meta p {
+      margin: 0 0 6px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 900px) {
+      .asset-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .pipeline-stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .simready-stage {
+        height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+
+  <main>
+    <div class="sr-header-row">
+      <div>
+        <small>NVIDIA PHYSICAL AI · SIMREADY ASSET AUTOMATION STUDIO</small>
+        <h2>
+          <span class="sr-grad-text">NVIDIA 5-Step SimReady</span> 資產自動化管線工作室
+          <span class="sr-badge">OPENUSD · COACD · MJCF</span>
+        </h2>
+        <p>完整互動示範如何將 Frontier AI 生成的原始 3D 網格，經過 <strong>公制標準化對齊</strong>、<strong>CoACD 凸包碰撞分解</strong>、<strong>PBR 物理材質標註</strong> 與 <strong>Drop &amp; Settle 物理驗證</strong>，一鍵轉化為 Isaac Sim / MuJoCo 可直接部署的 SimReady 機器人資產。
+          <a href="https://blog.cavedu.com/2026/11/11/gpt-6-astra-nvidia-simready-tutorial/" target="_blank" rel="noopener" style="color:var(--accent);margin-left:6px;white-space:nowrap;">CAVEDU 繁中教學 ↗</a> ·
+          <a href="https://developer.nvidia.com/blog/5-steps-to-create-simready-assets-for-robotics-with-frontier-ai-models/" target="_blank" rel="noopener" style="color:var(--cyan);white-space:nowrap;">NVIDIA 官方技術部落格 ↗</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <!-- 4 Selectable 3D Robotics Assets -->
+        <div class="asset-bar" role="tablist" aria-label="選擇 3D 機器人資產">
+          <button type="button" class="asset-btn is-active" data-asset="mug" role="tab" aria-selected="true">
+            <span class="asset-top">
+              <span class="asset-title">馬克杯</span>
+              <span class="asset-tag">MUG</span>
+            </span>
+            <span class="asset-sub">Ceramic Mug · 抓取把柄</span>
+          </button>
+          <button type="button" class="asset-btn" data-asset="crate" role="tab" aria-selected="false">
+            <span class="asset-top">
+              <span class="asset-title">工業料箱</span>
+              <span class="asset-tag">CRATE</span>
+            </span>
+            <span class="asset-sub">Industrial Crate · 凹腔容器</span>
+          </button>
+          <button type="button" class="asset-btn" data-asset="drill" role="tab" aria-selected="false">
+            <span class="asset-top">
+              <span class="asset-title">無刷電鑽</span>
+              <span class="asset-tag">DRILL</span>
+            </span>
+            <span class="asset-sub">Power Drill · 複雜工具重心</span>
+          </button>
+          <button type="button" class="asset-btn" data-asset="bottle" role="tab" aria-selected="false">
+            <span class="asset-top">
+              <span class="asset-title">玻璃瓶</span>
+              <span class="asset-tag">BOTTLE</span>
+            </span>
+            <span class="asset-sub">Glass Bottle · 細長高重心</span>
+          </button>
+        </div>
+
+        <!-- 5-Step SimReady Stepper -->
+        <div class="pipeline-stepper" role="tablist" aria-label="SimReady 五步驟管線">
+          <button type="button" class="step-tab is-active" data-step="1" role="tab" aria-selected="true">
+            <span class="step-num">STEP 01</span>
+            <span class="step-name">Frontier AI 生成</span>
+          </button>
+          <button type="button" class="step-tab" data-step="2" role="tab" aria-selected="false">
+            <span class="step-num">STEP 02</span>
+            <span class="step-name">對齊與公制尺度</span>
+          </button>
+          <button type="button" class="step-tab" data-step="3" role="tab" aria-selected="false">
+            <span class="step-num">STEP 03</span>
+            <span class="step-name">CoACD 凸包分解</span>
+          </button>
+          <button type="button" class="step-tab" data-step="4" role="tab" aria-selected="false">
+            <span class="step-num">STEP 04</span>
+            <span class="step-name">PBR 物理材質</span>
+          </button>
+          <button type="button" class="step-tab" data-step="5" role="tab" aria-selected="false">
+            <span class="step-num">STEP 05</span>
+            <span class="step-name">驗證與匯出</span>
+          </button>
+        </div>
+
+        <!-- 3D PBR Studio Viewport -->
+        <div class="canvas-shell simready-stage">
+          <canvas id="scene" width="840" height="540"></canvas>
+          <canvas id="overlay-2d" width="840" height="540" aria-hidden="true"></canvas>
+
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">STEP 1 · FRONTIER 3D GEN</span></span>
+            <span class="hud-pill sim-pill" id="val-hud">VALIDATION: STANDBY</span>
+          </div>
+
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+
+          <div class="hud-telemetry">
+            <span class="tele-chip">MASS <strong id="hud-mass">0.396 kg</strong></span>
+            <span class="tele-chip">HULLS <strong id="hud-hulls">10</strong></span>
+            <span class="tele-chip">μ / e <strong id="hud-phys">0.42 / 0.28</strong></span>
+          </div>
+        </div>
+
+        <!-- Stage Toolbar -->
+        <div class="stage-toolbar">
+          <div class="overlay-toggles" role="group" aria-label="3D 視覺化疊層">
+            <button type="button" id="toggle-wire" class="toggle-chip">線框 / 點雲</button>
+            <button type="button" id="toggle-caliper" class="toggle-chip">尺寸標尺 &amp; CoM</button>
+            <button type="button" id="toggle-hulls" class="toggle-chip lime">CoACD 凸包</button>
+            <button type="button" id="toggle-ghost" class="toggle-chip">半透明網格</button>
+            <button type="button" id="run-pipeline" class="mini-btn lime">▶ 自動演示 5 步驟</button>
+          </div>
+          <p id="status" role="status">STEP 1：Frontier AI 3D 網格生成完成</p>
+        </div>
+
+        <!-- Step 5 Live OpenUSD & MuJoCo MJCF Export Inspector -->
+        <div class="inspector-panel" aria-label="OpenUSD 與 MuJoCo MJCF 即時匯出檢視器">
+          <div class="inspector-header">
+            <div class="inspector-tabs" role="tablist" aria-label="匯出格式分頁">
+              <button type="button" class="insp-tab is-active" data-export="usd" role="tab" aria-selected="true">OpenUSD (.usda)</button>
+              <button type="button" class="insp-tab" data-export="mjcf" role="tab" aria-selected="false">MuJoCo MJCF (.xml)</button>
+            </div>
+            <div class="insp-actions">
+              <button type="button" id="copy-export" class="mini-btn">複製程式碼</button>
+              <button type="button" id="download-export" class="mini-btn lime">下載檔案</button>
+            </div>
+          </div>
+          <div class="insp-body">
+            <div class="insp-meta-row">
+              <span id="export-meta">USD 24.08 · PhysicsRigidBodyAPI · PhysicsMassAPI · PhysicsMaterialAPI</span>
+              <span id="export-filename">ceramic_mug_simready.usda</span>
+            </div>
+            <pre id="export-code" class="code-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right-hand Console -->
+      <aside class="panel">
+        <div class="console-head">
+          <h3>SimReady 管線控制台</h3>
+          <span id="step-pill" class="step-pill">STEP 1 / 5</span>
+        </div>
+
+        <!-- Step 1 Card -->
+        <div class="pipe-card is-focus" data-card="1">
+          <div class="pipe-card-head" data-goto="1">
+            <span class="pipe-card-title"><span class="pipe-idx">01</span>Frontier AI 3D Mesh Generation</span>
+            <span class="pipe-state" id="state-1">ACTIVE</span>
+          </div>
+          <textarea id="prompt-input" class="prompt-area" rows="2" aria-label="3D 生成提示詞"></textarea>
+          <div class="btn-row">
+            <button type="button" id="gen-mesh">重新生成 3D 網格</button>
+            <button type="button" id="next-to-2" class="secondary">下一步：對齊 →</button>
+          </div>
+        </div>
+
+        <!-- Step 2 Card -->
+        <div class="pipe-card" data-card="2">
+          <div class="pipe-card-head" data-goto="2">
+            <span class="pipe-card-title"><span class="pipe-idx">02</span>Canonical Alignment &amp; Metric Scale</span>
+            <span class="pipe-state" id="state-2">RAW POSE</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-cell"><span>L × W × H (cm)</span><strong id="metric-dims">12.4 × 8.8 × 10.2</strong></div>
+            <div class="metric-cell"><span>Ground Snap</span><strong id="metric-ground">Z=0 / Y=0</strong></div>
+            <div class="metric-cell"><span>CoM (cm)</span><strong id="metric-com">0.4, 0.0, 4.9</strong></div>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="scale-slider">公制尺度微調 (Metric Scale)</label>
+              <strong id="scale-val">1.00×</strong>
+            </div>
+            <input type="range" id="scale-slider" min="0.80" max="1.40" step="0.05" value="1.00">
+          </div>
+          <div class="btn-row">
+            <button type="button" id="snap-canonical" class="secondary">標準化貼地對齊 (Z=0)</button>
+          </div>
+        </div>
+
+        <!-- Step 3 Card -->
+        <div class="pipe-card" data-card="3">
+          <div class="pipe-card-head" data-goto="3">
+            <span class="pipe-card-title"><span class="pipe-idx">03</span>Convex Collision Decomposition (CoACD)</span>
+            <span class="pipe-state" id="state-3">10 HULLS</span>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="hull-slider">凸包細粒度 (Convex Parts)</label>
+              <strong id="hull-val">10 hulls</strong>
+            </div>
+            <input type="range" id="hull-slider" min="4" max="16" step="1" value="10">
+          </div>
+          <div class="tradeoff-bars">
+            <div class="bar-item">
+              Collision Fidelity <strong id="fidelity-val" style="color:#7dd3fc;">91%</strong>
+              <div class="bar-track"><div id="fidelity-bar" class="bar-fill cyan" style="width:91%"></div></div>
+            </div>
+            <div class="bar-item">
+              Physics Speed <strong id="speed-val" style="color:#a9ec70;">76%</strong>
+              <div class="bar-track"><div id="speed-bar" class="bar-fill lime" style="width:76%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 Card -->
+        <div class="pipe-card" data-card="4">
+          <div class="pipe-card-head" data-goto="4">
+            <span class="pipe-card-title"><span class="pipe-idx">04</span>PBR Material &amp; Physical Properties</span>
+            <span class="pipe-state" id="state-4">CERAMIC</span>
+          </div>
+          <div class="mat-grid" role="group" aria-label="PBR 物理材質預設">
+            <button type="button" class="mat-btn is-active" data-mat="ceramic">
+              <span class="mat-swatch" style="background:radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1);"></span>
+              <span>陶瓷 Ceramic</span>
+            </button>
+            <button type="button" class="mat-btn" data-mat="aluminum">
+              <span class="mat-swatch" style="background:radial-gradient(circle at 30% 30%, #f1f5f9, #64748b);"></span>
+              <span>拉絲鋁 Aluminum</span>
+            </button>
+            <button type="button" class="mat-btn" data-mat="abs">
+              <span class="mat-swatch" style="background:radial-gradient(circle at 30% 30%, #f59e0b, #b45309);"></span>
+              <span>霧面 ABS Plastic</span>
+            </button>
+            <button type="button" class="mat-btn" data-mat="rubber">
+              <span class="mat-swatch" style="background:radial-gradient(circle at 30% 30%, #334155, #0f172a);"></span>
+              <span>防滑橡膠 Rubber</span>
+            </button>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-cell"><span>Density</span><strong id="phys-density">2400 kg/m³</strong></div>
+            <div class="metric-cell"><span>Auto Mass</span><strong id="phys-mass">0.396 kg</strong></div>
+            <div class="metric-cell"><span>μs / μd / e</span><strong id="phys-mu-e">0.42/0.35/0.28</strong></div>
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="friction-slider">摩擦係數 Static Friction (μ)</label>
+              <strong id="friction-val">0.42</strong>
+            </div>
+            <input type="range" id="friction-slider" min="0.10" max="1.20" step="0.02" value="0.42">
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <label for="restitution-slider">恢復係數 Restitution (e)</label>
+              <strong id="restitution-val">0.28</strong>
+            </div>
+            <input type="range" id="restitution-slider" min="0.05" max="0.85" step="0.02" value="0.28">
+          </div>
+        </div>
+
+        <!-- Step 5 Card -->
+        <div class="pipe-card" data-card="5">
+          <div class="pipe-card-head" data-goto="5">
+            <span class="pipe-card-title"><span class="pipe-idx">05</span>Physics Validation &amp; Export</span>
+            <span class="pipe-state" id="state-5">READY</span>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="drop-test">Drop &amp; Settle 物理測試</button>
+            <button type="button" id="reset-pose" class="secondary">重置位置</button>
+          </div>
+          <div class="val-card" id="val-card">
+            <div class="val-head">
+              <span>PHYSICS DROP &amp; SETTLE CHECK</span>
+              <span class="val-badge" id="val-badge">STANDBY</span>
+            </div>
+            <div class="metric-grid" style="margin:0;">
+              <div class="metric-cell"><span>Height (cm)</span><strong id="val-height">0.0</strong></div>
+              <div class="metric-cell"><span>Bounces</span><strong id="val-bounces">0</strong></div>
+              <div class="metric-cell"><span>Settle Time</span><strong id="val-time">0.00 s</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="console-meta">
+          <p>CAVEDU 繁中教學：<a href="https://blog.cavedu.com/2026/11/11/gpt-6-astra-nvidia-simready-tutorial/" target="_blank" rel="noopener">CAVEDU Blog — NVIDIA SimReady 資產自動化管線教學 ↗</a></p>
+          <p>官方靈感與參考流程：<a href="https://developer.nvidia.com/blog/5-steps-to-create-simready-assets-for-robotics-with-frontier-ai-models/" target="_blank" rel="noopener">NVIDIA Technical Blog — 5 Steps to Create SimReady Assets for Robotics with Frontier AI Models ↗</a></p>
+          <p>匯出格式相容 <a href="https://openusd.org/" target="_blank" rel="noopener">OpenUSD Physics Schema</a>（Isaac Sim / Omniverse）與 <a href="https://mujoco.readthedocs.io/en/stable/XMLreference.html" target="_blank" rel="noopener">MuJoCo MJCF</a>；碰撞分解遵循 CoACD 凸包近似原則。</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="simready-pipeline.js"></script>
+  <script src="tech-info.js?v=5" data-lab="simready_pipeline"></script>
+</body>
+</html>

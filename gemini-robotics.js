@@ -16,6 +16,8 @@ const smoothstep = t => {
 
 // --- DOM References ---
 const canvas = $('scene');
+const overlay2dCanvas = $('overlay-2d');
+const overlay2dCtx = overlay2dCanvas ? overlay2dCanvas.getContext('2d') : null;
 const sparkCanvas = $('chunk-sparkline');
 const sparkCtx = sparkCanvas ? sparkCanvas.getContext('2d') : null;
 const simDot = $('sim-dot');
@@ -36,6 +38,16 @@ const chkForce = $('chk-force');
 const chkCollision = $('chk-collision');
 const runBtn = $('run');
 const resetBtn = $('reset');
+const thinkingSlider = $('thinking-budget');
+const thinkingBadge = $('thinking-badge');
+const erJsonOutput = $('er-json-output');
+const pointingMetaEl = $('pointing-meta');
+const copyJsonBtn = $('copy-json-btn');
+const toolCallListEl = $('tool-call-list');
+const toolsMetaEl = $('tools-meta');
+const toolsCountEl = $('tools-count');
+const sdkCodeOutput = $('sdk-code-output');
+const copySdkBtn = $('copy-sdk-btn');
 
 // --- Official Model Asset URLs ---
 const SO101_ROOT = 'https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/robotstudio_so101/';
@@ -430,7 +442,8 @@ function applyPropLayout(embId, showGate = false) {
 const overlayState = {
   bbox: true,
   grasp: true,
-  traj: true
+  traj: true,
+  reticle2d: true
 };
 
 const bboxGroup = new THREE.Group();
@@ -1379,6 +1392,9 @@ function setEmbodiment(embId, { keepPlan = false, showGate = false } = {}) {
     updatePipelineChips(-1, false);
     if (simHud) simHud.textContent = `READY · ${embId.toUpperCase()}`;
     if (stageHud) stageHud.textContent = 'IDLE · 等待指令';
+    const previewScenario = embId === 'go2' ? SCENARIOS.go2_avoid : embId === 'microduck' ? SCENARIOS.duck_greet : SCENARIOS.cube_to_blue;
+    currentToolCalls = buildToolCallsForPlan(previewScenario, latestDetections);
+    renderToolCalls(-1, false);
   }
 }
 
@@ -1708,6 +1724,449 @@ function drawSparkline(progress = 0) {
 drawSparkline(0);
 
 // =========================================================================
+// Thinking Budget, Live 2D Pointing (0-1000), Tool Calls & Official SDK
+// =========================================================================
+let thinkingBudget = thinkingSlider ? Number(thinkingSlider.value) : 512;
+let latestDetections = [];
+let latestJsonString = '[]';
+let lastJsonUpdateMs = 0;
+let currentToolCalls = [];
+let overlayCssW = 840;
+let overlayCssH = 550;
+
+function getThinkingProfile(budget) {
+  const b = clamp(Number(budget) || 0, 0, 2048);
+  if (b === 0) {
+    return {
+      label: 'Fast Control',
+      visionDur: 0.35,
+      erDur: 0.38,
+      chunkDur: 0.36,
+      estMs: 180,
+      note: '零思考低延遲控制模式（Fast 2D Pointing）'
+    };
+  }
+  if (b <= 512) {
+    return {
+      label: 'Balanced',
+      visionDur: 0.65,
+      erDur: 0.78,
+      chunkDur: 0.68,
+      estMs: 380 + Math.round(b * 0.45),
+      note: '平衡空間推理與即時動作生成'
+    };
+  }
+  if (b <= 1280) {
+    return {
+      label: 'Spatial ER',
+      visionDur: 0.85,
+      erDur: 1.12,
+      chunkDur: 0.86,
+      estMs: 680 + Math.round(b * 0.55),
+      note: '進階 3D 幾何推理與碰撞安全分析'
+    };
+  }
+  return {
+    label: 'Deep Reasoning',
+    visionDur: 1.05,
+    erDur: 1.48,
+    chunkDur: 1.02,
+    estMs: 1050 + Math.round(b * 0.65),
+    note: '深度多步具身推理與 ASIMOV 安全驗證'
+  };
+}
+
+function updateThinkingUI() {
+  const prof = getThinkingProfile(thinkingBudget);
+  if (thinkingBadge) {
+    thinkingBadge.textContent = `${thinkingBudget} · ${prof.label} (~${prof.estMs}ms)`;
+  }
+  renderSdkSnippet();
+  if (pipelineState.plan) {
+    currentToolCalls = buildToolCallsForPlan(pipelineState.plan, latestDetections);
+    renderToolCalls(pipelineState.stage, !pipelineState.plan.safety_ok);
+  } else {
+    const previewScenario = activeEmbodiment === 'go2'
+      ? SCENARIOS.go2_avoid
+      : activeEmbodiment === 'microduck'
+        ? SCENARIOS.duck_greet
+        : SCENARIOS.cube_to_blue;
+    currentToolCalls = buildToolCallsForPlan(previewScenario, latestDetections);
+    renderToolCalls(-1, false);
+  }
+}
+
+const _projVec = new THREE.Vector3();
+function projectSceneObjects2D() {
+  camera.updateMatrixWorld();
+  const results = [];
+
+  for (const [key, info] of Object.entries(SCENE_OBJECTS)) {
+    if (!info.obj.visible) continue;
+    const sx = info.obj.scale.x;
+    const sy = info.obj.scale.y;
+    const sz = info.obj.scale.z;
+    const cxW = info.obj.position.x;
+    const cyW = info.obj.position.y + info.yOff * sy;
+    const czW = info.obj.position.z;
+
+    _projVec.set(cxW, cyW, czW).project(camera);
+    if (_projVec.z < -1 || _projVec.z > 1) continue;
+
+    const px = clamp(Math.round((_projVec.x * 0.5 + 0.5) * 1000), 0, 1000);
+    const py = clamp(Math.round((-_projVec.y * 0.5 + 0.5) * 1000), 0, 1000);
+
+    const hx = info.size[0] * 0.5 * sx;
+    const hy = info.size[1] * 0.5 * sy;
+    const hz = info.size[2] * 0.5 * sz;
+
+    let xmin = 1000;
+    let xmax = 0;
+    let ymin = 1000;
+    let ymax = 0;
+
+    for (const dx of [-hx, hx]) {
+      for (const dy of [-hy, hy]) {
+        for (const dz of [-hz, hz]) {
+          _projVec.set(cxW + dx, cyW + dy, czW + dz).project(camera);
+          const nx = clamp(Math.round((_projVec.x * 0.5 + 0.5) * 1000), 0, 1000);
+          const ny = clamp(Math.round((-_projVec.y * 0.5 + 0.5) * 1000), 0, 1000);
+          if (nx < xmin) xmin = nx;
+          if (nx > xmax) xmax = nx;
+          if (ny < ymin) ymin = ny;
+          if (ny > ymax) ymax = ny;
+        }
+      }
+    }
+
+    if (xmax <= xmin || ymax <= ymin) continue;
+
+    results.push({
+      key,
+      color: info.color,
+      highlighted: Boolean(bboxItems[key]?.highlighted),
+      erItem: {
+        point: [py, px],
+        box_2d: [ymin, xmin, ymax, xmax],
+        label: info.label
+      }
+    });
+  }
+
+  return results;
+}
+
+function draw2DOverlay(detections, now) {
+  if (!overlay2dCtx || !overlay2dCanvas) return;
+  const w = overlayCssW;
+  const h = overlayCssH;
+  overlay2dCtx.clearRect(0, 0, w, h);
+  if (!overlayState.reticle2d) return;
+
+  const ctx = overlay2dCtx;
+  ctx.save();
+
+  // Subtle 0-1000 normalized coordinate ruler ticks along edges
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+  ctx.fillStyle = 'rgba(148, 184, 209, 0.45)';
+  ctx.font = '10px "JetBrains Mono", Consolas, monospace';
+  ctx.lineWidth = 1;
+  for (const tick of [250, 500, 750]) {
+    const tx = (tick / 1000) * w;
+    const ty = (tick / 1000) * h;
+    ctx.beginPath();
+    ctx.moveTo(tx, 0); ctx.lineTo(tx, 6);
+    ctx.moveTo(0, ty); ctx.lineTo(6, ty);
+    ctx.stroke();
+  }
+
+  const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
+
+  for (const det of detections) {
+    const { point, box_2d, label } = det.erItem;
+    const [py, px] = point;
+    const [ymin, xmin, ymax, xmax] = box_2d;
+
+    const x1 = (xmin / 1000) * w;
+    const y1 = (ymin / 1000) * h;
+    const x2 = (xmax / 1000) * w;
+    const y2 = (ymax / 1000) * h;
+    const cx = (px / 1000) * w;
+    const cy = (py / 1000) * h;
+
+    const bw = Math.max(8, x2 - x1);
+    const bh = Math.max(8, y2 - y1);
+    const corner = Math.min(12, bw * 0.28, bh * 0.28);
+
+    ctx.strokeStyle = det.color;
+    ctx.lineWidth = det.highlighted ? 2.2 : 1.3;
+    ctx.globalAlpha = det.highlighted ? 0.8 + 0.2 * pulse : 0.72;
+
+    // 2D corner brackets
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(x1, y1 + corner); ctx.lineTo(x1, y1); ctx.lineTo(x1 + corner, y1);
+    // Top-right
+    ctx.moveTo(x2 - corner, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1 + corner);
+    // Bottom-right
+    ctx.moveTo(x2, y2 - corner); ctx.lineTo(x2, y2); ctx.lineTo(x2 - corner, y2);
+    // Bottom-left
+    ctx.moveTo(x1 + corner, y2); ctx.lineTo(x1, y2); ctx.lineTo(x1, y2 - corner);
+    ctx.stroke();
+
+    // Center 2D pointing reticle
+    const r = det.highlighted ? 7 : 5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.moveTo(cx - r - 4, cy); ctx.lineTo(cx - r + 2, cy);
+    ctx.moveTo(cx + r - 2, cy); ctx.lineTo(cx + r + 4, cy);
+    ctx.moveTo(cx, cy - r - 4); ctx.lineTo(cx, cy - r + 2);
+    ctx.moveTo(cx, cy + r - 2); ctx.lineTo(cx, cy + r + 4);
+    ctx.stroke();
+
+    ctx.fillStyle = det.color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Compact [y, x] tag positioned cleanly below the 2D box
+    const tagText = `${label} [${py},${px}]`;
+    ctx.font = '600 10.5px "JetBrains Mono", Consolas, monospace';
+    const tw = ctx.measureText(tagText).width + 10;
+    const th = 17;
+    const tx = clamp(cx - tw / 2, 6, w - tw - 6);
+    const ty = clamp(y2 + 4, 6, h - th - 6);
+
+    ctx.globalAlpha = 0.86;
+    ctx.fillStyle = 'rgba(7, 12, 20, 0.88)';
+    ctx.fillRect(tx, ty, tw, th);
+    ctx.strokeStyle = det.color;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(tx, ty, tw, th);
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#eef4f8';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tagText, tx + 5, ty + th / 2 + 0.5);
+  }
+
+  ctx.restore();
+}
+
+function updatePointingInspector(detections, now) {
+  latestDetections = detections;
+  if (now - lastJsonUpdateMs < 140) return;
+  lastJsonUpdateMs = now;
+
+  const payload = detections.map(d => d.erItem);
+  const formatted = JSON.stringify(payload, null, 2);
+  if (formatted !== latestJsonString) {
+    latestJsonString = formatted;
+    if (erJsonOutput) erJsonOutput.textContent = formatted;
+    if (pointingMetaEl) {
+      pointingMetaEl.textContent = `LIVE CAMERA PROJECTION · ${payload.length} OBJECTS · [y, x] & [ymin, xmin, ymax, xmax] ∈ [0, 1000]`;
+    }
+  }
+}
+
+function buildToolCallsForPlan(plan, detections = []) {
+  const targetDet = detections.find(d => d.key === plan.target)?.erItem;
+  const destDet = detections.find(d => d.key === plan.destination)?.erItem;
+  const visibleLabels = detections.length
+    ? detections.map(d => d.erItem.label)
+    : ['orange_cube', 'strawberry', 'blue_tray', 'green_zone', 'obstacle'];
+
+  const wps = (plan.waypoints || []).map(p => p.map(v => Number(v.toFixed(3))));
+  const pickWp = wps[2] || wps[0] || [0.22, 0.04, -0.09];
+  const dropWp = wps[wps.length - 1] || [0.19, 0.04, 0.15];
+  const forceN = plan.target === 'strawberry' ? 0.6 : plan.safety_ok ? 1.8 : 6.5;
+
+  const calls = [
+    {
+      stage: 0,
+      name: 'detect_objects()',
+      args: {
+        model: 'gemini-robotics-er-1.5-preview',
+        coord_space: 'normalized_1000',
+        labels: visibleLabels,
+        target_point: targetDet ? targetDet.point : [540, 480],
+        destination_point: destDet ? destDet.point : [620, 640]
+      }
+    },
+    {
+      stage: 1,
+      name: 'verify_safety()',
+      args: {
+        embodiment: plan.embodiment,
+        workspace_radius_m: plan.embodiment === 'go2' ? 1.05 : 0.38,
+        max_force_n: forceN,
+        thinking_budget: thinkingBudget,
+        asimov_pass: Boolean(plan.safety_ok)
+      }
+    },
+    {
+      stage: 2,
+      name: 'plan_waypoints()',
+      args: {
+        embodiment: plan.embodiment,
+        control_hz: 50,
+        horizon: 32,
+        waypoint_count: wps.length,
+        waypoints_xyz: wps.slice(0, 4)
+      }
+    },
+    {
+      stage: 3,
+      name: `move_ee(${pickWp[0]}, ${pickWp[1]}, ${pickWp[2]})`,
+      args: {
+        embodiment: plan.embodiment,
+        frame: 'world_meters',
+        target_xyz: pickWp,
+        destination_xyz: dropWp,
+        mode: plan.go2Mode || plan.duckMode || 'pick_and_place'
+      }
+    },
+    {
+      stage: 3,
+      name: 'set_gripper()',
+      args: plan.embodiment === 'so101'
+        ? {
+            action: 'grasp_then_release',
+            close_pos: plan.target === 'strawberry' ? 0.36 : 0.22,
+            open_pos: 0.95,
+            force_limit_n: forceN
+          }
+        : plan.embodiment === 'go2'
+          ? {
+              actuator: 'quadruped_posture',
+              body_height_m: plan.go2Mode === 'crouch' ? 0.175 : 0.30,
+              gait: 'trot'
+            }
+          : {
+              actuator: 'beak_jaw_and_head',
+              jaw_open: 0.72,
+              nod_cycles: 2
+            }
+    }
+  ];
+  return calls;
+}
+
+function renderToolCalls(activeStage = -1, blocked = false) {
+  if (!toolCallListEl) return;
+  toolCallListEl.innerHTML = '';
+  if (toolsCountEl) toolsCountEl.textContent = `${currentToolCalls.length} CALLS`;
+  if (toolsMetaEl) {
+    const emb = (pipelineState.plan?.embodiment || activeEmbodiment).toUpperCase();
+    toolsMetaEl.textContent = `ROBOT TOOL CALL SEQUENCE · ${emb} · thinking_budget=${thinkingBudget}`;
+  }
+
+  currentToolCalls.forEach(call => {
+    const card = document.createElement('div');
+    card.className = 'tool-call-card';
+    let statusText = 'READY';
+
+    if (activeStage >= 0) {
+      if (blocked && call.stage >= 1) {
+        if (call.stage <= activeStage) {
+          card.classList.add('is-blocked');
+          statusText = 'BLOCKED';
+        } else {
+          statusText = 'SKIPPED';
+        }
+      } else if (call.stage < activeStage) {
+        card.classList.add('is-done');
+        statusText = 'DONE';
+      } else if (call.stage === activeStage) {
+        card.classList.add('is-running');
+        statusText = 'RUNNING';
+      } else {
+        statusText = 'PENDING';
+      }
+    }
+
+    const head = document.createElement('div');
+    head.className = 'tool-call-head';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'tool-call-name';
+    nameEl.textContent = call.name;
+
+    const stEl = document.createElement('span');
+    stEl.className = 'tool-call-status';
+    stEl.textContent = statusText;
+
+    head.append(nameEl, stEl);
+
+    const argsEl = document.createElement('div');
+    argsEl.className = 'tool-call-args';
+    argsEl.textContent = JSON.stringify(call.args);
+
+    card.append(head, argsEl);
+    toolCallListEl.append(card);
+  });
+}
+
+function renderSdkSnippet() {
+  if (!sdkCodeOutput) return;
+  const userPrompt = (promptInput ? promptInput.value.trim() : '') || SCENARIOS.cube_to_blue.prompt;
+  const safePrompt = userPrompt.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const code = `from google import genai
+from google.genai import types
+from PIL import Image
+
+client = genai.Client()
+image = Image.open("workspace_camera.jpg")
+
+prompt = (
+    "Point to the target objects and output 2D coordinates in "
+    '[{"point": [y, x], "box_2d": [ymin, xmin, ymax, xmax], "label": "..."}] '
+    "normalized to 0-1000, then plan safe robot tool calls for: "
+    "${safePrompt}"
+)
+
+response = client.models.generate_content(
+    model="gemini-robotics-er-1.5-preview",
+    contents=[image, prompt],
+    config=types.GenerateContentConfig(
+        temperature=0.5,
+        thinking_config=types.ThinkingConfig(
+            thinking_budget=${thinkingBudget}
+        ),
+    ),
+)
+
+print(response.text)`;
+  sdkCodeOutput.textContent = code;
+}
+
+async function copyTextWithFeedback(text, btn, defaultLabel) {
+  if (!btn) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    btn.classList.add('is-copied');
+    btn.textContent = '已複製 ✓';
+    setTimeout(() => {
+      btn.classList.remove('is-copied');
+      btn.textContent = defaultLabel;
+    }, 1600);
+  } catch (err) {
+    console.warn('[Copy] failed:', err);
+  }
+}
+
+// =========================================================================
 // Live Gemini API (BYOK, Memory-Only) + Graceful Built-in Fallback
 // =========================================================================
 function inferBuiltInScenario(promptText) {
@@ -1765,7 +2224,10 @@ async function callLiveGeminiAPI(apiKey, modelName, instruction) {
       }],
       generationConfig: {
         temperature: 0.2,
-        responseMimeType: 'application/json'
+        responseMimeType: 'application/json',
+        thinkingConfig: {
+          thinkingBudget: thinkingBudget
+        }
       }
     })
   });
@@ -1804,7 +2266,7 @@ function startPlanExecution(plan, sourceLabel = 'BUILT-IN ER') {
   pipelineState.execDuration = plan.embodiment === 'go2' ? 5.0 : plan.embodiment === 'microduck' ? 4.8 : 4.2;
   pipelineState.safetyAlertFlash = 0;
 
-  if (planSourceEl) planSourceEl.textContent = sourceLabel;
+  if (planSourceEl) planSourceEl.textContent = `${sourceLabel} · TB=${thinkingBudget}`;
   if (simDot) {
     simDot.className = 'hud-dot thinking';
   }
@@ -1817,19 +2279,34 @@ function startPlanExecution(plan, sourceLabel = 'BUILT-IN ER') {
   clearBBoxHighlights();
   setSafetyUI(true, 'CHECKING', ['SCAN', 'SCAN', 'SCAN']);
   updatePipelineChips(0, false);
-  renderReasoningChain(plan.steps, 0, false);
+  const displaySteps = getStepsForBudget(plan.steps);
+  pipelineState.displaySteps = displaySteps;
+  renderReasoningChain(displaySteps, 0, false);
+  currentToolCalls = buildToolCallsForPlan(plan, latestDetections);
+  renderToolCalls(0, false);
   sparkData = null;
   drawSparkline(0);
+}
+
+function getStepsForBudget(baseSteps) {
+  const prof = getThinkingProfile(thinkingBudget);
+  const steps = baseSteps.slice();
+  if (steps.length >= 2) {
+    steps[1] = `${steps[1]}（thinking_budget=${thinkingBudget} · ${prof.label}）`;
+  }
+  return steps;
 }
 
 function advancePipeline(dt) {
   if (!pipelineState.active || !pipelineState.plan) return;
   const plan = pipelineState.plan;
+  const steps = pipelineState.displaySteps || plan.steps;
+  const prof = getThinkingProfile(thinkingBudget);
   pipelineState.stageElapsed += dt;
 
-  // Stage 0: Vision Perception (0.9s)
+  // Stage 0: Vision Perception
   if (pipelineState.stage === 0) {
-    if (pipelineState.stageElapsed >= 0.9) {
+    if (pipelineState.stageElapsed >= prof.visionDur) {
       pipelineState.stage = 1;
       pipelineState.stageElapsed = 0;
 
@@ -1845,9 +2322,10 @@ function advancePipeline(dt) {
       setGraspMarkers(tPos, dPos, !plan.safety_ok);
 
       updatePipelineChips(1, !plan.safety_ok);
-      renderReasoningChain(plan.steps, 1, !plan.safety_ok);
+      renderReasoningChain(steps, 1, !plan.safety_ok);
+      renderToolCalls(1, !plan.safety_ok);
       if (stageHud) stageHud.textContent = plan.safety_ok ? '02 EMBODIED REASONING' : '02 ASIMOV GUARD ALERT';
-      if (statusEl) statusEl.textContent = plan.steps[1] || '02 具身推理與安全檢查中…';
+      if (statusEl) statusEl.textContent = steps[1] || '02 具身推理與安全檢查中…';
 
       setSafetyUI(
         plan.safety_ok,
@@ -1862,31 +2340,33 @@ function advancePipeline(dt) {
     return;
   }
 
-  // Stage 1: Embodied Reasoning (1.0s)
+  // Stage 1: Embodied Reasoning
   if (pipelineState.stage === 1) {
-    if (pipelineState.stageElapsed >= 1.0) {
+    if (pipelineState.stageElapsed >= prof.erDur) {
       pipelineState.stage = 2;
       pipelineState.stageElapsed = 0;
 
       buildTrajectoryOverlay(plan.waypoints, !plan.safety_ok);
       generateSparkData(plan.embodiment, !plan.safety_ok);
       updatePipelineChips(2, !plan.safety_ok);
-      renderReasoningChain(plan.steps, 2, !plan.safety_ok);
+      renderReasoningChain(steps, 2, !plan.safety_ok);
+      renderToolCalls(2, !plan.safety_ok);
       if (stageHud) stageHud.textContent = plan.safety_ok ? '03 ACTION CHUNK' : '03 TRAJECTORY REJECTED';
-      if (statusEl) statusEl.textContent = plan.steps[2] || '03 產生 Action Chunk 軌跡…';
+      if (statusEl) statusEl.textContent = steps[2] || '03 產生 Action Chunk 軌跡…';
     }
     return;
   }
 
-  // Stage 2: Trajectory / Action Chunk Preview (0.9s)
+  // Stage 2: Trajectory / Action Chunk Preview
   if (pipelineState.stage === 2) {
-    if (pipelineState.stageElapsed >= 0.9) {
+    if (pipelineState.stageElapsed >= prof.chunkDur) {
       if (!plan.safety_ok) {
         // Abort safely!
         pipelineState.stage = 4;
         pipelineState.active = false;
         updatePipelineChips(3, true);
-        renderReasoningChain(plan.steps, 3, true);
+        renderReasoningChain(steps, 3, true);
+        renderToolCalls(3, true);
         if (stageHud) stageHud.textContent = 'BLOCKED · 安全護欄已攔截';
         if (simHud) simHud.textContent = 'SAFE LOCK · ASIMOV';
         if (statusEl) statusEl.textContent = plan.summary;
@@ -1896,10 +2376,11 @@ function advancePipeline(dt) {
       pipelineState.stage = 3;
       pipelineState.stageElapsed = 0;
       updatePipelineChips(3, false);
-      renderReasoningChain(plan.steps, 3, false);
+      renderReasoningChain(steps, 3, false);
+      renderToolCalls(3, false);
       if (simDot) simDot.className = 'hud-dot live';
       if (stageHud) stageHud.textContent = '04 3D ROBOT EXECUTION';
-      if (statusEl) statusEl.textContent = plan.steps[3] || '04 執行 3D 機器人動作中…';
+      if (statusEl) statusEl.textContent = steps[3] || '04 執行 3D 機器人動作中…';
     }
     return;
   }
@@ -1917,7 +2398,8 @@ function advancePipeline(dt) {
       duckState.speed = 0;
       duckState.greeting = false;
       updatePipelineChips(4, false);
-      renderReasoningChain(plan.steps, 4, false);
+      renderReasoningChain(steps, 4, false);
+      renderToolCalls(4, false);
       if (stageHud) stageHud.textContent = 'COMPLETED · 任務完成';
       if (simHud) simHud.textContent = `READY · ${plan.embodiment.toUpperCase()}`;
       if (statusEl) statusEl.textContent = `✓ ${plan.summary}`;
@@ -2033,10 +2515,10 @@ async function runEmbodiedReasoning(forcedScenarioKey = null) {
 
   if (apiKey) {
     apiBusy = true;
-    const modelName = apiModelSelect ? apiModelSelect.value : 'gemini-2.5-flash';
+    const modelName = apiModelSelect ? apiModelSelect.value : 'gemini-robotics-er-1.5-preview';
     if (runBtn) runBtn.disabled = true;
     if (stageHud) stageHud.textContent = 'CALLING GEMINI API…';
-    if (statusEl) statusEl.textContent = `擷取 3D 畫面並呼叫 ${modelName} 進行具身規劃…`;
+    if (statusEl) statusEl.textContent = `擷取 3D 畫面並呼叫 ${modelName}（thinking_budget=${thinkingBudget}）進行具身規劃…`;
 
     try {
       const apiPlan = await callLiveGeminiAPI(apiKey, modelName, text);
@@ -2085,7 +2567,8 @@ document.querySelectorAll('.cam-preset').forEach(btn => {
 const toggleMap = [
   ['toggle-bbox', 'bbox'],
   ['toggle-grasp', 'grasp'],
-  ['toggle-traj', 'traj']
+  ['toggle-traj', 'traj'],
+  ['toggle-2d', 'reticle2d']
 ];
 for (const [id, key] of toggleMap) {
   const el = $(id);
@@ -2096,6 +2579,46 @@ for (const [id, key] of toggleMap) {
   });
 }
 
+// Output Inspector Tabs
+document.querySelectorAll('.insp-tab').forEach(tabBtn => {
+  tabBtn.addEventListener('click', () => {
+    const targetTab = tabBtn.dataset.tab;
+    document.querySelectorAll('.insp-tab').forEach(b => {
+      const active = b === tabBtn;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('.insp-pane').forEach(pane => {
+      pane.classList.toggle('is-active', pane.id === `insp-pane-${targetTab}`);
+    });
+  });
+});
+
+if (copyJsonBtn) {
+  copyJsonBtn.addEventListener('click', () => {
+    copyTextWithFeedback(latestJsonString, copyJsonBtn, '複製 JSON');
+  });
+}
+
+if (copySdkBtn) {
+  copySdkBtn.addEventListener('click', () => {
+    copyTextWithFeedback(sdkCodeOutput ? sdkCodeOutput.textContent : '', copySdkBtn, '複製程式碼');
+  });
+}
+
+if (thinkingSlider) {
+  thinkingSlider.addEventListener('input', () => {
+    thinkingBudget = Number(thinkingSlider.value);
+    updateThinkingUI();
+  });
+}
+
+if (promptInput) {
+  promptInput.addEventListener('input', () => {
+    renderSdkSnippet();
+  });
+}
+
 document.querySelectorAll('.scenario-chip').forEach(btn => {
   btn.addEventListener('click', () => {
     const key = btn.dataset.scenario;
@@ -2103,6 +2626,7 @@ document.querySelectorAll('.scenario-chip').forEach(btn => {
     if (!sc) return;
     document.querySelectorAll('.scenario-chip').forEach(c => c.classList.toggle('is-active', c === btn));
     if (promptInput) promptInput.value = sc.prompt;
+    renderSdkSnippet();
     runEmbodiedReasoning(key);
   });
 });
@@ -2150,6 +2674,15 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+
+  overlayCssW = w;
+  overlayCssH = h;
+  if (overlay2dCanvas && overlay2dCtx) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    overlay2dCanvas.width = Math.round(w * dpr);
+    overlay2dCanvas.height = Math.round(h * dpr);
+    overlay2dCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
 }
 window.addEventListener('resize', resize);
 resize();
@@ -2209,11 +2742,19 @@ function animate(now) {
 
   orbit.update();
   renderer.render(scene, camera);
+
+  // Live 2D Pointing & BBox (0-1000) projection + screen-space reticle overlay
+  const detections2D = projectSceneObjects2D();
+  draw2DOverlay(detections2D, now);
+  updatePointingInspector(detections2D, now);
+
   requestAnimationFrame(animate);
 }
 
 // --- Boot Showroom ---
 setEmbodiment('so101');
+updateThinkingUI();
+renderSdkSnippet();
 // Background-preload the other two official models after SO-101 starts
 setTimeout(() => {
   loadGo2();

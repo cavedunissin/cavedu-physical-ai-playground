@@ -135,6 +135,231 @@
     .showroom-stage #scene:active {
       cursor: grabbing;
     }
+    .showroom-stage #overlay-2d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      border-radius: 14px;
+    }
+
+    /* Official Gemini Robotics-ER 1.5 Output Inspector Tabs */
+    .inspector-panel {
+      margin-top: 12px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: rgba(7, 11, 16, 0.55);
+      border-bottom: 1px solid var(--line);
+    }
+    .inspector-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .insp-tab {
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .insp-tab:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .insp-tab.is-active {
+      color: #070b10;
+      background: var(--gemini-grad);
+      font-weight: 700;
+    }
+    .insp-model-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #c4b5fd;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+    }
+    .insp-pane {
+      display: none;
+      padding: 11px 13px;
+    }
+    .insp-pane.is-active {
+      display: block;
+    }
+    .insp-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .copy-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .copy-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+      color: #fff;
+    }
+    .copy-btn.is-copied {
+      background: rgba(169, 236, 112, 0.2);
+      border-color: rgba(169, 236, 112, 0.6);
+      color: #d9f99d;
+    }
+    .code-pre {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(6, 10, 16, 0.85);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      color: #dbeafe;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      max-height: 230px;
+      overflow: auto;
+      white-space: pre;
+      tab-size: 2;
+    }
+    .tool-call-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 230px;
+      overflow-y: auto;
+    }
+    .tool-call-card {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(6, 10, 16, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .tool-call-card.is-running {
+      border-color: rgba(168, 85, 247, 0.6);
+      background: rgba(168, 85, 247, 0.12);
+    }
+    .tool-call-card.is-done {
+      border-color: rgba(169, 236, 112, 0.35);
+      background: rgba(169, 236, 112, 0.06);
+    }
+    .tool-call-card.is-blocked {
+      border-color: rgba(248, 113, 113, 0.6);
+      background: rgba(248, 113, 113, 0.12);
+    }
+    .tool-call-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .tool-call-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+    .tool-call-status {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+    .tool-call-card.is-running .tool-call-status {
+      background: rgba(168, 85, 247, 0.28);
+      color: #e9d5ff;
+    }
+    .tool-call-card.is-done .tool-call-status {
+      background: rgba(169, 236, 112, 0.2);
+      color: var(--accent);
+    }
+    .tool-call-card.is-blocked .tool-call-status {
+      background: rgba(248, 113, 113, 0.28);
+      color: #fecaca;
+    }
+    .tool-call-args {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    /* Thinking Budget Control */
+    .thinking-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(7, 11, 16, 0.58);
+      border: 1px solid rgba(168, 85, 247, 0.28);
+    }
+    .thinking-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--fg);
+    }
+    .thinking-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.2);
+      border: 1px solid rgba(168, 85, 247, 0.4);
+    }
+    .thinking-slider {
+      width: 100%;
+      accent-color: #a855f7;
+      cursor: pointer;
+    }
+    .thinking-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
 
     .hud-top-left {
       position: absolute;
@@ -707,6 +932,7 @@
 
         <div class="canvas-shell showroom-stage">
           <canvas id="scene" width="840" height="550"></canvas>
+          <canvas id="overlay-2d" width="840" height="550" aria-hidden="true"></canvas>
 
           <div class="hud-top-left">
             <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">READY · SO-101</span></span>
@@ -735,8 +961,44 @@
             <button type="button" id="toggle-bbox" class="toggle-chip is-on">3D 語意框</button>
             <button type="button" id="toggle-grasp" class="toggle-chip is-on">指向與抓取</button>
             <button type="button" id="toggle-traj" class="toggle-chip is-on">Action 軌跡</button>
+            <button type="button" id="toggle-2d" class="toggle-chip is-on">2D 座標疊層</button>
           </div>
           <p id="status" role="status">正在載入官方 3D 機器人資產…</p>
+        </div>
+
+        <div class="inspector-panel" aria-label="Gemini Robotics-ER 1.5 輸出檢視器">
+          <div class="inspector-header">
+            <div class="inspector-tabs" role="tablist" aria-label="輸出檢視分頁">
+              <button type="button" class="insp-tab is-active" data-tab="pointing" role="tab" aria-selected="true">2D Pointing &amp; BBox (0–1000)</button>
+              <button type="button" class="insp-tab" data-tab="tools" role="tab" aria-selected="false">Function Calling / Tool Calls</button>
+              <button type="button" class="insp-tab" data-tab="sdk" role="tab" aria-selected="false">Official Python SDK</button>
+            </div>
+            <span class="insp-model-tag">gemini-robotics-er-1.5-preview</span>
+          </div>
+
+          <div class="insp-pane is-active" id="insp-pane-pointing" role="tabpanel">
+            <div class="insp-meta-row">
+              <span id="pointing-meta">LIVE CAMERA PROJECTION · [y, x] &amp; [ymin, xmin, ymax, xmax] ∈ [0, 1000]</span>
+              <button type="button" id="copy-json-btn" class="copy-btn">複製 JSON</button>
+            </div>
+            <pre id="er-json-output" class="code-pre">[]</pre>
+          </div>
+
+          <div class="insp-pane" id="insp-pane-tools" role="tabpanel">
+            <div class="insp-meta-row">
+              <span id="tools-meta">ROBOT TOOL CALL SEQUENCE · 同步具身推理管線</span>
+              <span id="tools-count">0 CALLS</span>
+            </div>
+            <div id="tool-call-list" class="tool-call-list"></div>
+          </div>
+
+          <div class="insp-pane" id="insp-pane-sdk" role="tabpanel">
+            <div class="insp-meta-row">
+              <span>Google GenAI Python SDK · pip install google-genai</span>
+              <button type="button" id="copy-sdk-btn" class="copy-btn">複製程式碼</button>
+            </div>
+            <pre id="sdk-code-output" class="code-pre"></pre>
+          </div>
         </div>
       </section>
 
@@ -751,6 +1013,19 @@
           <div class="prompt-actions">
             <button type="button" id="run">執行具身推理</button>
             <button type="button" id="reset" class="secondary">重置</button>
+          </div>
+        </div>
+
+        <div class="thinking-box">
+          <div class="thinking-head">
+            <label for="thinking-budget">thinking_budget 推理預算</label>
+            <span id="thinking-badge" class="thinking-badge">512 · Balanced</span>
+          </div>
+          <input type="range" id="thinking-budget" class="thinking-slider" min="0" max="2048" step="128" value="512" aria-label="Thinking Budget">
+          <div class="thinking-scale">
+            <span>0 Fast Control</span>
+            <span>1024</span>
+            <span>2048 Deep Reasoning</span>
           </div>
         </div>
 
@@ -793,10 +1068,10 @@
           <div class="byok-fields">
             <input type="password" id="api-key" autocomplete="off" spellcheck="false" placeholder="貼上 Gemini API Key（AIza...，重新整理即清除）">
             <select id="api-model" aria-label="Gemini 模型選擇">
+              <option value="gemini-robotics-er-1.5-preview" selected>gemini-robotics-er-1.5-preview</option>
               <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-              <option value="gemini-robotics-er-1.5-preview">gemini-robotics-er-1.5-preview</option>
             </select>
-            <p class="byok-note">提供金鑰後，點擊「執行具身推理」將擷取即時 3D 畫面（JPEG）送往 Gemini API 進行結構化具身規劃；若無金鑰或呼叫失敗則自動退回內建具身規劃器。</p>
+            <p class="byok-note">提供金鑰後，點擊「執行具身推理」將擷取即時 3D 畫面（JPEG）並帶入 <code>thinkingBudget</code> 送往 Gemini API 進行結構化具身規劃；若無金鑰或呼叫失敗則自動退回內建具身規劃器。</p>
           </div>
         </details>
 
@@ -829,6 +1104,7 @@
         </div>
 
         <div class="console-meta">
+          <p>官方文件：<a href="https://aistudio.google.com/docs/robotics-overview" target="_blank" rel="noopener">Google AI Studio Robotics Overview</a> · <a href="https://aistudio.google.com/docs/models/gemini-robotics-er-1.5-preview" target="_blank" rel="noopener">gemini-robotics-er-1.5-preview 模型規格</a></p>
           <p>概念啟發自 <a href="https://deepmind.google/models/gemini-robotics/" target="_blank" rel="noopener">Google DeepMind Gemini Robotics</a>；三款官方開源 3D 機器人模型來自 <a href="https://github.com/google-deepmind/mujoco_menagerie" target="_blank" rel="noopener">MuJoCo Menagerie</a>（SO-101 Apache 2.0 / Unitree Go2 BSD-3-Clause）與 <a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" target="_blank" rel="noopener">Pollen Robotics MicroDuck</a>（Apache 2.0）。</p>
         </div>
       </aside>

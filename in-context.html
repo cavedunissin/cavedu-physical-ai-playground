@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>In-Context 機器人適應實驗室（Skild S1 風格） | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .icl-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .icl-header-row p {
+      margin-bottom: 0;
+      max-width: 780px;
+    }
+    .zero-grad-hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.1);
+      border: 1px solid rgba(169, 236, 112, 0.34);
+      white-space: nowrap;
+    }
+    .zero-grad-hero-badge .lock-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(169, 236, 112, 0.85);
+    }
+    .labgrid.icl-grid {
+      grid-template-columns: minmax(0, 1fr) 360px;
+    }
+    .icl-stage {
+      height: 540px;
+      min-height: 400px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .icl-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .icl-stage #scene:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-pill.frozen {
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.34);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.warn {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
+    }
+    .hud-dot.fail {
+      background: var(--danger);
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.85);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .hud-bottom-right {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .outcome-banner {
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(8, 14, 22, 0.82);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      backdrop-filter: blur(10px);
+      color: var(--fg);
+      transition: all 0.22s ease;
+    }
+    .outcome-banner.ok {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.5);
+      background: rgba(14, 28, 18, 0.84);
+    }
+    .outcome-banner.partial {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(30, 22, 10, 0.84);
+    }
+    .outcome-banner.fail {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(34, 14, 16, 0.86);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .icl-stage .canvas-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(13, 23, 34, 0.7), rgba(7, 11, 16, 0.86));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 5;
+    }
+    .overlay-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 24px 30px;
+      border-radius: 16px;
+      background: rgba(14, 22, 32, 0.88);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      max-width: 420px;
+    }
+    .overlay-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Context Buffer Strip below toolbar */
+    .context-strip {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .context-strip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .context-strip-head h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .context-tokens-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .demo-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .demo-slot {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(7, 11, 16, 0.55);
+      border: 1px dashed rgba(148, 184, 209, 0.22);
+      transition: all 0.22s ease;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .demo-slot.filled {
+      border-style: solid;
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(155deg, rgba(18, 34, 48, 0.9), rgba(10, 18, 28, 0.85));
+      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.12);
+    }
+    .demo-slot.active-attn {
+      border-color: rgba(169, 236, 112, 0.72);
+      box-shadow: 0 0 18px rgba(169, 236, 112, 0.14), inset 0 1px 0 rgba(169, 236, 112, 0.22);
+    }
+    .demo-slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .demo-slot.filled .demo-slot-top {
+      color: var(--cyan);
+    }
+    .demo-slot.active-attn .demo-slot-top {
+      color: var(--accent);
+    }
+    .demo-slot-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .demo-slot.filled .demo-slot-desc {
+      color: var(--fg);
+    }
+    .demo-attn-bar {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+    .demo-attn-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--accent));
+      transition: width 0.12s linear;
+    }
+
+    /* Right Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.12);
+      border: 1px solid rgba(169, 236, 112, 0.34);
+    }
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+    .section-label:first-of-type {
+      margin-top: 4px;
+    }
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .rule-btn {
+      width: 100%;
+      justify-content: flex-start;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--line);
+      color: var(--fg);
+      text-align: left;
+    }
+    .rule-btn:hover {
+      background: rgba(56, 189, 248, 0.08);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--fg);
+      transform: none;
+    }
+    .rule-btn.is-active {
+      background: rgba(169, 236, 112, 0.12);
+      border-color: rgba(169, 236, 112, 0.55);
+      color: var(--fg);
+    }
+    .rule-btn strong {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--fg);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rule-btn.is-active strong {
+      color: var(--accent);
+    }
+    .rule-btn span {
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+    .shot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .shot-btn {
+      padding: 7px 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    .shot-btn:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.09);
+      transform: none;
+    }
+    .shot-btn.is-active {
+      background: var(--accent);
+      color: #071005;
+      border-color: var(--accent);
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 12px 0;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .toggle-row input {
+      accent-color: var(--amber);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+    .weight-lock-badge {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      margin-top: 12px;
+      border-radius: 9px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+    }
+    .weight-lock-badge em {
+      color: var(--accent);
+      font-weight: 800;
+    }
+    .attn-box {
+      margin-top: 10px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      background: #081018;
+    }
+    #attn-canvas {
+      width: 100%;
+      height: 186px;
+      display: block;
+      background: #081018;
+      border-radius: 0;
+    }
+    .metrics-block {
+      margin-top: 10px;
+    }
+    .metrics-block .metric {
+      padding: 7px 0;
+      font-size: 12.5px;
+    }
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .console-meta p {
+      margin: 0 0 6px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 960px) {
+      .labgrid.icl-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .icl-stage {
+        height: 380px;
+      }
+      .demo-slots {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+
+  <main>
+    <div class="icl-header-row">
+      <div>
+        <small>SKILD S1 STYLE · IN-CONTEXT ROBOT ADAPTATION · SO-101 6-DOF</small>
+        <h2>機器人 In-Context Learning（少樣本即時適應）實驗室</h2>
+        <p>體驗通用機器人策略（如 Skild AI S1）如何在<strong>零梯度更新、零微調</strong>下，僅靠在 Context Window 放入 1–3 筆示範軌跡，於推論當下即時適應全新的分類、避障與堆疊規則。</p>
+      </div>
+      <span class="zero-grad-hero-badge"><span class="lock-dot"></span>WEIGHT UPDATES: 0 (FROZEN BACKBONE)</span>
+    </div>
+
+    <div class="labgrid icl-grid">
+      <section>
+        <div class="canvas-shell icl-stage">
+          <canvas id="scene" width="800" height="540"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">LOADING · SO-101 STL</span></span>
+            <span class="hud-pill frozen" id="phase-hud">PHASE · IDLE</span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <div class="hud-bottom-right">
+            <span id="outcome-banner" class="outcome-banner">0-SHOT · 等待執行推論</span>
+          </div>
+          <div id="scene-overlay" class="canvas-overlay">
+            <div class="overlay-card">
+              <span class="overlay-chip">OFFICIAL SO-101 STL · THREE.JS PBR</span>
+              <div id="load-spinner" class="spinner"></div>
+              <h3 id="overlay-title">正在載入官方 SO-101 3D 網格…</h3>
+              <p id="overlay-desc">從 MuJoCo Menagerie 讀取官方 so101.xml 運動學與 13 組 STL 實體零件中。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="run">執行推論 (Run Policy)</button>
+            <button id="add-demo" class="secondary">加入示範到 Context (0 → 1 Shot)</button>
+            <button id="clear-ctx" class="ghost">清空 Context</button>
+            <button id="reset" class="ghost">重置場景</button>
+          </div>
+          <p id="status" role="status">正在初始化官方 SO-101 場景…</p>
+        </div>
+
+        <div class="context-strip">
+          <div class="context-strip-head">
+            <h3>Context Window 示範緩衝區（Prompt Buffer）</h3>
+            <span id="ctx-tokens" class="context-tokens-pill">0 SHOTS · 0 TOKENS</span>
+          </div>
+          <div class="demo-slots" id="demo-slots">
+            <div class="demo-slot" data-slot="0">
+              <div class="demo-slot-top"><span>DEMO #1</span><span class="slot-w">EMPTY</span></div>
+              <div class="demo-slot-desc">尚未放入示範軌跡</div>
+              <div class="demo-attn-bar"><div class="demo-attn-fill"></div></div>
+            </div>
+            <div class="demo-slot" data-slot="1">
+              <div class="demo-slot-top"><span>DEMO #2</span><span class="slot-w">EMPTY</span></div>
+              <div class="demo-slot-desc">尚未放入示範軌跡</div>
+              <div class="demo-attn-bar"><div class="demo-attn-fill"></div></div>
+            </div>
+            <div class="demo-slot" data-slot="2">
+              <div class="demo-slot-top"><span>DEMO #3</span><span class="slot-w">EMPTY</span></div>
+              <div class="demo-slot-desc">尚未放入示範軌跡</div>
+              <div class="demo-attn-bar"><div class="demo-attn-fill"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>In-Context 策略控制台</h3>
+          <span id="mode-pill" class="mode-pill">0-SHOT</span>
+        </div>
+
+        <div class="section-label"><span>1. 選擇未見過的新規則（Novel Rule）</span></div>
+        <div class="rule-list" role="radiogroup" aria-label="新規則選擇">
+          <button type="button" class="rule-btn is-active" data-rule="color-invert">
+            <strong>Rule 1 · 顏色反轉分類</strong>
+            <span>紅方塊 → Zone B，藍長塊 → Zone A（與預訓練先驗相反）</span>
+          </button>
+          <button type="button" class="rule-btn" data-rule="high-arc">
+            <strong>Rule 2 · 高弧線避障搬運</strong>
+            <span>抬高跨越中央障礙柱，將紅方塊安全放入 Zone B</span>
+          </button>
+          <button type="button" class="rule-btn" data-rule="height-stack">
+            <strong>Rule 3 · 依高度排序堆疊</strong>
+            <span>夾取綠色圓柱，精準垂直堆疊於紅色方塊正上方</span>
+          </button>
+        </div>
+
+        <div class="section-label"><span>2. Context Shots 數量切換</span></div>
+        <div class="shot-grid" role="group" aria-label="Shots 切換">
+          <button type="button" class="shot-btn is-active" data-shots="0">0-Shot</button>
+          <button type="button" class="shot-btn" data-shots="1">1-Shot</button>
+          <button type="button" class="shot-btn" data-shots="2">2-Shot</button>
+          <button type="button" class="shot-btn" data-shots="3">3-Shot</button>
+        </div>
+
+        <label class="toggle-row" for="toggle-obstacle">
+          <span>中央動態障礙柱（Dynamic Obstacle）</span>
+          <input type="checkbox" id="toggle-obstacle">
+        </label>
+
+        <div class="weight-lock-badge">
+          <span>WEIGHT UPDATES: <em>0</em></span>
+          <span>Frozen Backbone</span>
+        </div>
+
+        <div class="section-label"><span>3. Live Cross-Attention 視覺化</span><span id="attn-phase-lbl">IDLE</span></div>
+        <div class="attn-box">
+          <canvas id="attn-canvas" width="320" height="186" aria-label="即時 Cross-Attention 權重視覺化"></canvas>
+        </div>
+
+        <div class="metrics-block">
+          <div class="metric"><span>策略信心度（Confidence）</span><b id="m-conf">34%</b></div>
+          <div class="metric"><span>預期任務準確率</span><b id="m-acc">34%</b></div>
+          <div class="metric"><span>梯度更新次數（Δθ）</span><b id="m-grad">0 (Frozen)</b></div>
+          <div class="metric"><span>最近一次執行結果</span><b id="m-result">待推論</b></div>
+        </div>
+
+        <div class="console-meta">
+          <p><strong>核心概念：</strong>傳統微調需要數百筆資料與反向傳播更新權重；In-Context Learning 則透過 Transformer Cross-Attention 在推論時直接參考 Context 示範，即時切換策略行為。</p>
+          <p>
+            <a href="https://skild.ai/blogs/s1" target="_blank" rel="noopener">Skild AI S1 技術報告 ↗</a> ·
+            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101" target="_blank" rel="noopener">SO-101 官方模型 ↗</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="in-context.js"></script>
+  <script src="tech-info.js?v=5" data-lab="incontext"></script>
+</body>
+</html>
