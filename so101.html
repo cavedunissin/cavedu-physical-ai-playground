@@ -5,6 +5,83 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>SO-101 MuJoCo 實驗室 | CAVEDU</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .so101-stage {
+      height: 480px;
+      min-height: 360px;
+    }
+    .so101-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 10px;
+      cursor: grab;
+    }
+    .so101-stage #scene:active {
+      cursor: grabbing;
+    }
+    .scene-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .cam-wrap {
+      position: relative;
+      display: inline-block;
+      width: 280px;
+      max-width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0b131c;
+      border: 1px solid var(--line);
+      line-height: 0;
+    }
+    .cam-wrap[hidden] {
+      display: none;
+    }
+    .cam-wrap video {
+      width: 100%;
+      height: auto;
+      transform: scaleX(-1);
+      display: block;
+    }
+    .cam-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border-radius: 0;
+      pointer-events: none;
+    }
+    .cam-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--fg);
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid var(--line-strong);
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+    .cam-badge.active {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.45);
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -14,15 +91,16 @@
   <main>
     <small>MUJOCO WASM · 6-DOF ROBOTICS</small>
     <h2>SO-101 真實模型動力學</h2>
-    <p>使用 MuJoCo Menagerie 原始模型與官方 WASM；六個致動器直接控制，畫面顯示模擬本體位置。此版未提供完整網格渲染或末端 IK。</p>
+    <p>使用 MuJoCo Menagerie 原始模型與官方 WASM，結合 Three.js 渲染官方 SO-101 3D 網格；六個致動器可直接以滑桿或手勢控制（拖曳畫面可旋轉 3D 視角）。</p>
     <div class="labgrid">
       <section>
-        <div class="canvas-shell">
-          <canvas id="scene" width="800" height="480" style="width:100%"></canvas>
+        <div class="canvas-shell so101-stage">
+          <canvas id="scene" width="800" height="480"></canvas>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
           <div id="scene-overlay" class="canvas-overlay">
             <div id="load-spinner" class="spinner" hidden></div>
             <h3 id="overlay-title">MuJoCo WASM 動力學引擎</h3>
-            <p id="overlay-desc">點擊下方按鈕從 CDN 載入官方 MuJoCo WASM 與 SO-101 原始 MJCF 模型（首次載入約需數秒）。</p>
+            <p id="overlay-desc">點擊下方按鈕從 CDN 載入官方 MuJoCo WASM 與 SO-101 原始 MJCF / STL 3D 模型（首次載入約需數秒）。</p>
             <button type="button" id="overlay-load">載入 SO-101 引擎</button>
           </div>
         </div>
@@ -33,17 +111,22 @@
           <button id="stop" class="danger">關閉攝影機</button>
           <button id="reset" class="ghost">重置</button>
         </div>
-        <video id="video" muted playsinline style="width:220px;transform:scaleX(-1);border-radius:8px"></video>
+        <div id="cam-wrap" class="cam-wrap" hidden>
+          <video id="video" muted playsinline></video>
+          <canvas id="hand-overlay" width="320" height="240"></canvas>
+          <span id="cam-badge" class="cam-badge">等待手部進入畫面…</span>
+        </div>
       </section>
       <aside class="panel">
         <div id="controls"></div>
-        <p>手勢控制為關節空間映射，非六自由度末端追蹤。</p>
+        <p>手勢控制為關節空間映射（掌心控制底座／肩肘、手腕傾斜控制腕轉、拇指與食指捏合控制夾爪）。</p>
         <p><a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101">SO-101 原始模型與 Apache 2.0 授權</a></p>
         <p><a href="https://github.com/google-deepmind/mujoco/tree/main/wasm">MuJoCo WASM</a></p>
         <p><a href="https://blog.cavedu.com/?s=SO-101">CAVEDU 文章搜尋</a> · <a href="https://huggingface.co/docs/lerobot/envhub_leisaac">LeIsaac</a></p>
       </aside>
     </div>
   </main>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
   <script type="module" src="so101.js"></script>
   <script src="tech-info.js?v=5" data-lab="so101"></script>
 </body>
