@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -8,6 +9,10 @@ const camWrap = $('cam-wrap');
 const handCanvas = $('hand-overlay');
 const handCtx = handCanvas.getContext('2d');
 const camBadge = $('cam-badge');
+const pinchFill = $('pinch-fill');
+const simDot = $('sim-dot');
+const simHud = $('sim-hud');
+const modePill = $('mode-pill');
 
 const cdn = 'https://cdn.jsdelivr.net/npm/@mujoco/mujoco@3.17.0/';
 const root = 'https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/robotstudio_so101/';
@@ -22,6 +27,20 @@ const HAND_CONNECTIONS = [
 ];
 const FINGERTIPS = new Set([4, 8, 12, 16, 20]);
 
+const CAMERA_VIEWS = {
+  iso: { pos: [0.48, 0.36, 0.48], target: [0.05, 0.16, 0.0] },
+  front: { pos: [0.62, 0.24, 0.0], target: [0.02, 0.16, 0.0] },
+  side: { pos: [0.06, 0.24, 0.62], target: [0.06, 0.16, 0.0] },
+  top: { pos: [0.08, 0.72, 0.12], target: [0.08, 0.06, 0.0] }
+};
+
+const POSE_PRESETS = {
+  home: [0, 0, 0, 0, 0, 0.8],
+  ready: [0.18, -0.35, 0.65, 0.85, 0, 0.95],
+  reach: [0.32, 0.45, -0.25, 0.75, 0, 1.15],
+  inspect: [-0.55, -0.2, 0.35, -0.35, 0.85, 0.25]
+};
+
 let mj;
 let model;
 let data;
@@ -33,6 +52,13 @@ let lastVideo = -1;
 const controls = [];
 let prev = 0;
 let acc = 0;
+let fpsFrames = 0;
+let fpsTimer = 0;
+let fpsValue = 60;
+
+// Smooth camera & pose animation state
+let camAnim = null;
+let poseAnim = null;
 
 const names = ['底座旋轉', '肩部抬升', '肘部彎曲', '腕部彎曲', '腕部旋轉', '夾爪'];
 const limits = [
@@ -45,13 +71,25 @@ const limits = [
 ];
 const targets = [0, 0, 0, 0, 0, 0.8];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const radToDeg = r => Math.round((r * 180) / Math.PI);
+const formatAngle = r => `${radToDeg(r) >= 0 ? '+' : ''}${radToDeg(r)}°`;
+
+function syncSliderUI(i) {
+  controls[i][0].value = targets[i];
+  controls[i][1].value = formatAngle(targets[i]);
+}
 
 for (let i = 0; i < 6; i++) {
   const l = document.createElement('label');
+  l.className = 'joint-row';
   const head = document.createElement('span');
   head.className = 'slider-head';
   const title = document.createElement('span');
-  title.textContent = names[i];
+  title.className = 'joint-title';
+  const tag = document.createElement('span');
+  tag.className = 'joint-tag';
+  tag.textContent = `J${i + 1}`;
+  title.append(tag, document.createTextNode(names[i]));
   const s = document.createElement('input');
   const o = document.createElement('output');
   s.type = 'range';
@@ -60,12 +98,13 @@ for (let i = 0; i < 6; i++) {
   s.step = 0.01;
   s.value = targets[i];
   s.style.width = '100%';
-  o.value = targets[i].toFixed(2);
+  o.value = formatAngle(targets[i]);
   head.append(title, o);
   l.append(head, s);
   s.oninput = () => {
+    poseAnim = null;
     targets[i] = +s.value;
-    o.value = Number(s.value).toFixed(2);
+    o.value = formatAngle(targets[i]);
   };
   $('controls').append(l);
   controls.push([s, o]);
@@ -73,67 +112,106 @@ for (let i = 0; i < 6; i++) {
 
 // --- Three.js Studio 3D Scene ---
 const threeScene = new THREE.Scene();
-threeScene.background = new THREE.Color(0x0c141d);
-threeScene.fog = new THREE.Fog(0x0c141d, 1.4, 3.6);
+threeScene.background = new THREE.Color(0x0b121b);
+threeScene.fog = new THREE.FogExp2(0x0b121b, 0.42);
 
-const camera = new THREE.PerspectiveCamera(40, 800 / 480, 0.01, 20);
-camera.position.set(0.52, 0.40, 0.54);
+const camera = new THREE.PerspectiveCamera(38, 800 / 540, 0.01, 20);
+camera.position.set(...CAMERA_VIEWS.iso.pos);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.12;
+
+// Studio IBL environment map (gives realistic reflections on PLA & anodized servos)
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+threeScene.environment = envRT.texture;
+threeScene.environmentIntensity = 0.65;
+pmrem.dispose();
 
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
-orbit.dampingFactor = 0.08;
-orbit.target.set(0.05, 0.18, 0.0);
-orbit.minDistance = 0.18;
-orbit.maxDistance = 1.8;
-orbit.maxPolarAngle = Math.PI * 0.495;
+orbit.dampingFactor = 0.075;
+orbit.target.set(...CAMERA_VIEWS.iso.target);
+orbit.minDistance = 0.2;
+orbit.maxDistance = 1.75;
+orbit.maxPolarAngle = Math.PI * 0.492;
+orbit.addEventListener('start', () => {
+  camAnim = null;
+});
 orbit.update();
 
-// Studio 3-point + hemisphere lighting
-threeScene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.05));
+// Studio 3-point lighting
+threeScene.add(new THREE.HemisphereLight(0xe0f2fe, 0x162230, 0.75));
 
-const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.25);
-keyLight.position.set(0.75, 1.25, 0.85);
+const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.1);
+keyLight.position.set(0.85, 1.35, 0.9);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
 keyLight.shadow.camera.near = 0.2;
-keyLight.shadow.camera.far = 3.5;
+keyLight.shadow.camera.far = 3.6;
 const shadowBound = 0.55;
 keyLight.shadow.camera.left = -shadowBound;
 keyLight.shadow.camera.right = shadowBound;
 keyLight.shadow.camera.top = shadowBound;
 keyLight.shadow.camera.bottom = -shadowBound;
-keyLight.shadow.bias = -0.0005;
-keyLight.shadow.normalBias = 0.004;
+keyLight.shadow.bias = -0.0004;
+keyLight.shadow.normalBias = 0.0035;
 threeScene.add(keyLight);
 
-const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
-rimLight.position.set(-0.8, 0.65, -0.75);
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.0);
+rimLight.position.set(-0.9, 0.7, -0.8);
 threeScene.add(rimLight);
 
-const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.45);
-fillLight.position.set(-0.5, 0.4, 0.65);
+const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.4);
+fillLight.position.set(-0.55, 0.45, 0.7);
 threeScene.add(fillLight);
 
-// Ground workbench & metric grid
+// Matte workbench floor
 const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(4, 4),
-  new THREE.MeshStandardMaterial({ color: 0x0f1a24, roughness: 0.88, metalness: 0.1 })
+  new THREE.PlaneGeometry(5, 5),
+  new THREE.MeshStandardMaterial({ color: 0x0d1620, roughness: 0.9, metalness: 0.12 })
 );
 floor.rotation.x = -Math.PI / 2;
-floor.position.y = -0.0006;
+floor.position.y = -0.0012;
 floor.receiveShadow = true;
 threeScene.add(floor);
 
-const grid = new THREE.GridHelper(1.2, 24, 0x385870, 0x1b2d3c);
-grid.position.y = 0.0002;
+// Subtle metric workbench grid
+const grid = new THREE.GridHelper(1.6, 32, 0x2c465c, 0x162634);
+grid.position.y = 0.0;
+grid.material.transparent = true;
+grid.material.opacity = 0.55;
 threeScene.add(grid);
+
+// Precision circular robotics turntable mat under SO-101 base
+const basePad = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.115, 0.122, 0.004, 64),
+  new THREE.MeshStandardMaterial({ color: 0x162230, roughness: 0.45, metalness: 0.55 })
+);
+basePad.position.set(0.015, -0.0022, 0);
+basePad.receiveShadow = true;
+threeScene.add(basePad);
+
+const baseRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.118, 0.123, 64),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+);
+baseRing.rotation.x = -Math.PI / 2;
+baseRing.position.set(0.015, 0.0004, 0);
+threeScene.add(baseRing);
+
+// Subtle target pick-up zone ring on workbench (matches cube spawn at MuJoCo x=0.20, y=0.06 -> Three x=0.20, z=-0.06)
+const targetRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.036, 0.041, 48),
+  new THREE.MeshBasicMaterial({ color: 0xa9ec70, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+);
+targetRing.rotation.x = -Math.PI / 2;
+targetRing.position.set(0.20, 0.0006, -0.06);
+threeScene.add(targetRing);
 
 // MuJoCo Z-up -> Three.js Y-up root container
 const worldGroup = new THREE.Group();
@@ -224,16 +302,16 @@ function getGeomMaterial(geomIdx, matCache) {
   const isServoDark = lum < 0.2;
   const color = new THREE.Color();
   if (isServoDark) {
-    // Lift near-black servos slightly to sleek anodized charcoal so bevels catch light
-    color.setRGB(0.15, 0.17, 0.21, THREE.SRGBColorSpace);
+    // Sleek anodized dark charcoal for STS3215 servos & wrist camera
+    color.setRGB(0.14, 0.16, 0.20, THREE.SRGBColorSpace);
   } else {
     color.setRGB(r, g, b, THREE.SRGBColorSpace);
   }
 
   const mat = new THREE.MeshStandardMaterial({
     color,
-    roughness: isServoDark ? 0.36 : 0.42,
-    metalness: isServoDark ? 0.32 : 0.08,
+    roughness: isServoDark ? 0.32 : 0.38,
+    metalness: isServoDark ? 0.42 : 0.08,
     transparent: a < 0.99,
     opacity: a
   });
@@ -252,11 +330,10 @@ function buildSceneFromModel() {
 
   for (let i = 0; i < model.ngeom; i++) {
     const group = model.geom_group ? model.geom_group[i] : 0;
-    // Skip collision-only groups (3, 4) so only visual SO-101 parts & target cube render
     if (group > 2) continue;
 
     const type = model.geom_type[i];
-    if (type === 0) continue; // plane already rendered as studio workbench
+    if (type === 0) continue;
 
     const sx = model.geom_size[i * 3];
     const sy = model.geom_size[i * 3 + 1];
@@ -313,6 +390,33 @@ function syncScene() {
     mesh.quaternion.setFromRotationMatrix(tmpMat4);
   }
 }
+
+function animateCameraTo(viewKey) {
+  const view = CAMERA_VIEWS[viewKey];
+  if (!view) return;
+  camAnim = {
+    startPos: camera.position.clone(),
+    endPos: new THREE.Vector3(...view.pos),
+    startTarget: orbit.target.clone(),
+    endTarget: new THREE.Vector3(...view.target),
+    t: 0
+  };
+  document.querySelectorAll('.cam-preset').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.view === viewKey);
+  });
+}
+
+document.querySelectorAll('.cam-preset').forEach(btn => {
+  btn.addEventListener('click', () => animateCameraTo(btn.dataset.view));
+});
+
+document.querySelectorAll('.pose-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const goal = POSE_PRESETS[btn.dataset.pose];
+    if (!goal) return;
+    poseAnim = { from: targets.slice(), to: goal.slice(), t: 0 };
+  });
+});
 
 function resize() {
   const parent = canvas.parentElement;
@@ -377,6 +481,8 @@ async function load() {
     mj.mj_forward(model, data);
     buildSceneFromModel();
     $('status').textContent = `MuJoCo WASM 已載入：${model.nbody} 個本體，${model.nu} 個致動器，${geomMeshes.length} 個 3D 視覺零件`;
+    if (simDot) simDot.classList.add('live');
+    if (simHud) simHud.textContent = 'LIVE · 60 FPS · 6-DOF';
     if (overlay) overlay.hidden = true;
     if (loadBtn) loadBtn.textContent = '已載入 SO-101';
   } catch (e) {
@@ -399,23 +505,19 @@ async function load() {
 $('load').onclick = load;
 if ($('overlay-load')) $('overlay-load').onclick = load;
 $('reset').onclick = () => {
+  poseAnim = null;
   if (model) {
     mj.mj_resetData(model, data);
     targets.fill(0);
     targets[5] = 0.8;
-    controls.forEach(([s, o], i) => {
-      s.value = targets[i];
-      o.value = targets[i].toFixed(2);
-    });
+    for (let i = 0; i < 6; i++) syncSliderUI(i);
     mj.mj_forward(model, data);
     syncScene();
   }
-  camera.position.set(0.52, 0.40, 0.54);
-  orbit.target.set(0.05, 0.18, 0.0);
-  orbit.update();
+  animateCameraTo('iso');
 };
 
-// --- Hand Tracking & 21-Keypoint Overlay ---
+// --- Hand Tracking & 21-Keypoint PiP Overlay ---
 function clearHandOverlay() {
   handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
 }
@@ -430,16 +532,18 @@ function drawHandOverlay(landmarks, pinchRatio) {
   handCtx.clearRect(0, 0, vw, vh);
   if (!landmarks) return;
 
-  // Mirror X to match the flipped <video> element
   const px = i => (1 - landmarks[i].x) * vw;
   const py = i => landmarks[i].y * vh;
   const scale = Math.max(1, vw / 320);
 
-  // 1. Skeleton connections
   handCtx.save();
   handCtx.lineCap = 'round';
   handCtx.lineJoin = 'round';
-  handCtx.strokeStyle = 'rgba(56, 189, 248, 0.88)';
+
+  // Soft outer glow for skeleton
+  handCtx.shadowColor = 'rgba(56, 189, 248, 0.7)';
+  handCtx.shadowBlur = 6 * scale;
+  handCtx.strokeStyle = 'rgba(56, 189, 248, 0.92)';
   handCtx.lineWidth = 2.4 * scale;
   handCtx.beginPath();
   for (const [a, b] of HAND_CONNECTIONS) {
@@ -447,8 +551,9 @@ function drawHandOverlay(landmarks, pinchRatio) {
     handCtx.lineTo(px(b), py(b));
   }
   handCtx.stroke();
+  handCtx.shadowBlur = 0;
 
-  // 2. Pinch line between thumb tip (4) and index tip (8)
+  // Pinch line between thumb tip (4) and index tip (8)
   const pinched = pinchRatio < 0.35;
   handCtx.strokeStyle = pinched ? '#a9ec70' : '#f59e0b';
   handCtx.lineWidth = 2.8 * scale;
@@ -459,14 +564,14 @@ function drawHandOverlay(landmarks, pinchRatio) {
   handCtx.stroke();
   handCtx.setLineDash([]);
 
-  // 3. Palm control anchor ring (landmark 9)
+  // Palm control anchor ring (landmark 9)
   handCtx.strokeStyle = '#38bdf8';
   handCtx.lineWidth = 1.8 * scale;
   handCtx.beginPath();
-  handCtx.arc(px(9), py(9), 9 * scale, 0, Math.PI * 2);
+  handCtx.arc(px(9), py(9), 9.5 * scale, 0, Math.PI * 2);
   handCtx.stroke();
 
-  // 4. All 21 landmark keypoints
+  // All 21 landmark keypoints
   for (let i = 0; i < landmarks.length; i++) {
     const x = px(i);
     const y = py(i);
@@ -485,6 +590,14 @@ function drawHandOverlay(landmarks, pinchRatio) {
   handCtx.restore();
 }
 
+function setHandModeUI(active) {
+  if (modePill) {
+    modePill.textContent = active ? '手勢遙操作中' : '滑桿控制';
+    modePill.classList.toggle('hand', active);
+  }
+  if (camWrap) camWrap.classList.toggle('tracking', active);
+}
+
 function stop() {
   epoch++;
   stream?.getTracks().forEach(t => t.stop());
@@ -493,11 +606,13 @@ function stop() {
   detector?.close();
   detector = null;
   clearHandOverlay();
+  setHandModeUI(false);
   if (camWrap) camWrap.hidden = true;
   if (camBadge) {
     camBadge.textContent = '等待手部進入畫面…';
     camBadge.classList.remove('active');
   }
+  if (pinchFill) pinchFill.style.width = '50%';
 }
 
 $('stop').onclick = stop;
@@ -530,7 +645,7 @@ $('camera').onclick = async () => {
     if (camWrap) camWrap.hidden = false;
     await video.play();
     $('status').textContent = model
-      ? '手勢追蹤已啟用：請將手放入攝影機畫面中'
+      ? '手勢追蹤已啟用：請將手放入右下角預覽畫面'
       : '手勢追蹤已啟用（請點「載入 SO-101」啟動 3D 模擬）';
   } catch (e) {
     stop();
@@ -544,17 +659,24 @@ function track(now) {
   const p = detector.detectForVideo(video, now).landmarks[0];
   if (!p) {
     clearHandOverlay();
+    setHandModeUI(false);
     if (camBadge) {
       camBadge.textContent = '等待手部進入畫面…';
       camBadge.classList.remove('active');
     }
     return;
   }
+  poseAnim = null;
+  setHandModeUI(true);
   const dist = (a, b) => Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y, p[a].z - p[b].z);
   const pinchRatio = dist(4, 8) / Math.max(0.001, dist(0, 9));
   drawHandOverlay(p, pinchRatio);
+  const gripTarget = clamp((pinchRatio - 0.15) * 2, 0, 1.5);
+  if (pinchFill) {
+    pinchFill.style.width = `${Math.round((gripTarget / 1.5) * 100)}%`;
+  }
   if (camBadge) {
-    camBadge.textContent = '手部追蹤中 · 21 關鍵點';
+    camBadge.textContent = '21 關鍵點追蹤中';
     camBadge.classList.add('active');
   }
   const values = [
@@ -563,28 +685,57 @@ function track(now) {
     (0.5 - p[9].y) * -2,
     0,
     Math.atan2(p[17].y - p[5].y, p[17].x - p[5].x),
-    clamp((pinchRatio - 0.15) * 2, 0, 1.5)
+    gripTarget
   ];
   values.forEach((v, i) => {
     targets[i] = targets[i] * 0.8 + clamp(v, ...limits[i]) * 0.2;
-    controls[i][0].value = targets[i];
-    controls[i][1].value = targets[i].toFixed(2);
+    syncSliderUI(i);
   });
 }
 
 function frame(now) {
+  const dtFrame = prev ? Math.min(0.05, (now - prev) / 1000) : 0.016;
   try {
     track(now);
+
+    if (poseAnim) {
+      poseAnim.t = Math.min(1, poseAnim.t + dtFrame * 2.4);
+      const ease = 1 - Math.pow(1 - poseAnim.t, 3);
+      for (let i = 0; i < 6; i++) {
+        targets[i] = poseAnim.from[i] + (poseAnim.to[i] - poseAnim.from[i]) * ease;
+        syncSliderUI(i);
+      }
+      if (poseAnim.t >= 1) poseAnim = null;
+    }
+
+    if (camAnim) {
+      camAnim.t = Math.min(1, camAnim.t + dtFrame * 3.0);
+      const ease = 1 - Math.pow(1 - camAnim.t, 3);
+      camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+      orbit.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+      if (camAnim.t >= 1) camAnim = null;
+    }
+
     if (model) {
       const dt = model.opt?.timestep || 0.005;
-      acc += Math.min(0.05, (now - prev) / 1000);
+      acc += dtFrame;
       while (acc >= dt) {
         for (let i = 0; i < 6; i++) data.ctrl[i] = targets[i];
         mj.mj_step(model, data);
         acc -= dt;
       }
       syncScene();
+
+      fpsFrames++;
+      fpsTimer += dtFrame;
+      if (fpsTimer >= 0.5) {
+        fpsValue = Math.round(fpsFrames / fpsTimer);
+        fpsFrames = 0;
+        fpsTimer = 0;
+        if (simHud) simHud.textContent = `LIVE · ${fpsValue} FPS · 6-DOF`;
+      }
     }
+
     orbit.update();
     renderer.render(threeScene, camera);
   } catch (e) {
@@ -593,6 +744,8 @@ function frame(now) {
     data?.delete();
     model?.delete();
     data = model = null;
+    if (simDot) simDot.classList.remove('live');
+    if (simHud) simHud.textContent = 'ERROR · SO-101';
   }
   prev = now;
   requestAnimationFrame(frame);
@@ -602,6 +755,7 @@ requestAnimationFrame(frame);
 addEventListener('pagehide', () => {
   stop();
   clearRobotMeshes();
+  envRT.dispose();
   renderer.dispose();
   data?.delete();
   model?.delete();

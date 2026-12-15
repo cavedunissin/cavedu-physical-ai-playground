@@ -6,47 +6,139 @@
   <title>SO-101 MuJoCo 實驗室 | CAVEDU</title>
   <link rel="stylesheet" href="style.css">
   <style>
+    .so101-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .so101-header-row p {
+      margin-bottom: 0;
+    }
     .so101-stage {
-      height: 480px;
-      min-height: 360px;
+      height: 540px;
+      min-height: 400px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
     }
     .so101-stage #scene {
       width: 100%;
       height: 100%;
       display: block;
-      border-radius: 10px;
+      border-radius: 14px;
       cursor: grab;
     }
     .so101-stage #scene:active {
       cursor: grabbing;
     }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
     .scene-hint {
       position: absolute;
-      left: 12px;
-      bottom: 10px;
+      left: 14px;
+      bottom: 12px;
       z-index: 2;
       padding: 4px 10px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
-      background: rgba(7, 11, 16, 0.72);
-      border: 1px solid var(--line);
-      backdrop-filter: blur(6px);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
       pointer-events: none;
     }
+    /* Floating Picture-in-Picture Hand Tracking HUD */
     .cam-wrap {
-      position: relative;
-      display: inline-block;
-      width: 280px;
-      max-width: 100%;
-      border-radius: 10px;
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 4;
+      width: 224px;
+      border-radius: 12px;
       overflow: hidden;
-      background: #0b131c;
-      border: 1px solid var(--line);
+      background: #081018;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
       line-height: 0;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
     .cam-wrap[hidden] {
       display: none;
+    }
+    .cam-wrap.tracking {
+      border-color: rgba(169, 236, 112, 0.6);
     }
     .cam-wrap video {
       width: 100%;
@@ -67,19 +159,190 @@
       position: absolute;
       left: 8px;
       top: 8px;
-      padding: 2px 8px;
+      padding: 3px 8px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
+      line-height: 1.2;
       color: var(--fg);
-      background: rgba(7, 11, 16, 0.72);
-      border: 1px solid var(--line-strong);
-      backdrop-filter: blur(4px);
+      background: rgba(7, 11, 16, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.28);
+      backdrop-filter: blur(6px);
       pointer-events: none;
     }
     .cam-badge.active {
       color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.5);
+    }
+    .pinch-meter {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .pinch-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.08s linear;
+    }
+    /* Glassmorphic Pre-load Hero Overlay */
+    .so101-stage .canvas-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(13, 23, 34, 0.72), rgba(7, 11, 16, 0.88));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 5;
+    }
+    .overlay-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 26px 32px;
+      border-radius: 16px;
+      background: rgba(14, 22, 32, 0.86);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      max-width: 420px;
+    }
+    .overlay-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Right Actuator Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .mode-pill.hand {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .pose-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .pose-btn {
+      padding: 6px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+    .pose-btn:hover {
+      background: rgba(169, 236, 112, 0.12);
       border-color: rgba(169, 236, 112, 0.45);
+      color: var(--accent);
+      transform: none;
+    }
+    .joint-row {
+      margin: 11px 0;
+    }
+    .joint-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+    .joint-title {
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .console-meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 640px) {
+      .so101-stage {
+        height: 380px;
+      }
+      .cam-wrap {
+        position: static;
+        width: 100%;
+        margin-top: 12px;
+      }
     }
   </style>
 </head>
@@ -89,40 +352,74 @@
     <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
   </header>
   <main>
-    <small>MUJOCO WASM · 6-DOF ROBOTICS</small>
-    <h2>SO-101 真實模型動力學</h2>
-    <p>使用 MuJoCo Menagerie 原始模型與官方 WASM，結合 Three.js 渲染官方 SO-101 3D 網格；六個致動器可直接以滑桿或手勢控制（拖曳畫面可旋轉 3D 視角）。</p>
+    <div class="so101-header-row">
+      <div>
+        <small>MUJOCO WASM · 6-DOF ROBOTICS STUDIO</small>
+        <h2>SO-101 真實模型動力學</h2>
+        <p>官方 MuJoCo Menagerie 物理模型＋Three.js PBR 實體網格渲染；支援 6 軸滑桿、姿態預設與 MediaPipe 21 點手勢遙操作。</p>
+      </div>
+    </div>
     <div class="labgrid">
       <section>
         <div class="canvas-shell so101-stage">
-          <canvas id="scene" width="800" height="480"></canvas>
+          <canvas id="scene" width="800" height="540"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">STANDBY · SO-101</span></span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
           <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <div id="cam-wrap" class="cam-wrap" hidden>
+            <video id="video" muted playsinline></video>
+            <canvas id="hand-overlay" width="320" height="240"></canvas>
+            <span id="cam-badge" class="cam-badge">等待手部進入畫面…</span>
+            <div class="pinch-meter"><div id="pinch-fill" class="pinch-fill"></div></div>
+          </div>
           <div id="scene-overlay" class="canvas-overlay">
-            <div id="load-spinner" class="spinner" hidden></div>
-            <h3 id="overlay-title">MuJoCo WASM 動力學引擎</h3>
-            <p id="overlay-desc">點擊下方按鈕從 CDN 載入官方 MuJoCo WASM 與 SO-101 原始 MJCF / STL 3D 模型（首次載入約需數秒）。</p>
-            <button type="button" id="overlay-load">載入 SO-101 引擎</button>
+            <div class="overlay-card">
+              <span class="overlay-chip">MUJOCO 3.17 WASM · STL PBR</span>
+              <div id="load-spinner" class="spinner" hidden></div>
+              <h3 id="overlay-title">SO-101 物理模擬工作室</h3>
+              <p id="overlay-desc">從 CDN 載入官方 MuJoCo WASM 引擎與 SO-101 原始 MJCF / STL 3D 模型（首次載入約需數秒）。</p>
+              <button type="button" id="overlay-load">載入 SO-101 引擎</button>
+            </div>
           </div>
         </div>
-        <p id="status" role="status">尚未載入引擎</p>
-        <div class="controls">
-          <button id="load">載入 SO-101</button>
-          <button id="camera" class="secondary">啟用手勢</button>
-          <button id="stop" class="danger">關閉攝影機</button>
-          <button id="reset" class="ghost">重置</button>
-        </div>
-        <div id="cam-wrap" class="cam-wrap" hidden>
-          <video id="video" muted playsinline></video>
-          <canvas id="hand-overlay" width="320" height="240"></canvas>
-          <span id="cam-badge" class="cam-badge">等待手部進入畫面…</span>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="load">載入 SO-101</button>
+            <button id="camera" class="secondary">啟用手勢</button>
+            <button id="stop" class="danger">關閉攝影機</button>
+            <button id="reset" class="ghost">重置</button>
+          </div>
+          <p id="status" role="status">尚未載入引擎</p>
         </div>
       </section>
       <aside class="panel">
+        <div class="console-head">
+          <h3>關節致動器控制台</h3>
+          <span id="mode-pill" class="mode-pill">滑桿控制</span>
+        </div>
+        <div class="pose-grid" role="group" aria-label="快速姿態預設">
+          <button type="button" class="pose-btn" data-pose="home">歸零</button>
+          <button type="button" class="pose-btn" data-pose="ready">預備</button>
+          <button type="button" class="pose-btn" data-pose="reach">前伸</button>
+          <button type="button" class="pose-btn" data-pose="inspect">展示</button>
+        </div>
         <div id="controls"></div>
-        <p>手勢控制為關節空間映射（掌心控制底座／肩肘、手腕傾斜控制腕轉、拇指與食指捏合控制夾爪）。</p>
-        <p><a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101">SO-101 原始模型與 Apache 2.0 授權</a></p>
-        <p><a href="https://github.com/google-deepmind/mujoco/tree/main/wasm">MuJoCo WASM</a></p>
-        <p><a href="https://blog.cavedu.com/?s=SO-101">CAVEDU 文章搜尋</a> · <a href="https://huggingface.co/docs/lerobot/envhub_leisaac">LeIsaac</a></p>
+        <div class="console-meta">
+          <p>手勢控制為關節空間映射：掌心控制底座／肩肘、手腕傾斜控制腕轉、拇指與食指捏合控制夾爪開合。</p>
+          <p>
+            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101">SO-101 原始模型（Apache 2.0）</a> ·
+            <a href="https://github.com/google-deepmind/mujoco/tree/main/wasm">MuJoCo WASM</a> ·
+            <a href="https://blog.cavedu.com/?s=SO-101">CAVEDU 教學</a> ·
+            <a href="https://huggingface.co/docs/lerobot/envhub_leisaac">LeIsaac</a>
+          </p>
+        </div>
       </aside>
     </div>
   </main>
