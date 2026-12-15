@@ -659,8 +659,97 @@
     });
   }
 
+  // Update Learning Pathways counts dynamically from LABS
+  document.querySelectorAll('[data-track-count]').forEach(el => {
+    const grp = el.getAttribute('data-track-count');
+    const n = LABS.filter(l => l.group === grp).length;
+    el.textContent = `檢視 ${n} 個實驗 →`;
+  });
+
+  // Daily 3 Picks (deterministic by today's date, with manual shuffle button)
+  const dailyRoot = document.getElementById('daily-grid');
+  const dailyDateEl = document.getElementById('daily-date');
+  const dailyShuffleBtn = document.getElementById('daily-shuffle');
+  let dailySeedOffset = 0;
+
+  function renderDailyPicks() {
+    if (!dailyRoot) return;
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    if (dailyDateEl) dailyDateEl.textContent = `${y}-${m}-${d}`;
+
+    let seed = (y * 10000 + (now.getMonth() + 1) * 100 + now.getDate()) + dailySeedOffset * 7919;
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    const pool = LABS.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(nextRand() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const picks = [];
+    const usedGroups = new Set();
+    for (const lab of pool) {
+      if (picks.length >= 3) break;
+      if (!usedGroups.has(lab.group)) {
+        picks.push(lab);
+        usedGroups.add(lab.group);
+      }
+    }
+    for (const lab of pool) {
+      if (picks.length >= 3) break;
+      if (!picks.includes(lab)) picks.push(lab);
+    }
+
+    dailyRoot.innerHTML = '';
+    picks.forEach((lab, idx) => {
+      const card = document.createElement('a');
+      card.className = 'flagship-card';
+      card.href = lab.href || 'lab.html?id=' + lab.id;
+      const tagsHtml = (lab.tags || []).slice(0, 3).map(t => `<span class="tag">${t}</span>`).join('');
+      card.innerHTML = `
+        <div class="flagship-media">
+          <canvas width="520" height="276"></canvas>
+          <span class="flagship-badge">今日精選 #${idx + 1} · ${lab.category}</span>
+        </div>
+        <div class="flagship-body">
+          <h3>${lab.name}</h3>
+          <p>${lab.desc}</p>
+          <div class="tag-row">${tagsHtml}</div>
+          <span class="flagship-cta"><span>立即體驗</span><span>↗</span></span>
+        </div>
+      `;
+      dailyRoot.append(card);
+      bindSpotlight(card);
+      const cv = card.querySelector('canvas');
+      thumbnail(cv, lab.id, 0);
+      const state = { cv, id: lab.id, hover: false, tick: 0 };
+      flagshipCanvases.push(state);
+      card.addEventListener('pointerenter', () => {
+        state.hover = true;
+        ensureHoverLoop();
+      });
+      card.addEventListener('pointerleave', () => {
+        state.hover = false;
+      });
+      card.addEventListener('click', () => markVisited(lab.id));
+    });
+  }
+
+  renderDailyPicks();
+  if (dailyShuffleBtn) {
+    dailyShuffleBtn.addEventListener('click', () => {
+      dailySeedOffset++;
+      renderDailyPicks();
+    });
+  }
+
   if (flagshipRoot) {
-    const featuredLabs = LABS.filter(l => l.featured);
+    const featuredLabs = LABS.filter(l => l.featured).slice(0, 4);
     for (const lab of featuredLabs) {
       const card = document.createElement('a');
       card.className = 'flagship-card';

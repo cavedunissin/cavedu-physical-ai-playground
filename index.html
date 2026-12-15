@@ -95,25 +95,75 @@
       </div>
     </section>
 
-    <!-- Flagship Spotlight (Balanced 2x2 Bento) -->
+    <!-- 01. Learning Tracks (Top Quick Pathways) -->
+    <section id="tracks" class="section-block">
+      <div class="section-head">
+        <div>
+          <span class="kicker">LEARNING PATHWAYS</span>
+          <h2>依領域探索 Physical AI</h2>
+          <p>點選任一主題路線，直接篩選對應的互動實驗模組。</p>
+        </div>
+      </div>
+      <div class="tracks-grid">
+        <button type="button" class="track-card" data-group="robotics">
+          <span class="track-num">01 / ROBOTICS &amp; CONTROL</span>
+          <h3>機器人與控制</h3>
+          <p>SO-101 單雙臂、Unitree Go2、Pollen MicroDuck、工業手臂、靈巧手、UMI、柔體夾取與人形平衡。</p>
+          <span class="track-cta" data-track-count="robotics">檢視實驗 →</span>
+        </button>
+        <button type="button" class="track-card" data-group="fluid">
+          <span class="track-num">02 / CFD &amp; THERMAL</span>
+          <h3>流體與熱傳模擬</h3>
+          <p>D2Q9 格子波茲曼法、廠房熱對流、空調配置對照、照片虛擬風洞、WebGPU 3D 熱傳與 OpenFOAM。</p>
+          <span class="track-cta" data-track-count="fluid">檢視實驗 →</span>
+        </button>
+        <button type="button" class="track-card" data-group="perception">
+          <span class="track-num">03 / PERCEPTION &amp; VLA</span>
+          <h3>感知、VLA 與強化學習</h3>
+          <p>Gemini Robotics-ER 1.5、Skild S1 In-Context、LeRobot EnvHub、GelSight 視觸覺、SLAM 與 Q-Learning。</p>
+          <span class="track-cta" data-track-count="perception">檢視實驗 →</span>
+        </button>
+        <button type="button" class="track-card" data-group="systems">
+          <span class="track-num">04 / MULTI-AGENT &amp; SIMREADY</span>
+          <h3>模擬場景與 SimReady 資產</h3>
+          <p>WorldForge 文字生成智慧倉庫、NVIDIA 5-Step SimReady 管線、多機器人群體避讓與智慧工廠排程。</p>
+          <span class="track-cta" data-track-count="systems">檢視實驗 →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 02. Daily 3 Picks -->
+    <section id="daily" class="section-block">
+      <div class="section-head">
+        <div>
+          <span class="kicker">DAILY PICKS · <span id="daily-date">今日精選</span></span>
+          <h2>每日精選 3 個實驗</h2>
+          <p>每天自動輪替推薦 3 個不同領域的互動實驗，每天 5 分鐘玩懂一個 Physical AI 核心技術。</p>
+        </div>
+        <button type="button" class="btn secondary" id="daily-shuffle">換一組推薦 ↻</button>
+      </div>
+      <div id="daily-grid" class="daily-grid"></div>
+    </section>
+
+    <!-- 03. Flagship Spotlight (Balanced 2x2 Bento - 4 Flagships) -->
     <section id="flagship" class="section-block">
       <div class="section-head">
         <div>
           <span class="kicker">FLAGSHIP EXPERIENCES</span>
-          <h2>精選旗艦實驗</h2>
-          <p>結合 Three.js、Rapier、MuJoCo WASM、MediaPipe 與 LBM 數值求解的代表性互動模組。</p>
+          <h2>精選旗艦實驗（4 大代表）</h2>
+          <p>精選 4 個最具代表性的官方 3D 實體模型與具身 AI 旗艦模組。</p>
         </div>
       </div>
       <div id="flagship-grid" class="flagship-grid"></div>
     </section>
 
-    <!-- 24 Labs Explorer -->
+    <!-- 04. Full Interactive Lab Catalog -->
     <section id="labs" class="section-block">
       <div class="section-head">
         <div>
           <span class="kicker">INTERACTIVE LAB CATALOG</span>
           <h2>動手實驗，理解物理與控制。</h2>
-          <p id="lab-count">顯示 24 / 24 個互動實驗</p>
+          <p id="lab-count">顯示全部互動實驗</p>
         </div>
         <button type="button" class="btn secondary random-btn" id="random-lab">隨機進入一個實驗 ↗</button>
       </div>
@@ -128,43 +178,6 @@
       </div>
 
       <div id="cards" class="lab-grid"></div>
-    </section>
-
-    <!-- Learning Tracks -->
-    <section id="tracks" class="section-block">
-      <div class="section-head">
-        <div>
-          <span class="kicker">LEARNING PATHWAYS</span>
-          <h2>依領域探索 Physical AI</h2>
-          <p>點選任一主題路線，直接篩選對應的互動實驗模組。</p>
-        </div>
-      </div>
-      <div class="tracks-grid">
-        <button type="button" class="track-card" data-group="robotics">
-          <span class="track-num">01 / ROBOTICS &amp; CONTROL</span>
-          <h3>機器人與控制</h3>
-          <p>逆向運動學、PD 控制、Sim2Real 擾動、手勢遙操作、柔體夾取與 SO-101 MuJoCo 動力學。</p>
-          <span class="track-cta">檢視 9 個實驗 →</span>
-        </button>
-        <button type="button" class="track-card" data-group="fluid">
-          <span class="track-num">02 / CFD &amp; THERMAL</span>
-          <h3>流體與熱傳模擬</h3>
-          <p>D2Q9 格子波茲曼法、廠房熱對流、空調配置對照、照片虛擬風洞、WebGPU 3D 熱傳與 OpenFOAM。</p>
-          <span class="track-cta">檢視 7 個實驗 →</span>
-        </button>
-        <button type="button" class="track-card" data-group="perception">
-          <span class="track-num">03 / PERCEPTION &amp; RL</span>
-          <h3>感知與強化學習</h3>
-          <p>VLA 視覺語言動作、佔據網格建圖（SLAM）、表格式 Q-learning 策略收斂與合成資料標註匯出。</p>
-          <span class="track-cta">檢視 4 個實驗 →</span>
-        </button>
-        <button type="button" class="track-card" data-group="systems">
-          <span class="track-num">04 / MULTI-AGENT &amp; ASSETS</span>
-          <h3>模擬場景與多代理</h3>
-          <p>文字生成智慧倉庫、SimReady 剛體資產工作室、多機器人群體避讓與智慧工廠排程。</p>
-          <span class="track-cta">檢視 4 個實驗 →</span>
-        </button>
-      </div>
 
       <div class="notice-banner">
         <div>

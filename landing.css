@@ -318,6 +318,18 @@ body.landing {
 }
 
 /* Flagship Spotlight Bento — Balanced 2x2 */
+.daily-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 960px) {
+  .daily-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .flagship-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -852,7 +864,19 @@ body.landing {
   .nav-pill {
     display: none;
   }
-  .flagship-grid {
+  .daily-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 960px) {
+  .daily-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.flagship-grid {
     grid-template-columns: 1fr;
   }
 }

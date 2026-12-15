@@ -41,6 +41,7 @@ jobs:
       - run: node --input-type=module --check < humanoid-arena.js
       - run: node --input-type=module --check < industrial-arms.js
       - run: node --input-type=module --check < simready-pipeline.js
+      - run: node --input-type=module --check < leisaac-hub.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:

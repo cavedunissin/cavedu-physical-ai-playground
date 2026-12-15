@@ -51,6 +51,7 @@ STANDALONE_PAGES = [
     ("humanoid-arena.html", "#run"),
     ("industrial-arms.html", "#scene"),
     ("simready-pipeline.html", "#drop-test"),
+    ("leisaac-hub.html", "#run"),
     ("worldforge/index.html", "#generate"),
 ]
 

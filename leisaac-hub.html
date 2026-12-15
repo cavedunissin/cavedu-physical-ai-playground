@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HuggingFace LeRobot EnvHub × NVIDIA LeIsaac 策略評估工作室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .leisaac-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .leisaac-header-row p {
+      margin-bottom: 0;
+    }
+    .header-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      background: rgba(14, 22, 32, 0.85);
+      color: var(--fg);
+    }
+    .badge-chip.hf {
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.32);
+      background: rgba(250, 204, 21, 0.08);
+    }
+    .badge-chip.nv {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.35);
+      background: rgba(169, 236, 112, 0.1);
+    }
+    .leisaac-grid {
+      grid-template-columns: minmax(0, 1fr) 360px;
+    }
+    .leisaac-stage {
+      height: 500px;
+      min-height: 380px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .leisaac-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .leisaac-stage #scene:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-pill.task-pill {
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.running {
+      background: var(--cyan);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.7);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .phase-hud {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(169, 236, 112, 0.3);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .leisaac-stage .canvas-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(13, 23, 34, 0.78), rgba(7, 11, 16, 0.9));
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 5;
+    }
+    .overlay-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 24px 30px;
+      border-radius: 16px;
+      background: rgba(14, 22, 32, 0.88);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      max-width: 420px;
+    }
+    .overlay-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Dual Live Observation Camera Feeds */
+    .obs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .obs-card {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #081018;
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+    .obs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(14, 22, 32, 0.92);
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .obs-key {
+      color: var(--cyan);
+      font-weight: 600;
+    }
+    .obs-spec {
+      color: var(--muted);
+    }
+    .obs-card canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      display: block;
+      border-radius: 0;
+      background: #070d14;
+    }
+    /* Right Evaluation Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.12);
+      border: 1px solid rgba(169, 236, 112, 0.32);
+    }
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+    .task-list,
+    .policy-grid {
+      display: grid;
+      gap: 7px;
+    }
+    .policy-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .select-card {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      color: var(--fg);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .select-card:hover {
+      background: rgba(56, 189, 248, 0.08);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--fg);
+    }
+    .select-card.is-active {
+      background: rgba(169, 236, 112, 0.12);
+      border-color: rgba(169, 236, 112, 0.55);
+      box-shadow: inset 0 0 0 1px rgba(169, 236, 112, 0.2);
+    }
+    .select-card .card-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--fg);
+      word-break: break-all;
+    }
+    .select-card.is-active .card-id {
+      color: var(--accent);
+    }
+    .select-card .card-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .tele-box {
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid var(--line);
+    }
+    .tele-box span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .tele-box b {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .tele-box.cyan b {
+      color: var(--cyan);
+    }
+    .episode-strip {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+      margin-top: 10px;
+    }
+    .ep-dot {
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .ep-dot.pass {
+      background: var(--accent);
+      border-color: rgba(169, 236, 112, 0.8);
+    }
+    .ep-dot.fail {
+      background: var(--danger);
+      border-color: rgba(248, 113, 113, 0.8);
+    }
+    .ep-dot.active {
+      background: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.9);
+    }
+    .policy-meta {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .cli-box {
+      margin-top: 12px;
+      border-radius: 10px;
+      background: #070d14;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      overflow: hidden;
+    }
+    .cli-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .cli-copy {
+      padding: 3px 9px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+    .cli-box pre {
+      margin: 0;
+      padding: 10px 12px;
+      font-size: 11px;
+      line-height: 1.55;
+      color: #dbeafe;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .console-meta p {
+      margin: 0 0 6px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 980px) {
+      .leisaac-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .leisaac-stage {
+        height: 360px;
+      }
+      .obs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="leisaac-header-row">
+      <div>
+        <small>HUGGINGFACE LEROBOT ENVHUB × NVIDIA LEISAAC · SO-101 BENCHMARK STUDIO</small>
+        <h2>LeRobot EnvHub × LeIsaac 策略評估工作室</h2>
+        <p>官方 SO-101 3D STL 機械手臂（精確 <code>so101.xml</code> 運動學）結合 Isaac Lab 風格桌面任務、雙視角即時 RGB 觀測攝影機與 4 大策略基準評估。</p>
+      </div>
+      <div class="header-badges">
+        <span class="badge-chip hf">🤗 EnvHub · LightwheelAI/leisaac_env</span>
+        <span class="badge-chip nv">NVIDIA Isaac Lab · SO-101</span>
+      </div>
+    </div>
+
+    <div class="labgrid leisaac-grid">
+      <section>
+        <div class="canvas-shell leisaac-stage">
+          <canvas id="scene" width="820" height="500"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">LOADING · SO-101 STL</span></span>
+            <span id="task-hud" class="hud-pill task-pill">LeIsaac-SO101-LiftCube-v0</span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <span id="phase-hud" class="phase-hud">IDLE · READY FOR ROLLOUT</span>
+          <div id="scene-overlay" class="canvas-overlay">
+            <div class="overlay-card">
+              <span class="overlay-chip">SO-101 STL PBR · EXACT MJCF KINEMATICS</span>
+              <div id="load-spinner" class="spinner"></div>
+              <h3 id="overlay-title">載入官方 SO-101 3D 模型中…</h3>
+              <p id="overlay-desc">正在從 MuJoCo Menagerie 讀取 <code>so101.xml</code> 運動學與官方 STL 網格資產，建構 LeIsaac 評估工作台。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="run" type="button">執行 EnvHub 評估 Rollout</button>
+            <button id="batch" type="button" class="secondary">跑 10 回合基準測試</button>
+            <button id="reset" type="button" class="ghost">重置</button>
+          </div>
+          <p id="status" role="status">初始化 EnvHub 場景…</p>
+        </div>
+
+        <div class="obs-grid">
+          <div class="obs-card">
+            <div class="obs-head">
+              <span class="obs-key">observation.images.front</span>
+              <span class="obs-spec">TABLETOP RGB · 640×480</span>
+            </div>
+            <canvas id="front-cam" width="320" height="200"></canvas>
+          </div>
+          <div class="obs-card">
+            <div class="obs-head">
+              <span class="obs-key">observation.images.wrist</span>
+              <span class="obs-spec">SO-101 WRIST RGB · 640×480</span>
+            </div>
+            <canvas id="wrist-cam" width="320" height="200"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>EnvHub 策略評估控制台</h3>
+          <span id="policy-pill" class="mode-pill">GR00T N1.5</span>
+        </div>
+
+        <div class="section-label">1. 選擇 LeIsaac 任務（EnvHub Task）</div>
+        <div class="task-list" role="group" aria-label="LeIsaac 任務選擇">
+          <button type="button" class="select-card is-active" data-task="lift_cube">
+            <span class="card-id">LeIsaac-SO101-LiftCube-v0</span>
+            <span class="card-sub">夾起橘色方塊並舉升超過目標高度（14 cm）</span>
+          </button>
+          <button type="button" class="select-card" data-task="pick_orange">
+            <span class="card-id">LeIsaac-SO101-PickOrange-v0</span>
+            <span class="card-sub">抓取橘子並穩妥放入右側白色陶瓷盤</span>
+          </button>
+          <button type="button" class="select-card" data-task="clean_desk">
+            <span class="card-id">LeIsaac-SO101-CleanDesk-v0</span>
+            <span class="card-sub">依序將方塊與觸控筆分類收納進桌面托盤</span>
+          </button>
+        </div>
+
+        <div class="section-label">2. 選擇 LeRobot 策略模型（Policy）</div>
+        <div class="policy-grid" role="group" aria-label="LeRobot 策略選擇">
+          <button type="button" class="select-card" data-policy="act">
+            <span class="card-id">ACT</span>
+            <span class="card-sub">Action Chunking Transformer</span>
+          </button>
+          <button type="button" class="select-card" data-policy="diffusion">
+            <span class="card-id">Diffusion Policy</span>
+            <span class="card-sub">Denoising Action Diffusion</span>
+          </button>
+          <button type="button" class="select-card" data-policy="smolvla">
+            <span class="card-id">SmolVLA</span>
+            <span class="card-sub">450M Vision-Language-Action</span>
+          </button>
+          <button type="button" class="select-card is-active" data-policy="groot">
+            <span class="card-id">GR00T N1.5</span>
+            <span class="card-sub">NVIDIA Foundation Policy</span>
+          </button>
+        </div>
+
+        <div id="policy-meta" class="policy-meta">
+          <span>Chunk: <b>16</b></span>
+          <span>Latency: <b>28 ms</b></span>
+          <span>Smoothness: <b>Min-Jerk</b></span>
+        </div>
+
+        <div class="section-label">3. 即時評估遙測（Rollout Telemetry）</div>
+        <div class="telemetry-grid">
+          <div class="tele-box">
+            <span>Success Rate</span>
+            <b id="m-sr">--</b>
+          </div>
+          <div class="tele-box cyan">
+            <span>Avg Steps</span>
+            <b id="m-steps">--</b>
+          </div>
+          <div class="tele-box">
+            <span>Reward</span>
+            <b id="m-reward">0.00</b>
+          </div>
+        </div>
+        <div id="episode-strip" class="episode-strip" aria-label="10 回合評估結果"></div>
+
+        <div class="section-label">4. 官方 lerobot-eval 指令（即時同步）</div>
+        <div class="cli-box">
+          <div class="cli-head">
+            <span>bash · EnvHub CLI</span>
+            <button id="copy-cli" type="button" class="secondary cli-copy">複製指令</button>
+          </div>
+          <pre id="cli-code"></pre>
+        </div>
+
+        <div class="console-meta">
+          <p>本工作室呈現 LeRobot EnvHub 遠端評估介面與 SO-101 雙攝影機關節空間策略軌跡；真實 GPU 物理模擬請於本機或雲端透過上方 <code>lerobot-eval</code> 指令執行。</p>
+          <p>
+            <a href="https://huggingface.co/docs/lerobot/en/envhub_leisaac" target="_blank" rel="noopener">LeRobot EnvHub × LeIsaac 官方文件 ↗</a> ·
+            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101" target="_blank" rel="noopener">SO-101 Menagerie ↗</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="leisaac-hub.js"></script>
+  <script src="tech-info.js?v=5" data-lab="leisaac"></script>
+</body>
+</html>

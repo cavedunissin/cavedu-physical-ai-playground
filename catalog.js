@@ -25,7 +25,6 @@ const LABS = [
     tags: ['Three.js', 'Rapier WASM', 'Collision'],
     desc: '五種情境動手理解機器人物理與碰撞：Mesh 比較、自由落體、斜面摩擦、夾爪抓取、錯誤 Collider。方塊開 CCD、120 Hz 子步，低摩擦也不穿模。',
     href: 'lab01.html',
-    featured: true,
     badge: 'Interactive Lab #01'
   },
   {
@@ -203,7 +202,6 @@ const LABS = [
     tags: ['PBD Soft Body', 'Three.js', 'Q-Learning'],
     desc: '預設抓草莓：六種易損物體 × 五種夾爪近似配置，探索柔體變形、接觸負荷熱圖、力回授與安全夾力搜尋。',
     href: 'soft-grasping.html',
-    featured: true,
     badge: 'Interactive Lab #02'
   },
   {
@@ -297,7 +295,6 @@ const LABS = [
     tags: ['UMI Gripper', 'ArUco Fisheye', 'MediaPipe 21pt'],
     desc: 'Stanford UMI 手持夾爪 3D 實體還原（黃色 TPU 指墊＋復位彈簧＋3 張 ArUco）：即時 115° 廣角腕部魚眼視角、光學夾寬量測、手勢遙操作與示範資料集匯出。',
     href: 'umi.html',
-    featured: true,
     badge: 'NEW · UMI Teleop'
   },
   {
@@ -308,19 +305,17 @@ const LABS = [
     tags: ['Skild S1', '0/1/3-Shot', 'Cross-Attention'],
     desc: '免權重更新（Frozen Backbone）少樣本即時適應：將 1–3 組示範放進 Context Buffer，觀察官方 SO-101 立即學會顏色反轉、高弧避障與堆疊新規則與 Cross-Attention 權重。',
     href: 'in-context.html',
-    featured: true,
     badge: 'NEW · Skild S1 ICL'
   },
   {
     id: 'humanoid_arena',
-    name: '世界級人形機器人展示館（Atlas × Figure × Optimus）',
+    name: '世界級人形機器人展示館（Unitree G1 × Apollo × H1）',
     category: '人形機器人與 VLA',
     group: 'robotics',
-    tags: ['Electric Atlas', 'Figure Helix', 'Tesla Optimus'],
-    desc: '單一 3D 舞台即時切換三大巨頭架構：Boston Dynamics 360° 全身 MPC、Figure 02 Helix 雙系統 VLA（7Hz+200Hz）與 Tesla Optimus 端到端視覺網路與 4680 電池分揀。',
+    tags: ['Unitree G1', 'Apptronik Apollo', 'MPC / Helix / E2E'],
+    desc: '載入 MuJoCo Menagerie 官方真實人形 3D 網格：單一舞台比較 Whole-Body MPC、Helix 雙系統 VLA（7Hz+200Hz）與端到端視覺神經網路控制架構。',
     href: 'humanoid-arena.html',
-    featured: true,
-    badge: 'NEW · Atlas/Figure/Optimus'
+    badge: 'NEW · 官方人形展示館'
   },
   {
     id: 'industrial_arms',
@@ -330,7 +325,6 @@ const LABS = [
     tags: ['UR10e OBJ', 'KUKA iiwa 14', 'Franka FR3'],
     desc: '載入 MuJoCo Menagerie 官方真實 3D 網格：同場比較 Universal Robots UR10e、KUKA LBR iiwa 14、Franka FR3 與 ABB IRB 1200 的工作空間包絡球、6/7-DOF 與載重規格。',
     href: 'industrial-arms.html',
-    featured: true,
     badge: 'NEW · UR10e/KUKA/FR3/ABB'
   },
   {
@@ -341,8 +335,17 @@ const LABS = [
     tags: ['CoACD Collision', 'OpenUSD .usda', 'MJCF .xml'],
     desc: '互動體驗 NVIDIA 5 步驟前沿 AI 資產自動化：生成網格 → 尺度對齊 → CoACD 凸包碰撞分解 → PBR 與物理參數 → 落體驗證並一鍵匯出 OpenUSD 與 MuJoCo XML。',
     href: 'simready-pipeline.html',
-    featured: true,
     badge: 'NEW · 5-Step SimReady'
+  },
+  {
+    id: 'leisaac',
+    name: 'LeRobot EnvHub × NVIDIA LeIsaac 策略評估工作室',
+    category: '雲端策略評估',
+    group: 'perception',
+    tags: ['LeRobot EnvHub', 'LeIsaac', 'ACT / SmolVLA / GR00T'],
+    desc: '搭載官方 SO-101 3D STL 與 Front/Wrist 即時雙鏡頭：切換 3 種 LeIsaac 任務與 4 種策略（ACT / Diffusion / SmolVLA / GR00T N1.5），一鍵執行 10 回合基準評估與複製 lerobot-eval 指令。',
+    href: 'leisaac-hub.html',
+    badge: 'NEW · LeIsaac EnvHub'
   }
 ];
 
@@ -390,7 +393,8 @@ const CAVEDU_REFS = {
   incontext: ['Foundation Policy 與模仿學習', 'https://blog.cavedu.com/?s=VLA'],
   humanoid_arena: ['人形機器人與具身 AI 教學', 'https://blog.cavedu.com/?s=humanoid'],
   industrial_arms: ['工業機械手臂與 URDF 教學', 'https://blog.cavedu.com/2026/11/14/isaac-sim-cad-urdf-physics-pitfalls/'],
-  simready_pipeline: ['GPT-6 Astra × NVIDIA SimReady 實作教學', 'https://blog.cavedu.com/2026/11/11/gpt-6-astra-nvidia-simready-tutorial/']
+  simready_pipeline: ['GPT-6 Astra × NVIDIA SimReady 實作教學', 'https://blog.cavedu.com/2026/11/11/gpt-6-astra-nvidia-simready-tutorial/'],
+  leisaac: ['SO-101 虛實整合與 LeRobot 教學', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/']
 };
 
 const NVIDIA_REFS = {
@@ -429,7 +433,8 @@ const NVIDIA_REFS = {
   incontext: ['Skild AI S1 In-Context Learning', 'https://skild.ai/blogs/s1'],
   humanoid_arena: ['Figure AI / Tesla AI / Boston Dynamics', 'https://www.figure.ai/'],
   industrial_arms: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie'],
-  simready_pipeline: ['NVIDIA 5-Step SimReady Assets Blog', 'https://developer.nvidia.com/blog/5-steps-to-create-simready-assets-for-robotics-with-frontier-ai-models/']
+  simready_pipeline: ['NVIDIA 5-Step SimReady Assets Blog', 'https://developer.nvidia.com/blog/5-steps-to-create-simready-assets-for-robotics-with-frontier-ai-models/'],
+  leisaac: ['HuggingFace LeRobot EnvHub × LeIsaac', 'https://huggingface.co/docs/lerobot/en/envhub_leisaac']
 };
 
 function resourceLinks(id) {
