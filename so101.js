@@ -30,6 +30,10 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 for (let i = 0; i < 6; i++) {
   const l = document.createElement('label');
+  const head = document.createElement('span');
+  head.className = 'slider-head';
+  const title = document.createElement('span');
+  title.textContent = names[i];
   const s = document.createElement('input');
   const o = document.createElement('output');
   s.type = 'range';
@@ -39,7 +43,8 @@ for (let i = 0; i < 6; i++) {
   s.value = targets[i];
   s.style.width = '100%';
   o.value = targets[i].toFixed(2);
-  l.append(names[i], s, o);
+  head.append(title, o);
+  l.append(head, s);
   s.oninput = () => {
     targets[i] = +s.value;
     o.value = Number(s.value).toFixed(2);
@@ -57,6 +62,17 @@ async function get(url) {
 async function load() {
   if (busy || model) return;
   busy = true;
+  const loadBtn = $('load');
+  const overlayLoad = $('overlay-load');
+  const spinner = $('load-spinner');
+  const overlay = $('scene-overlay');
+  const overlayTitle = $('overlay-title');
+  const overlayDesc = $('overlay-desc');
+  if (loadBtn) loadBtn.disabled = true;
+  if (overlayLoad) overlayLoad.hidden = true;
+  if (spinner) spinner.hidden = false;
+  if (overlayTitle) overlayTitle.textContent = '正在載入 MuJoCo WASM…';
+  if (overlayDesc) overlayDesc.textContent = '並行下載官方物理引擎與 SO-101 原始資產中，請稍候…';
   let vfs;
   try {
     $('status').textContent = '並行下載 MuJoCo WASM 與 SO-101 原始資產…';
@@ -85,11 +101,18 @@ async function load() {
     if (model.nu !== 6) throw Error('致動器數量不符');
     mj.mj_forward(model, data);
     $('status').textContent = 'MuJoCo WASM 已載入：' + model.nbody + ' 個本體，' + model.nu + ' 個致動器';
+    if (overlay) overlay.hidden = true;
+    if (loadBtn) loadBtn.textContent = '已載入 SO-101';
   } catch (e) {
     data?.delete();
     model?.delete();
     data = model = null;
     $('status').textContent = '載入失敗：' + e.message;
+    if (loadBtn) loadBtn.disabled = false;
+    if (overlayLoad) overlayLoad.hidden = false;
+    if (spinner) spinner.hidden = true;
+    if (overlayTitle) overlayTitle.textContent = '載入失敗';
+    if (overlayDesc) overlayDesc.textContent = e.message;
   } finally {
     vfs?.delete();
     busy = false;
@@ -97,6 +120,7 @@ async function load() {
 }
 
 $('load').onclick = load;
+if ($('overlay-load')) $('overlay-load').onclick = load;
 $('reset').onclick = () => {
   if (model) {
     mj.mj_resetData(model, data);

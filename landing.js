@@ -1,15 +1,120 @@
 (() => {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VISITED_KEY = 'cavedu_visited_labs_v1';
+
+  function loadVisited() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(VISITED_KEY) || '[]'));
+    } catch {
+      return new Set();
+    }
+  }
+
+  function markVisited(id) {
+    visitedLabs.add(id);
+    try {
+      localStorage.setItem(VISITED_KEY, JSON.stringify([...visitedLabs]));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  const visitedLabs = loadVisited();
 
   // ---------------------------------------------------------------------------
-  // 1. Interactive Hero Stage (3 live modes, pointer-reactive)
+  // 0. Mobile Navigation Drawer + Scroll Progress + Scroll-Spy + Back to Top
   // ---------------------------------------------------------------------------
+  const header = document.getElementById('site-header');
+  const navToggle = document.getElementById('nav-toggle');
+  const primaryNav = document.getElementById('primary-nav');
+  const scrollBar = document.getElementById('scroll-progress');
+  const backTopBtn = document.getElementById('back-top');
+
+  function setNavOpen(open) {
+    if (!header || !navToggle) return;
+    header.classList.toggle('nav-open', open);
+    navToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  if (navToggle && header) {
+    navToggle.addEventListener('click', () => {
+      setNavOpen(!header.classList.contains('nav-open'));
+    });
+    primaryNav?.querySelectorAll('a').forEach(a => {
+      a.addEventListener('click', () => setNavOpen(false));
+    });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && header.classList.contains('nav-open')) {
+        setNavOpen(false);
+      }
+    });
+  }
+
+  const spySections = ['flagship', 'labs', 'tracks']
+    .map(id => document.getElementById(id))
+    .filter(Boolean);
+  const spyLinks = new Map(
+    spySections.map(sec => [sec.id, primaryNav?.querySelector(`a[href="#${sec.id}"]`)])
+  );
+
+  let scrollTicking = false;
+  function onScroll() {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(() => {
+      const doc = document.documentElement;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      if (scrollBar) {
+        scrollBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+      if (backTopBtn) {
+        backTopBtn.hidden = window.scrollY < 480;
+      }
+      let currentId = null;
+      for (const sec of spySections) {
+        if (sec.getBoundingClientRect().top <= 140) currentId = sec.id;
+      }
+      for (const [id, link] of spyLinks.entries()) {
+        link?.classList.toggle('is-current', id === currentId);
+      }
+      scrollTicking = false;
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  backTopBtn?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 1. Interactive Hero Stage (4 live modes, pointer-reactive, visibility-aware)
+  // ---------------------------------------------------------------------------
+  const heroStage = document.getElementById('hero-stage');
   const heroCanvas = document.getElementById('hero-canvas');
   const heroHud = document.getElementById('hero-hud-text');
+  const heroFpsEl = document.getElementById('hero-fps');
+  const heroPauseBtn = document.getElementById('hero-pause');
+  const heroOpenLab = document.getElementById('hero-open-lab');
   const stageTabs = [...document.querySelectorAll('.stage-tab')];
+
+  const MODE_LINKS = {
+    fleet: { href: 'lab.html?id=fleet', label: '開啟群體智慧實驗 ↗' },
+    wind: { href: 'thermal.html?mode=wind', label: '開啟虛擬風洞實驗 ↗' },
+    arm: { href: 'lab.html?id=arm', label: '開啟機械手臂實驗 ↗' },
+    soft: { href: 'soft-grasping.html', label: '開啟柔體夾取實驗 ↗' }
+  };
+
   let heroMode = 'fleet';
   let heroPointer = { x: 0.62, y: 0.45, active: false };
   let heroFrame = 0;
+  let heroPaused = prefersReducedMotion;
+  let heroVisible = true;
+  let heroRafId = 0;
+  let fpsLastTime = performance.now();
+  let fpsFrames = 0;
 
   const swarmAgents = Array.from({ length: 14 }, (_, i) => ({
     x: 80 + (i % 5) * 110,
@@ -17,8 +122,18 @@
     vx: Math.cos(i * 1.3) * 1.1,
     vy: Math.sin(i * 1.7) * 1.1,
     gx: 100 + ((i * 137) % 440),
-    gy: 60 + ((i * 89) % 260)
+    gy: 60 + ((i * 89) % 260),
+    trail: []
   }));
+
+  const windParticles = Array.from({ length: 52 }, (_, i) => ({
+    x: (i / 52) * 720,
+    y: 32 + ((i * 73) % 386),
+    speed: 2.2 + (i % 5) * 0.45
+  }));
+
+  let armState = { tx: 420, ty: 180, trail: [] };
+  let softGrip = 0.35;
 
   function setupHeroCanvas() {
     if (!heroCanvas) return;
@@ -32,7 +147,14 @@
     }
   }
 
-  function renderHero() {
+  function updateStageLink() {
+    if (!heroOpenLab) return;
+    const meta = MODE_LINKS[heroMode] || MODE_LINKS.fleet;
+    heroOpenLab.href = meta.href;
+    heroOpenLab.textContent = meta.label;
+  }
+
+  function renderHero(now = performance.now()) {
     if (!heroCanvas) return;
     setupHeroCanvas();
     const ctx = heroCanvas.getContext('2d');
@@ -45,7 +167,7 @@
     // Background + precision grid
     ctx.fillStyle = '#091119';
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(148, 184, 209, 0.08)';
+    ctx.strokeStyle = 'rgba(148, 184, 209, 0.075)';
     ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 32) {
       ctx.beginPath();
@@ -63,35 +185,44 @@
     const px = heroPointer.x * W;
     const py = heroPointer.y * H;
     const t = heroFrame * 0.025;
+    const stepPhysics = !heroPaused && !prefersReducedMotion;
 
     if (heroMode === 'fleet') {
-      // Interactive warehouse racks + AMR swarm
       const racks = [
-        [W * 0.16, H * 0.18, W * 0.18, H * 0.12],
-        [W * 0.44, H * 0.18, W * 0.18, H * 0.12],
-        [W * 0.16, H * 0.68, W * 0.18, H * 0.12],
-        [W * 0.44, H * 0.68, W * 0.18, H * 0.12]
+        [W * 0.14, H * 0.17, W * 0.2, H * 0.12],
+        [W * 0.44, H * 0.17, W * 0.2, H * 0.12],
+        [W * 0.14, H * 0.69, W * 0.2, H * 0.12],
+        [W * 0.44, H * 0.69, W * 0.2, H * 0.12]
       ];
       for (const [rx, ry, rw, rh] of racks) {
-        ctx.fillStyle = 'rgba(36, 56, 72, 0.85)';
-        ctx.strokeStyle = 'rgba(91, 128, 152, 0.45)';
+        ctx.fillStyle = 'rgba(32, 52, 68, 0.85)';
+        ctx.strokeStyle = 'rgba(91, 128, 152, 0.42)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.strokeRect(rx, ry, rw, rh);
+      }
+
+      if (heroPointer.active) {
+        ctx.strokeStyle = 'rgba(169, 236, 112, 0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(px, py, 56, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
 
       for (let i = 0; i < swarmAgents.length; i++) {
         const a = swarmAgents[i];
         const targetX = heroPointer.active ? px + Math.cos(i * 0.9 + t) * 56 : (a.gx / 600) * W;
         const targetY = heroPointer.active ? py + Math.sin(i * 0.9 + t) * 56 : (a.gy / 380) * H;
-        let dx = targetX - a.x;
-        let dy = targetY - a.y;
+        const dx = targetX - a.x;
+        const dy = targetY - a.y;
         const d = Math.hypot(dx, dy) || 1;
         if (d < 16 && !heroPointer.active) {
           a.gx = 60 + Math.random() * 480;
           a.gy = 50 + Math.random() * 280;
         }
-        let ax = (dx / d) * 0.14;
-        let ay = (dy / d) * 0.14;
+        let ax = (dx / d) * 0.15;
+        let ay = (dy / d) * 0.15;
         for (let j = 0; j < swarmAgents.length; j++) {
           if (i === j) continue;
           const b = swarmAgents[j];
@@ -99,26 +230,32 @@
           const sy = a.y - b.y;
           const sd = Math.hypot(sx, sy);
           if (sd > 0.1 && sd < 44) {
-            ax += (sx / sd) * (44 - sd) * 0.015;
-            ay += (sy / sd) * (44 - sd) * 0.015;
+            ax += (sx / sd) * (44 - sd) * 0.016;
+            ay += (sy / sd) * (44 - sd) * 0.016;
           }
         }
-        if (!prefersReducedMotion) {
+        if (stepPhysics) {
           a.vx = (a.vx + ax) * 0.92;
           a.vy = (a.vy + ay) * 0.92;
           a.x = Math.max(18, Math.min(W - 18, a.x + a.vx));
           a.y = Math.max(18, Math.min(H - 18, a.y + a.vy));
+          a.trail.push([a.x, a.y]);
+          if (a.trail.length > 14) a.trail.shift();
         }
 
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(targetX, targetY);
-        ctx.stroke();
+        // Motion trail
+        if (a.trail.length > 1) {
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(56, 189, 248, 0.3)' : 'rgba(169, 236, 112, 0.25)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          a.trail.forEach(([tx, ty], k) => (k === 0 ? ctx.moveTo(tx, ty) : ctx.lineTo(tx, ty)));
+          ctx.stroke();
+        }
 
-        ctx.strokeStyle = 'rgba(169, 236, 112, 0.18)';
+        ctx.strokeStyle = 'rgba(169, 236, 112, 0.16)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(a.x, a.y, 18, 0, Math.PI * 2);
+        ctx.arc(a.x, a.y, 17, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.fillStyle = i % 3 === 0 ? '#38bdf8' : '#a9ec70';
@@ -128,29 +265,28 @@
       }
       if (heroHud) {
         heroHud.innerHTML = `MODE <b>FLEET_NAV</b> · AGENTS <b>${swarmAgents.length}</b> · ${
-          heroPointer.active ? 'CURSOR ATTRACTOR ACTIVE' : 'MOVE CURSOR TO GUIDE SWARM'
+          heroPointer.active ? 'CURSOR ATTRACTOR' : '移動游標引導群體'
         }`;
       }
     } else if (heroMode === 'wind') {
-      // Interactive virtual wind tunnel streamlines + Karman wake
-      const ox = heroPointer.active ? Math.max(W * 0.22, Math.min(W * 0.65, px)) : W * 0.34;
-      const oy = heroPointer.active ? Math.max(H * 0.22, Math.min(H * 0.78, py)) : H * 0.5;
+      const ox = heroPointer.active ? Math.max(W * 0.2, Math.min(W * 0.68, px)) : W * 0.34;
+      const oy = heroPointer.active ? Math.max(H * 0.2, Math.min(H * 0.8, py)) : H * 0.5;
       const R = Math.min(W, H) * 0.11;
 
-      // Wake glow
-      const glow = ctx.createRadialGradient(ox + R * 2.2, oy, 6, ox + R * 2.2, oy, R * 3.4);
-      glow.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+      const glow = ctx.createRadialGradient(ox + R * 2.3, oy, 6, ox + R * 2.3, oy, R * 3.8);
+      glow.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+      glow.addColorStop(0.55, 'rgba(169, 236, 112, 0.08)');
       glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(ox + R * 2.2, oy, R * 3.4, 0, Math.PI * 2);
+      ctx.arc(ox + R * 2.3, oy, R * 3.8, 0, Math.PI * 2);
       ctx.fill();
 
       for (let s = -5; s <= 5; s++) {
         const y0 = oy + s * (H * 0.075);
         if (y0 < 14 || y0 > H - 14) continue;
-        ctx.strokeStyle = Math.abs(s) <= 1 ? '#a9ec70' : 'rgba(56, 189, 248, 0.55)';
-        ctx.lineWidth = Math.abs(s) <= 1 ? 2 : 1.3;
+        ctx.strokeStyle = Math.abs(s) <= 1 ? 'rgba(169, 236, 112, 0.78)' : 'rgba(56, 189, 248, 0.42)';
+        ctx.lineWidth = Math.abs(s) <= 1 ? 1.8 : 1.15;
         ctx.beginPath();
         for (let x = 10; x <= W - 10; x += 6) {
           const dx = x - ox;
@@ -170,7 +306,35 @@
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#182836';
+      // Advecting glowing tracer particles
+      for (const p of windParticles) {
+        if (stepPhysics) {
+          p.x += p.speed;
+          if (p.x > W - 8) {
+            p.x = 8;
+            p.y = 20 + Math.random() * (H - 40);
+          }
+        }
+        const dx = p.x - ox;
+        const dy = p.y - oy;
+        const distSq = dx * dx + dy * dy + 120;
+        const push = (R * R * 1.45 * dy) / distSq;
+        const wake =
+          dx > R * 0.6
+            ? Math.sin(dx * 0.045 - t * 3.2) *
+              Math.exp(-Math.abs(dy) / (R * 1.8)) *
+              Math.min(1, (dx - R * 0.6) / 90) *
+              18
+            : 0;
+        const pyDraw = p.y + push + wake;
+        const speedBoost = Math.min(1, Math.abs(push) / 28);
+        ctx.fillStyle = speedBoost > 0.45 ? '#a9ec70' : '#7dd3fc';
+        ctx.beginPath();
+        ctx.arc(p.x, pyDraw, 2.2 + speedBoost * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#152533';
       ctx.strokeStyle = '#a9ec70';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -179,29 +343,35 @@
       ctx.stroke();
 
       if (heroHud) {
-        heroHud.innerHTML = `MODE <b>VIRTUAL_WIND</b> · OBSTACLE <b>(${Math.round(ox)}, ${Math.round(
+        heroHud.innerHTML = `MODE <b>VIRTUAL_WIND</b> · BODY <b>(${Math.round(ox)}, ${Math.round(
           oy
-        )})</b> · MOVE CURSOR TO SHIFT BODY`;
+        )})</b> · 拖曳游標移動障礙物`;
       }
-    } else {
-      // Interactive 2-link planar IK robotic arm
+    } else if (heroMode === 'arm') {
       const bx = W * 0.36;
       const by = H * 0.78;
       const l1 = Math.min(W, H) * 0.36;
       const l2 = Math.min(W, H) * 0.32;
-      const tx = heroPointer.active ? px : bx + Math.cos(t * 0.9) * (l1 * 0.85) + 70;
-      const ty = heroPointer.active ? py : by - 110 + Math.sin(t * 1.3) * 65;
+      const goalX = heroPointer.active ? px : bx + Math.cos(t * 0.9) * (l1 * 0.85) + 70;
+      const goalY = heroPointer.active ? py : by - 110 + Math.sin(t * 1.3) * 65;
 
-      // Workspace ring
-      ctx.strokeStyle = 'rgba(169, 236, 112, 0.14)';
+      if (stepPhysics) {
+        armState.tx += (goalX - armState.tx) * 0.16;
+        armState.ty += (goalY - armState.ty) * 0.16;
+      } else {
+        armState.tx = goalX;
+        armState.ty = goalY;
+      }
+
+      ctx.strokeStyle = 'rgba(169, 236, 112, 0.15)';
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
       ctx.arc(bx, by, l1 + l2, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const dx = tx - bx;
-      const dy = ty - by;
+      const dx = armState.tx - bx;
+      const dy = armState.ty - by;
       const rawD = Math.hypot(dx, dy);
       const D = Math.max(Math.abs(l1 - l2) + 2, Math.min(l1 + l2 - 2, rawD));
       const cosB = Math.max(-1, Math.min(1, (D * D - l1 * l1 - l2 * l2) / (2 * l1 * l2)));
@@ -211,6 +381,22 @@
       const ey = by + l1 * Math.sin(a);
       const fx = ex + l2 * Math.cos(a + b);
       const fy = ey + l2 * Math.sin(a + b);
+
+      if (stepPhysics) {
+        armState.trail.push([fx, fy]);
+        if (armState.trail.length > 26) armState.trail.shift();
+      }
+      if (armState.trail.length > 1) {
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.38)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        armState.trail.forEach(([x, y], k) => (k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+      }
+
+      // Base pedestal
+      ctx.fillStyle = '#1b2d3d';
+      ctx.fillRect(bx - 22, by, 44, 14);
 
       ctx.lineCap = 'round';
       ctx.strokeStyle = '#38bdf8';
@@ -237,22 +423,142 @@
         ctx.stroke();
       }
 
+      // Target reticle
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(goalX, goalY, 12 + Math.sin(t * 4) * 2, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.fillStyle = '#f59e0b';
       ctx.beginPath();
-      ctx.arc(tx, ty, 6, 0, Math.PI * 2);
+      ctx.arc(goalX, goalY, 5, 0, Math.PI * 2);
       ctx.fill();
 
       if (heroHud) {
         heroHud.innerHTML = `MODE <b>PLANAR_IK</b> · θ1 <b>${((a * 180) / Math.PI).toFixed(
           1
-        )}°</b> · θ2 <b>${((b * 180) / Math.PI).toFixed(1)}°</b> · MOVE CURSOR TO TARGET`;
+        )}°</b> · θ2 <b>${((b * 180) / Math.PI).toFixed(1)}°</b> · 移動游標指定目標`;
+      }
+    } else {
+      // Soft-Body Strawberry Gripper Preview
+      const cx = W * 0.5;
+      const cy = H * 0.56;
+      const baseR = Math.min(W, H) * 0.22;
+      const targetGrip = heroPointer.active
+        ? Math.max(0.05, Math.min(0.92, 1 - Math.abs(heroPointer.x - 0.5) * 2.1))
+        : 0.38 + Math.sin(t * 1.4) * 0.26;
+      if (stepPhysics) {
+        softGrip += (targetGrip - softGrip) * 0.14;
+      } else {
+        softGrip = targetGrip;
+      }
+
+      const squeeze = softGrip * 0.36;
+      const rx = baseR * (1 - squeeze);
+      const ry = baseR * (1 + squeeze * 0.68);
+      const stress = Math.min(1, Math.max(0, (softGrip - 0.15) / 0.72));
+      const statusText = stress < 0.25 ? '未夾穩' : stress < 0.72 ? '安全夾取區間' : '過壓損傷風險';
+      const stressColor =
+        stress < 0.25 ? '#38bdf8' : stress < 0.72 ? '#a9ec70' : '#f87171';
+
+      // Gripper gantry + fingers
+      const jawGap = rx + 10;
+      ctx.fillStyle = '#1b2d3d';
+      ctx.strokeStyle = 'rgba(148, 184, 209, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(cx - jawGap - 26, cy - ry - 48, (jawGap + 26) * 2, 18);
+      ctx.strokeRect(cx - jawGap - 26, cy - ry - 48, (jawGap + 26) * 2, 18);
+
+      // Left & right jaws
+      for (const side of [-1, 1]) {
+        const jx = side < 0 ? cx - jawGap - 18 : cx + jawGap;
+        ctx.fillStyle = '#243a4d';
+        ctx.strokeStyle = stressColor;
+        ctx.fillRect(jx, cy - ry - 30, 18, ry * 2 + 24);
+        ctx.strokeRect(jx, cy - ry - 30, 18, ry * 2 + 24);
+      }
+
+      // Deformable strawberry body (PBD node ring)
+      const nodes = 24;
+      const pts = [];
+      for (let i = 0; i < nodes; i++) {
+        const ang = (i / nodes) * Math.PI * 2;
+        const taper = ang > 0 && ang < Math.PI ? 1 - Math.sin(ang) * 0.22 : 1;
+        const nx = cx + Math.cos(ang) * rx * taper;
+        const ny = cy + Math.sin(ang) * ry;
+        pts.push([nx, ny, Math.abs(Math.cos(ang))]);
+      }
+
+      const bodyGrad = ctx.createRadialGradient(cx, cy - ry * 0.2, 8, cx, cy, ry * 1.15);
+      bodyGrad.addColorStop(0, stress > 0.72 ? '#fb7185' : '#f43f5e');
+      bodyGrad.addColorStop(1, '#881337');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.closePath();
+      ctx.fill();
+
+      // Contact stress heat glow on left/right edges
+      for (const side of [-1, 1]) {
+        const hg = ctx.createRadialGradient(cx + side * rx, cy, 4, cx + side * rx, cy, rx * 0.75);
+        hg.addColorStop(0, stress > 0.72 ? 'rgba(248, 113, 113, 0.75)' : 'rgba(169, 236, 112, 0.55)');
+        hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(cx + side * rx, cy, rx * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Wireframe PBD spring mesh overlay
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < nodes; i += 2) {
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(pts[i][0], pts[i][1]);
+      }
+      ctx.stroke();
+
+      // Calyx (green leaves)
+      ctx.fillStyle = '#a9ec70';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy - ry + 4, rx * 0.42, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Force bar
+      const forcePct = Math.round(softGrip * 100);
+      if (heroHud) {
+        heroHud.innerHTML = `MODE <b>SOFT_GRASP</b> · FORCE <b>${forcePct}%</b> · <b style="color:${stressColor}">${statusText}</b>`;
       }
     }
 
     ctx.restore();
-    heroFrame++;
-    if (!prefersReducedMotion) {
-      requestAnimationFrame(renderHero);
+    if (stepPhysics) heroFrame++;
+
+    // Live FPS readout
+    fpsFrames++;
+    if (now - fpsLastTime >= 500) {
+      const fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
+      if (heroFpsEl) heroFpsEl.textContent = heroPaused ? 'PAUSED' : `${fps} FPS`;
+      fpsFrames = 0;
+      fpsLastTime = now;
+    }
+
+    if (!heroPaused && !prefersReducedMotion && heroVisible && !document.hidden) {
+      heroRafId = requestAnimationFrame(renderHero);
+    } else {
+      heroRafId = 0;
+    }
+  }
+
+  function kickHeroLoop() {
+    if (!heroCanvas) return;
+    if (!heroRafId && !heroPaused && !prefersReducedMotion && heroVisible && !document.hidden) {
+      fpsLastTime = performance.now();
+      fpsFrames = 0;
+      heroRafId = requestAnimationFrame(renderHero);
+    } else if (heroPaused || prefersReducedMotion) {
+      renderHero();
     }
   }
 
@@ -260,11 +566,11 @@
     heroCanvas.addEventListener('pointermove', e => {
       const r = heroCanvas.getBoundingClientRect();
       heroPointer = {
-        x: (e.clientX - r.left) / r.width,
-        y: (e.clientY - r.top) / r.height,
+        x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+        y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
         active: true
       };
-      if (prefersReducedMotion) renderHero();
+      if (heroPaused || prefersReducedMotion) renderHero();
     });
     heroCanvas.addEventListener('pointerleave', () => {
       heroPointer.active = false;
@@ -272,22 +578,87 @@
     stageTabs.forEach(btn => {
       btn.addEventListener('click', () => {
         heroMode = btn.dataset.mode;
-        stageTabs.forEach(b => b.classList.toggle('is-active', b === btn));
-        if (prefersReducedMotion) renderHero();
+        stageTabs.forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        updateStageLink();
+        renderHero();
       });
+    });
+    heroPauseBtn?.addEventListener('click', () => {
+      heroPaused = !heroPaused;
+      heroPauseBtn.textContent = heroPaused ? '繼續' : '暫停';
+      heroPauseBtn.setAttribute('aria-pressed', String(heroPaused));
+      if (heroFpsEl && heroPaused) heroFpsEl.textContent = 'PAUSED';
+      kickHeroLoop();
     });
     window.addEventListener('resize', () => {
       setupHeroCanvas();
-      if (prefersReducedMotion) renderHero();
+      renderHero();
     });
-    renderHero();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) kickHeroLoop();
+    });
+    if ('IntersectionObserver' in window && heroStage) {
+      const io = new IntersectionObserver(
+        entries => {
+          heroVisible = entries[0]?.isIntersecting ?? true;
+          if (heroVisible) kickHeroLoop();
+        },
+        { threshold: 0.05 }
+      );
+      io.observe(heroStage);
+    }
+    updateStageLink();
+    kickHeroLoop();
   }
 
   // ---------------------------------------------------------------------------
-  // 2. Flagship Spotlight Grid
+  // 2. Flagship Spotlight Grid (Balanced 2x2)
   // ---------------------------------------------------------------------------
   const flagshipRoot = document.getElementById('flagship-grid');
   const flagshipCanvases = [];
+  let hoverRafId = 0;
+
+  function ensureHoverLoop() {
+    if (prefersReducedMotion || hoverRafId) return;
+    const hasHover =
+      flagshipCanvases.some(item => item.hover) || hoverTargets.size > 0;
+    if (!hasHover) return;
+    hoverRafId = requestAnimationFrame(animateHovered);
+  }
+
+  function animateHovered() {
+    hoverRafId = 0;
+    if (prefersReducedMotion || document.hidden) return;
+    let active = false;
+    for (const item of flagshipCanvases) {
+      if (item.hover) {
+        item.tick += 1.4;
+        thumbnail(item.cv, item.id, item.tick);
+        active = true;
+      }
+    }
+    for (const [cv, state] of hoverTargets.entries()) {
+      state.tick += 1.5;
+      thumbnail(cv, state.id, state.tick);
+      active = true;
+    }
+    if (active) {
+      hoverRafId = requestAnimationFrame(animateHovered);
+    }
+  }
+
+  function bindSpotlight(el) {
+    el.addEventListener('pointermove', e => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
+  }
+
   if (flagshipRoot) {
     const featuredLabs = LABS.filter(l => l.featured);
     for (const lab of featuredLabs) {
@@ -297,7 +668,7 @@
       const tagsHtml = (lab.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
       card.innerHTML = `
         <div class="flagship-media">
-          <canvas width="480" height="270"></canvas>
+          <canvas width="520" height="276"></canvas>
           <span class="flagship-badge">${lab.badge || lab.category}</span>
         </div>
         <div class="flagship-body">
@@ -308,29 +679,43 @@
         </div>
       `;
       flagshipRoot.append(card);
+      bindSpotlight(card);
       const cv = card.querySelector('canvas');
       thumbnail(cv, lab.id, 0);
-      flagshipCanvases.push({ cv, id: lab.id, hover: false, tick: 0 });
+      const state = { cv, id: lab.id, hover: false, tick: 0 };
+      flagshipCanvases.push(state);
       card.addEventListener('pointerenter', () => {
-        flagshipCanvases.find(x => x.cv === cv).hover = true;
+        state.hover = true;
+        ensureHoverLoop();
       });
       card.addEventListener('pointerleave', () => {
-        flagshipCanvases.find(x => x.cv === cv).hover = false;
+        state.hover = false;
       });
+      card.addEventListener('click', () => markVisited(lab.id));
     }
   }
 
   // ---------------------------------------------------------------------------
-  // 3. Interactive 22-Lab Explorer (Filter + Search + Hover Animation)
+  // 3. Interactive 24-Lab Explorer (Filter + Search + Tag Filter + Random)
   // ---------------------------------------------------------------------------
   const filterRoot = document.getElementById('filter-pills');
   const cardsRoot = document.getElementById('cards');
   const searchInput = document.getElementById('lab-search');
+  const searchClear = document.getElementById('search-clear');
+  const searchKbd = document.getElementById('search-kbd');
   const countLabel = document.getElementById('lab-count');
+  const randomBtn = document.getElementById('random-lab');
 
   let activeGroup = 'all';
   let query = '';
+  let lastFiltered = LABS;
   const hoverTargets = new Map();
+
+  function syncSearchChrome() {
+    const hasText = Boolean(query.trim());
+    if (searchClear) searchClear.hidden = !hasText;
+    if (searchKbd) searchKbd.hidden = hasText;
+  }
 
   function renderFilters() {
     if (!filterRoot) return;
@@ -339,6 +724,8 @@
       const count = grp.id === 'all' ? LABS.length : LABS.filter(l => l.group === grp.id).length;
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.role = 'tab';
+      btn.setAttribute('aria-selected', String(grp.id === activeGroup));
       btn.className = 'filter-btn' + (grp.id === activeGroup ? ' is-active' : '');
       btn.innerHTML = `${grp.label} <span class="count">${count}</span>`;
       btn.addEventListener('click', () => {
@@ -353,6 +740,7 @@
   function renderCards() {
     if (!cardsRoot) return;
     hoverTargets.clear();
+    syncSearchChrome();
     const q = query.trim().toLowerCase();
     const filtered = LABS.map((lab, idx) => ({ lab, idx })).filter(({ lab }) => {
       if (activeGroup !== 'all' && lab.group !== activeGroup) return false;
@@ -360,33 +748,54 @@
       const hay = [lab.name, lab.category, lab.desc, ...(lab.tags || [])].join(' ').toLowerCase();
       return hay.includes(q);
     });
+    lastFiltered = filtered.map(x => x.lab);
 
     if (countLabel) {
-      countLabel.textContent = `顯示 ${filtered.length} / ${LABS.length} 個互動實驗`;
+      const visitedNote = visitedLabs.size ? ` · 已體驗 ${visitedLabs.size} 個` : '';
+      countLabel.textContent = `顯示 ${filtered.length} / ${LABS.length} 個互動實驗${visitedNote}`;
     }
 
     cardsRoot.innerHTML = '';
     if (!filtered.length) {
-      cardsRoot.innerHTML = '<div class="empty-state">找不到符合條件的實驗，請嘗試其他關鍵字或切換分類。</div>';
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.innerHTML = `
+        <span>找不到符合「${query.replace(/[<>&"]/g, '')}」的實驗，請嘗試其他關鍵字或切換分類。</span>
+        <button type="button" class="btn secondary" id="reset-filters-btn">重設篩選條件</button>
+      `;
+      cardsRoot.append(empty);
+      empty.querySelector('#reset-filters-btn')?.addEventListener('click', () => {
+        activeGroup = 'all';
+        query = '';
+        if (searchInput) searchInput.value = '';
+        renderFilters();
+        renderCards();
+      });
       return;
     }
 
     for (const { lab, idx } of filtered) {
       const article = document.createElement('article');
       article.className = 'lab-card';
+      bindSpotlight(article);
 
       const mainLink = document.createElement('a');
       mainLink.className = 'lab-card-main tile';
       mainLink.href = lab.href || 'lab.html?id=' + lab.id;
 
-      const tagsHtml = (lab.tags || []).slice(0, 3).map(t => `<span class="tag">${t}</span>`).join('');
+      const tagsHtml = (lab.tags || [])
+        .slice(0, 3)
+        .map(t => `<span class="tag is-clickable" data-tag="${t}" title="以「${t}」篩選">${t}</span>`)
+        .join('');
       const badgeHtml = lab.badge ? `<span class="lab-badge">${lab.badge}</span>` : '';
+      const visitedHtml = visitedLabs.has(lab.id) ? '<span class="visited-pill">已體驗</span>' : '';
 
       mainLink.innerHTML = `
         <div class="lab-thumb-wrap">
           <canvas width="360" height="155"></canvas>
           <span class="lab-index">LAB ${String(idx + 1).padStart(2, '0')}</span>
           ${badgeHtml}
+          ${visitedHtml}
         </div>
         <div class="lab-card-body">
           <span class="lab-cat">${lab.category}</span>
@@ -396,6 +805,20 @@
           <span class="lab-launch">開啟互動實驗 ↗</span>
         </div>
       `;
+
+      mainLink.addEventListener('click', e => {
+        const tagEl = e.target.closest?.('.tag[data-tag]');
+        if (tagEl) {
+          e.preventDefault();
+          query = tagEl.dataset.tag;
+          activeGroup = 'all';
+          if (searchInput) searchInput.value = query;
+          renderFilters();
+          renderCards();
+          return;
+        }
+        markVisited(lab.id);
+      });
 
       const footer = document.createElement('div');
       footer.className = 'lab-card-footer';
@@ -409,27 +832,11 @@
 
       article.addEventListener('pointerenter', () => {
         hoverTargets.set(cv, { id: lab.id, tick: 0 });
+        ensureHoverLoop();
       });
       article.addEventListener('pointerleave', () => {
         hoverTargets.delete(cv);
       });
-    }
-  }
-
-  // Subtle hover animation loop for cards + flagship
-  function animateHovered() {
-    if (!prefersReducedMotion) {
-      for (const item of flagshipCanvases) {
-        if (item.hover) {
-          item.tick += 1.4;
-          thumbnail(item.cv, item.id, item.tick);
-        }
-      }
-      for (const [cv, state] of hoverTargets.entries()) {
-        state.tick += 1.5;
-        thumbnail(cv, state.id, state.tick);
-      }
-      requestAnimationFrame(animateHovered);
     }
   }
 
@@ -438,13 +845,40 @@
       query = e.target.value;
       renderCards();
     });
+    searchClear?.addEventListener('click', () => {
+      query = '';
+      searchInput.value = '';
+      searchInput.focus();
+      renderCards();
+    });
     window.addEventListener('keydown', e => {
-      if (e.key === '/' && document.activeElement !== searchInput && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+      const tag = document.activeElement?.tagName;
+      if (e.key === '/' && document.activeElement !== searchInput && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
         e.preventDefault();
-        searchInput.focus();
+        e.stopPropagation();
+        requestAnimationFrame(() => {
+          searchInput.focus();
+          searchInput.select();
+        });
+      } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+        if (query) {
+          query = '';
+          searchInput.value = '';
+          renderCards();
+        } else {
+          searchInput.blur();
+        }
       }
     });
   }
+
+  randomBtn?.addEventListener('click', () => {
+    const pool = lastFiltered.length ? lastFiltered : LABS;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (!pick) return;
+    markVisited(pick.id);
+    window.location.href = pick.href || 'lab.html?id=' + pick.id;
+  });
 
   // Learning track jump buttons
   document.querySelectorAll('.track-card[data-group]').forEach(btn => {
@@ -452,11 +886,10 @@
       activeGroup = btn.dataset.group;
       renderFilters();
       renderCards();
-      document.getElementById('labs')?.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('labs')?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
     });
   });
 
   renderFilters();
   renderCards();
-  animateHovered();
 })();

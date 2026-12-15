@@ -54,9 +54,10 @@ function reset() {
 }
 
 for (const x of document.querySelectorAll('input[type=range]')) {
-  x.nextElementSibling.value = x.value;
+  const out = x.closest('label')?.querySelector('output') || x.nextElementSibling;
+  if (out) out.value = x.value;
   x.oninput = () => {
-    x.nextElementSibling.value = x.value;
+    if (out) out.value = x.value;
   };
 }
 
