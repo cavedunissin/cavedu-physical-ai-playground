@@ -1,108 +1,381 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Interactive Lab #01：Physics &amp; Collision | CAVEDU</title>
-<meta name="description" content="CAVEDU Interactive Lab #01：用 Three.js × Rapier 在瀏覽器動手理解物理與碰撞 — Mesh 比較、自由落體、斜面摩擦、夾爪抓取、錯誤 Collider。">
-<link rel="stylesheet" href="style.css">
-<style>
-  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-  .tabs button{background:rgba(255,255,255,.05);color:var(--fg);border:1px solid var(--line-strong)}
-  .tabs button:hover{background:rgba(255,255,255,.1);color:var(--fg)}
-  .tabs button.on{background:var(--accent);color:#091506;border-color:transparent;font-weight:700}
-  #scene{height:520px;min-width:0}
-  #scene canvas{width:100%;height:100%;display:block}
-  .tabpanel{display:none}
-  .tabpanel.on{display:block}
-  .tabpanel h3{margin:4px 0 8px;font-size:17px}
-  .tabpanel p{font-size:13.5px}
-  #metrics{white-space:pre-line;font:13px/1.7 var(--font-mono);color:var(--muted);background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
-  #metrics b{color:var(--accent)}
-  #status{margin:12px 0 4px}
-  .hint{font-size:12px;color:var(--muted)}
-  .checkrow{display:flex;align-items:center;gap:8px;margin:6px 0 12px;font-size:13.5px}
-  .checkrow input{accent-color:var(--accent)}
-  select{width:100%}
-  output{color:var(--accent);font-family:var(--font-mono)}
-  @media(max-width:860px){#scene{height:420px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Interactive Lab #01：Physics &amp; Collision | CAVEDU</title>
+  <meta name="description" content="CAVEDU Interactive Lab #01：用 Three.js × Rapier 在瀏覽器動手理解物理與碰撞 — Mesh 比較、自由落體、斜面摩擦、夾爪抓取、錯誤 Collider。">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .lab01-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .lab01-header-row p {
+      margin-bottom: 0;
+      max-width: 820px;
+    }
+    /* Sleek segmented tab bar */
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 18px 0 4px;
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(14, 22, 32, 0.88);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .tabs button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .tabs button:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--fg);
+      transform: none;
+    }
+    .tabs button.on {
+      background: var(--accent);
+      color: #070b10;
+      border-color: transparent;
+      font-weight: 700;
+      box-shadow: 0 2px 10px rgba(169, 236, 112, 0.25);
+    }
+    /* Dark 3D PBR Studio Stage */
+    .lab01-stage {
+      height: 540px;
+      min-height: 400px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    #scene {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+    }
+    #scene canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    #scene canvas:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.running {
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    #metrics {
+      margin: 12px 0 0;
+      white-space: pre-line;
+      font: 12.5px/1.75 var(--font-mono);
+      color: var(--fg);
+      background: rgba(14, 22, 32, 0.72);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    #metrics b {
+      color: var(--accent);
+    }
+    /* Right Physics Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      white-space: nowrap;
+    }
+    .checkrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 14px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .checkrow input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .tabpanel {
+      display: none;
+    }
+    .tabpanel.on {
+      display: block;
+    }
+    .tabpanel h3 {
+      margin: 2px 0 8px;
+      font-size: 15.5px;
+      color: var(--fg);
+    }
+    .tabpanel p {
+      font-size: 13px;
+      line-height: 1.65;
+      margin: 0 0 10px;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .console-meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 860px) {
+      .lab01-stage {
+        height: 420px;
+      }
+    }
+    @media (max-width: 640px) {
+      .lab01-stage {
+        height: 360px;
+      }
+      .tabs {
+        width: 100%;
+      }
+      .tabs button {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 7px 10px;
+      }
+    }
+  </style>
 </head>
 <body>
-<header><a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / Physical AI</span></a><nav><a href="index.html#labs">返回全部實驗 ↗</a></nav></header>
-<main>
-<small>CAVEDU INTERACTIVE LAB · 01</small>
-<h2>Physics &amp; Collision｜物理與碰撞</h2>
-<p>不用先安裝大型模擬器，直接用 Three.js 與 Rapier 探索自由落體、斜面摩擦、夾爪抓取，以及碰撞模型設定錯誤時會發生什麼事。Visual Mesh 負責外觀，Collision Mesh 決定物理引擎實際計算的接觸形狀。</p>
-
-<div class="tabs" role="tablist">
-  <button type="button" class="on" data-tab="mesh">Mesh 比較</button>
-  <button type="button" data-tab="fall">自由落體</button>
-  <button type="button" data-tab="slope">斜面摩擦</button>
-  <button type="button" data-tab="grip">夾爪抓取</button>
-  <button type="button" data-tab="wrong">錯誤 Collider</button>
-</div>
-
-<div class="labgrid">
-  <section>
-    <div id="scene"></div>
-    <p id="status" role="status">載入 Three.js / Rapier 函式庫中…</p>
-    <div class="controls">
-      <button id="run" type="button">開始實驗</button>
-      <button id="release" type="button" class="secondary" hidden>放開夾爪</button>
-      <button id="reset" type="button" class="secondary">重設場景</button>
-    </div>
-    <p id="metrics"></p>
-    <p class="hint">滑鼠或手指拖曳旋轉 · 滾輪或雙指縮放 · 需要連線下載 Three.js / Rapier 函式庫</p>
-  </section>
-
-  <aside class="panel">
-    <label class="checkrow"><input type="checkbox" id="showCollider" checked> 顯示 Collision Mesh</label>
-
-    <div class="tabpanel on" id="panel-mesh">
-      <h3>實驗一：Visual Mesh 和 Collision Mesh</h3>
-      <p>Visual Mesh 是畫面上看到的模型，可以保留細節與材質；Collision Mesh 是物理引擎拿來判斷接觸的形狀，通常會簡化以減少每個時間步的幾何量。</p>
-      <p>五種形狀並排比較才有意義：立方體、球體、圓柱體、不規則方體、膠囊體，各自的綠色線框就是 Rapier 實際使用的碰撞體。簡化不能犧牲接觸區域的代表性，否則模擬結果會和視覺外觀不一致。</p>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="lab01-header-row">
+      <div>
+        <small>CAVEDU INTERACTIVE LAB · 01 · RAPIER 3D PHYSICS</small>
+        <h2>Physics &amp; Collision｜物理與碰撞</h2>
+        <p>不用先安裝大型模擬器，直接用 Three.js 與 Rapier 探索自由落體、斜面摩擦、夾爪抓取，以及碰撞模型設定錯誤時會發生什麼事。Visual Mesh 負責外觀，Collision Mesh 決定物理引擎實際計算的接觸形狀。</p>
+      </div>
     </div>
 
-    <div class="tabpanel" id="panel-fall">
-      <h3>實驗二：自由落體</h3>
-      <p>方塊從地板頂面約 2.7 m 的高度差開始下落。忽略空氣阻力，理想落地時間由 t = √(2h/g) 估算，取 g = 9.81 m/s² 得約 0.74 秒。Rapier 的離散時間步、初始位置與碰撞解算會讓觀察值略有差異。</p>
-      <p>改變質量不會讓真空中的自由落體加速度變大；但質量、接觸材質與恢復係數會影響碰撞接觸及回彈表現。</p>
+    <div class="tabs" role="tablist" aria-label="物理實驗分頁">
+      <button type="button" class="on" data-tab="mesh">Mesh 比較</button>
+      <button type="button" data-tab="fall">自由落體</button>
+      <button type="button" data-tab="slope">斜面摩擦</button>
+      <button type="button" data-tab="grip">夾爪抓取</button>
+      <button type="button" data-tab="wrong">錯誤 Collider</button>
     </div>
 
-    <div class="tabpanel" id="panel-slope">
-      <h3>實驗三：斜面摩擦</h3>
-      <p>斜面固定為 25°，滑桿調整物體與斜面的摩擦係數 μ。若物體沿斜面向下滑動，忽略其他阻力時，沿斜面的理想加速度可估為 a = g(sin θ − μ cos θ)。當 μ ≥ tan θ 時，靜摩擦力可能抵銷重力沿斜面的分量；對 25° 而言，臨界值約 0.47。</p>
-      <label>斜面摩擦 μ <output id="muSlopeVal">0.25</output><input id="muSlope" type="range" min="0" max="0.5" step="0.05" value="0.25"></label>
-      <p class="hint">滑桿可直接用滑鼠拖曳。本頁方塊開啟 CCD、物理以 120 Hz 子步運算、地面為 0.5 m 厚碰撞體，低摩擦高速滑動也不會穿模消失。</p>
-    </div>
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell lab01-stage">
+          <div id="scene"></div>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">LOADING · RAPIER 3D</span></span>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="run" type="button">開始實驗</button>
+            <button id="release" type="button" class="secondary" hidden>放開夾爪</button>
+            <button id="reset" type="button" class="ghost">重設場景</button>
+          </div>
+          <p id="status" role="status">載入 Three.js / Rapier 函式庫中…</p>
+        </div>
+        <p id="metrics"></p>
+      </section>
 
-    <div class="tabpanel" id="panel-grip">
-      <h3>實驗四：機器人夾爪抓取</h3>
-      <p>夾爪抓取由兩個運動學碰撞體模擬平行夾爪閉合，再以低速向上移動；方塊則是有質量的動態剛體（約 0.055 kg）。程式依方塊是否實際升高，回報抓取或滑落。這是可互動的教學簡化模型，並未模擬真實夾爪的致動器、力感測器或力限制。</p>
-      <label>接觸摩擦 μ <output id="muGripVal">0.10</output><input id="muGrip" type="range" min="0" max="0.5" step="0.05" value="0.10"></label>
-      <p class="hint">滑桿同步調整方塊與夾爪指面的接觸摩擦 μ：μ 越低越容易滑脫，μ 越高越可能隨夾爪升高。抓取成功後按「放開夾爪」，方塊會在重力作用下落回地面。</p>
-    </div>
+      <aside class="panel">
+        <div class="console-head">
+          <h3>物理參數控制台</h3>
+          <span id="mode-pill" class="mode-pill">Mesh 比較</span>
+        </div>
+        <label class="checkrow"><input type="checkbox" id="showCollider" checked> 顯示 Collision Mesh 線框</label>
 
-    <div class="tabpanel" id="panel-wrong">
-      <h3>實驗五：錯誤 Collider 尺寸過大</h3>
-      <p>切換形狀，看看碰撞體比視覺大一倍時會發生什麼事：Rapier 先以較大的碰撞盒接觸地板，因此物體會懸在地板上方。這呈現 Collider 大於 Visual Mesh 時，物理接觸與畫面外觀不一致的結果。</p>
-      <label>形狀<select id="wrongShape">
-        <option value="cube">立方體（視覺 0.52 m／碰撞體 1.04 m）</option>
-        <option value="sphere">球體（視覺 Ø 0.52 m／碰撞體 Ø 1.04 m）</option>
-        <option value="cyl">圓柱體（視覺 Ø 0.52 m／碰撞體 Ø 1.04 m）</option>
-        <option value="irreg">不規則方體（視覺 0.52 × 0.34 × 0.66 m／碰撞體 1.04 × 0.68 × 1.32 m）</option>
-      </select></label>
-      <p class="hint">核對 CAD 或 URDF 資產時，請檢查碰撞體與視覺模型的尺寸、位置、方向及單位。</p>
-    </div>
+        <div class="tabpanel on" id="panel-mesh">
+          <h3>實驗一：Visual Mesh 和 Collision Mesh</h3>
+          <p>Visual Mesh 是畫面上看到的模型，可以保留細節與材質；Collision Mesh 是物理引擎拿來判斷接觸的形狀，通常會簡化以減少每個時間步的幾何量。</p>
+          <p>五種形狀並排比較才有意義：立方體、球體、圓柱體、不規則方體、膠囊體，各自的綠色線框就是 Rapier 實際使用的碰撞體。簡化不能犧牲接觸區域的代表性，否則模擬結果會和視覺外觀不一致。</p>
+        </div>
 
-    <p class="hint">延伸學習：<a href="https://blog.cavedu.com/2026/12/10/cavedu-interactive-lab-01-physics-collision/" target="_blank" rel="noopener">CAVEDU Interactive Lab #01 文章</a> · <a href="https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/" target="_blank" rel="noopener">SimReady Physics Authoring</a> · <a href="https://rapier.rs/javascript3d/" target="_blank" rel="noopener">Rapier 文件</a></p>
-  </aside>
-</div>
-</main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
-<script type="module" src="lab01.js"></script>
-<script src="tech-info.js?v=5" data-lab="lab01"></script>
+        <div class="tabpanel" id="panel-fall">
+          <h3>實驗二：自由落體</h3>
+          <p>方塊從地板頂面約 2.7 m 的高度差開始下落。忽略空氣阻力，理想落地時間由 t = √(2h/g) 估算，取 g = 9.81 m/s² 得約 0.74 秒。Rapier 的離散時間步、初始位置與碰撞解算會讓觀察值略有差異。</p>
+          <p>改變質量不會讓真空中的自由落體加速度變大；但質量、接觸材質與恢復係數會影響碰撞接觸及回彈表現。</p>
+        </div>
+
+        <div class="tabpanel" id="panel-slope">
+          <h3>實驗三：斜面摩擦</h3>
+          <p>斜面固定為 25°，滑桿調整物體與斜面的摩擦係數 μ。若物體沿斜面向下滑動，忽略其他阻力時，沿斜面的理想加速度可估為 a = g(sin θ − μ cos θ)。當 μ ≥ tan θ 時，靜摩擦力可能抵銷重力沿斜面的分量；對 25° 而言，臨界值約 0.47。</p>
+          <label>
+            <span class="slider-head"><span>斜面摩擦 μ</span><output id="muSlopeVal">0.25</output></span>
+            <input id="muSlope" type="range" min="0" max="0.5" step="0.05" value="0.25">
+          </label>
+          <p class="hint">本頁方塊開啟 CCD、物理以 120 Hz 子步運算、地面為 0.5 m 厚碰撞體，低摩擦高速滑動也不會穿模消失。</p>
+        </div>
+
+        <div class="tabpanel" id="panel-grip">
+          <h3>實驗四：機器人夾爪抓取</h3>
+          <p>夾爪抓取由兩個運動學碰撞體模擬平行夾爪閉合，再以低速向上移動；方塊則是有質量的動態剛體（約 0.055 kg）。程式依方塊是否實際升高，回報抓取或滑落。這是可互動的教學簡化模型，並未模擬真實夾爪的致動器、力感測器或力限制。</p>
+          <label>
+            <span class="slider-head"><span>接觸摩擦 μ</span><output id="muGripVal">0.10</output></span>
+            <input id="muGrip" type="range" min="0" max="0.5" step="0.05" value="0.10">
+          </label>
+          <p class="hint">滑桿同步調整方塊與夾爪指面的接觸摩擦 μ：μ 越低越容易滑脫，μ 越高越可能隨夾爪升高。抓取成功後按「放開夾爪」，方塊會在重力作用下落回地面。</p>
+        </div>
+
+        <div class="tabpanel" id="panel-wrong">
+          <h3>實驗五：錯誤 Collider 尺寸過大</h3>
+          <p>切換形狀，看看碰撞體比視覺大一倍時會發生什麼事：Rapier 先以較大的碰撞盒接觸地板，因此物體會懸在地板上方。這呈現 Collider 大於 Visual Mesh 時，物理接觸與畫面外觀不一致的結果。</p>
+          <label>形狀
+            <select id="wrongShape">
+              <option value="cube">立方體（視覺 0.52 m／碰撞體 1.04 m）</option>
+              <option value="sphere">球體（視覺 Ø 0.52 m／碰撞體 Ø 1.04 m）</option>
+              <option value="cyl">圓柱體（視覺 Ø 0.52 m／碰撞體 Ø 1.04 m）</option>
+              <option value="irreg">不規則方體（視覺 0.52 × 0.34 × 0.66 m／碰撞體 1.04 × 0.68 × 1.32 m）</option>
+            </select>
+          </label>
+          <p class="hint">核對 CAD 或 URDF 資產時，請檢查碰撞體與視覺模型的尺寸、位置、方向及單位。</p>
+        </div>
+
+        <div class="console-meta">
+          <p>延伸學習：<a href="https://blog.cavedu.com/2026/12/10/cavedu-interactive-lab-01-physics-collision/" target="_blank" rel="noopener">CAVEDU Interactive Lab #01 文章</a> · <a href="https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/" target="_blank" rel="noopener">SimReady Physics Authoring</a> · <a href="https://rapier.rs/javascript3d/" target="_blank" rel="noopener">Rapier 文件</a></p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
+  <script type="module" src="lab01.js"></script>
+  <script src="tech-info.js?v=5" data-lab="lab01"></script>
 </body>
 </html>

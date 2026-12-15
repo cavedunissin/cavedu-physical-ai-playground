@@ -21,8 +21,8 @@ const SLOPE = (SLOPE_DEG * Math.PI) / 180;
 const SIN = Math.sin(SLOPE), COS = Math.cos(SLOPE);
 const LIME = 0xa9ec70;
 
-let THREE = null, OrbitControls = null, RAPIER = null, ready = false;
-let renderer, scene, camera, controls;
+let THREE = null, OrbitControls = null, RoomEnvironment = null, RAPIER = null, ready = false;
+let renderer, scene, camera, controls, envRT = null;
 let world = null;
 let tab = 'mesh';
 let running = false, simTime = 0, acc = 0, lastT = 0, stepCount = 0;
@@ -31,36 +31,91 @@ let wires = [];
 let named = {}; // named bodies / colliders for the current tab
 let phase = null;
 
+const TAB_META = {
+  mesh:  { badge: 'Mesh 比較',     code: 'MESH' },
+  fall:  { badge: '自由落體',      code: 'FALL' },
+  slope: { badge: '斜面摩擦',      code: 'SLOPE' },
+  grip:  { badge: '夾爪抓取',      code: 'GRIP' },
+  wrong: { badge: '錯誤 Collider', code: 'COLLIDER' },
+};
+
 function setStatus(t) { const el = $('status'); if (el) el.textContent = t; }
 function setMetrics(t) { const el = $('metrics'); if (el) el.textContent = t; }
+function updateHud(stateText) {
+  const dot = $('sim-dot');
+  const hud = $('sim-hud');
+  const pill = $('mode-pill');
+  const meta = TAB_META[tab] || TAB_META.mesh;
+  if (pill) pill.textContent = meta.badge;
+  if (dot) {
+    dot.classList.toggle('live', ready && !running);
+    dot.classList.toggle('running', ready && running);
+  }
+  if (hud) {
+    if (stateText) {
+      hud.textContent = stateText;
+    } else if (!ready) {
+      hud.textContent = 'LOADING · RAPIER 3D';
+    } else if (running) {
+      hud.textContent = `SIM · ${meta.code} · ${simTime.toFixed(2)}s`;
+    } else {
+      hud.textContent = `READY · ${meta.code} · 120 Hz`;
+    }
+  }
+}
 function speedOf(body) { const v = body.linvel(); return Math.hypot(v.x, v.y, v.z); }
 
 // ---------- scene helpers ----------
-function mat(color, rough = 0.6) {
-  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.05 });
+function mat(color, rough = 0.36, metal = 0.12) {
+  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
 }
 function addLights() {
-  scene.add(new THREE.HemisphereLight(0xbadfff, 0x384249, 1.6));
-  const d = new THREE.DirectionalLight(0xffffff, 2.0);
-  d.position.set(8, 14, 6);
-  d.castShadow = true;
-  d.shadow.mapSize.set(2048, 2048);
-  d.shadow.camera.left = -12; d.shadow.camera.right = 12;
-  d.shadow.camera.top = 12; d.shadow.camera.bottom = -12;
-  d.shadow.camera.far = 40;
-  scene.add(d);
+  // Studio 3-point lighting matching SO-101 PBR workbench
+  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x162230, 0.78));
+
+  const key = new THREE.DirectionalLight(0xfff7ed, 2.15);
+  key.position.set(7.5, 13.5, 6.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -10; key.shadow.camera.right = 10;
+  key.shadow.camera.top = 10; key.shadow.camera.bottom = -10;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 36;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.025;
+  scene.add(key);
+
+  const rim = new THREE.DirectionalLight(0x38bdf8, 0.95);
+  rim.position.set(-8.5, 6.5, -7.5);
+  scene.add(rim);
+
+  const fill = new THREE.DirectionalLight(0xcbd5e1, 0.42);
+  fill.position.set(-5.5, 4.5, 7.0);
+  scene.add(fill);
 }
 function addGround() {
   // 0.5 m thick ground slab (top surface at y = 0). A thin slab is what
   // let the fast cube tunnel through at the slope→ground transition.
   const g = new THREE.Mesh(new THREE.BoxGeometry(30, 0.5, 16),
-    new THREE.MeshStandardMaterial({ color: 0x2c3e50, roughness: 0.95 }));
+    new THREE.MeshStandardMaterial({ color: 0x0d1620, roughness: 0.88, metalness: 0.14 }));
   g.position.y = -0.25; g.receiveShadow = true; scene.add(g);
   const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.25, 0));
   named.groundCol = world.createCollider(
     RAPIER.ColliderDesc.cuboid(15, 0.25, 8).setFriction(0.8).setRestitution(0), body);
-  const grid = new THREE.GridHelper(30, 30, 0x698a9a, 0x405663);
-  grid.position.y = 0.012; scene.add(grid);
+
+  const grid = new THREE.GridHelper(30, 30, 0x2c465c, 0x162634);
+  grid.position.y = 0.006;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.55;
+  scene.add(grid);
+
+  // Subtle studio origin calibration ring
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(1.18, 1.24, 64),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.008;
+  scene.add(ring);
 }
 function wireFor(geo, color = LIME) {
   const g = geo instanceof THREE.BoxGeometry
@@ -205,7 +260,7 @@ function buildSlopeTab() {
   // Slope: 6 m long, 0.3 m thick, 3 m wide, rotated -25° about Z.
   // Group height puts the bottom tip of the top surface exactly at y = 0.
   const slopeY = 3 * SIN - 0.15 * COS; // ≈ 1.132
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(6, 0.3, 3), mat(0x51697f));
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(6, 0.3, 3), mat(0x2a3f54, 0.42, 0.35));
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.position.set(0, slopeY, 0);
   mesh.rotation.z = -SLOPE;
@@ -285,8 +340,8 @@ function buildGripTab() {
     { x: 0, y: 0.15, z: 0, friction: mu });
   named.cube = c.body; named.cubeCol = c.col;
   named.fingers = [-1, 1].map((sign) => {
-    const fm = new THREE.Mesh(new THREE.BoxGeometry(0.14, FINGER_H, 0.5), mat(0x7d8ea0));
-    fm.castShadow = true;
+    const fm = new THREE.Mesh(new THREE.BoxGeometry(0.14, FINGER_H, 0.5), mat(0x647a91, 0.32, 0.48));
+    fm.castShadow = true; fm.receiveShadow = true;
     fm.position.set(sign * GRIP_OPEN_X, GRIP_Y0, 0);
     fm.add(wireFor(fm.geometry));
     const body = world.createRigidBody(
@@ -297,7 +352,7 @@ function buildGripTab() {
     return { mesh: fm, body, col, sign };
   });
   // Top bar (visual only) joining the two fingers.
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.5), mat(0x5b7a99));
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.12, 0.5), mat(0x334c66, 0.34, 0.52));
   bar.castShadow = true;
   bar.position.set(0, GRIP_Y0 + 0.56, 0);
   scene.add(bar);
@@ -438,6 +493,7 @@ function switchPanels(id) {
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
   document.querySelectorAll('.tabpanel').forEach((p) => p.classList.toggle('on', p.id === 'panel-' + id));
   $('release').hidden = id !== 'grip';
+  updateHud();
 }
 function buildTab(id) {
   tab = id;
@@ -452,7 +508,12 @@ function buildTab(id) {
     });
   }
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b111b);
+  scene.background = new THREE.Color(0x0b121b);
+  scene.fog = new THREE.FogExp2(0x0b121b, 0.02);
+  if (envRT) {
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.65;
+  }
   addLights();
   world = new RAPIER.World({ x: 0, y: -G, z: 0 });
   world.timestep = STEP; // 120 Hz substeps: anti-tunnelling
@@ -462,6 +523,7 @@ function buildTab(id) {
   camera.position.set(...cam.pos);
   controls.target.set(...cam.tgt);
   controls.update();
+  updateHud();
 }
 function startRun() {
   if (!ready) { setStatus('載入中，請稍候…'); return; }
@@ -474,6 +536,7 @@ function startRun() {
   else if (tab === 'wrong') phase = { state: 'dropping', restTimer: 0 };
   running = true;
   setStatus('實驗進行中…');
+  updateHud();
 }
 function stepPhysics() {
   simTime += STEP; stepCount += 1;
@@ -484,6 +547,7 @@ function stepPhysics() {
   else if (tab === 'mesh') checkMesh();
   else if (tab === 'wrong') checkWrong();
   else if (tab === 'grip') checkGrip();
+  if (!running || (stepCount % 6) === 0) updateHud();
 }
 function animate(now) {
   requestAnimationFrame(animate);
@@ -505,17 +569,28 @@ function animate(now) {
 // ---------- boot / UI wiring ----------
 function initRenderer() {
   const holder = $('scene');
-  renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   holder.append(renderer.domElement);
-  camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+
+  if (RoomEnvironment) {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    pmrem.dispose();
+  }
+
+  camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.minDistance = 3; controls.maxDistance = 30;
+  controls.dampingFactor = 0.075;
+  controls.minDistance = 3; controls.maxDistance = 28;
+  controls.maxPolarAngle = Math.PI * 0.492;
   const resize = () => {
-    const w = holder.clientWidth || 800, h = holder.clientHeight || 520;
+    const w = holder.clientWidth || 800, h = holder.clientHeight || 540;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -528,16 +603,19 @@ async function boot() {
   try {
     THREE = await import('three');
     ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+    ({ RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js'));
     RAPIER = (await import('rapier')).default;
     await RAPIER.init();
     initRenderer();
     ready = true;
     buildTab(tab);
     setStatus('就緒：切換分頁後按「開始實驗」。拖曳旋轉、滾輪縮放。');
+    updateHud();
     requestAnimationFrame(animate);
   } catch (e) {
     setStatus('載入失敗：需要連線下載 Three.js / Rapier 函式庫。' +
       (e && e.message ? '（' + e.message + '）' : ''));
+    updateHud('ERROR · RAPIER 3D');
   }
 }
 
@@ -577,4 +655,8 @@ $('muGrip').addEventListener('input', () => {
   }
 });
 $('wrongShape').addEventListener('change', () => { if (ready) buildTab('wrong'); });
+addEventListener('pagehide', () => {
+  envRT?.dispose();
+  renderer?.dispose();
+});
 boot();

@@ -6,10 +6,238 @@
   <title>Photo-to-CFD | CAVEDU</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    canvas { width: 100%; height: auto; }
-    button, input, select { max-width: 100%; }
-    #preview { max-width: 100%; max-height: 180px; border-radius: 8px; margin-top: 8px; }
-    #results { margin-top: 12px; }
+    .studio-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .studio-header-row p {
+      margin-bottom: 0;
+    }
+    .stage-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .photo-stage {
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .photo-stage canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 14px;
+    }
+    #model canvas {
+      cursor: grab;
+    }
+    #model canvas:active {
+      cursor: grabbing;
+    }
+    #field {
+      image-rendering: pixelated;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.paused {
+      background: var(--amber);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+    }
+    .hud-dot.cyan {
+      background: var(--cyan);
+      box-shadow: 0 0 9px rgba(56, 189, 248, 0.7);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .legend-card {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(14, 22, 32, 0.8);
+      border: 1px solid var(--line);
+    }
+    .legend-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .legend-tick {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .legend {
+      flex: 1;
+      height: 10px;
+      background: linear-gradient(90deg, #0000dc 0%, #4ec8aa 50%, #ff0000 100%);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .legend-caption {
+      margin: 6px 0 0;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+    }
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    button, input, select {
+      max-width: 100%;
+    }
+    #preview {
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 8px;
+      margin-top: 8px;
+      border: 1px solid var(--line-strong);
+      background: #081018;
+    }
+    #results {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(11, 19, 28, 0.85);
+      border: 1px solid var(--line);
+    }
+    #results:empty {
+      display: none;
+    }
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .section-label {
+      display: block;
+      margin: 16px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .section-label.first {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta p:last-child {
+      margin-bottom: 0;
+    }
   </style>
 </head>
 <body>
@@ -18,25 +246,60 @@
     <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
   </header>
   <main>
-    <small>旗艦實驗 · PHOTO → SIMULATION → OPTIMIZATION</small>
-    <h2>照片到虛擬風洞</h2>
-    <p>照片輪廓擠出或匯入三維網格，再以水平投影建立二維風洞固體邊界。照片模式不是生成式 AI 三維重建。</p>
+    <div class="studio-header-row">
+      <div>
+        <small>旗艦實驗 · PHOTO → 3D MESH → 2D LBM WIND TUNNEL</small>
+        <h2>照片到虛擬風洞</h2>
+        <p>照片輪廓擠出或匯入三維網格，再以水平投影建立二維風洞固體邊界。照片模式不是生成式 AI 三維重建。</p>
+      </div>
+    </div>
     <div class="labgrid">
-      <section>
-        <div id="model"></div>
-        <canvas id="field" width="768" height="448"></canvas>
-        <p id="status" role="status"></p>
-        <div class="controls">
-          <button id="run">套用並開始</button>
-          <button id="pause" class="secondary">暫停／繼續</button>
-          <button id="compare" class="secondary">比較角度</button>
-          <button id="export" class="ghost">匯出 STL</button>
-          <button id="csv" class="ghost">匯出流場 CSV</button>
+      <section class="stage-stack">
+        <div class="canvas-shell photo-stage">
+          <div id="model"></div>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span class="hud-dot cyan"></span><span id="model-hud">3D PREVIEW · THREE.JS</span></span>
+          </div>
+          <div class="hud-top-right">
+            <span class="hud-pill" id="angle-hud">YAW 0°</span>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+        </div>
+        <div class="canvas-shell photo-stage">
+          <canvas id="field" width="768" height="448"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">LIVE · 2D WIND TUNNEL 96×56</span></span>
+          </div>
+          <div class="hud-top-right">
+            <span class="hud-pill" id="step-hud">STEP 0</span>
+          </div>
+        </div>
+        <div class="legend-card">
+          <div class="legend-bar-row">
+            <span class="legend-tick">0.00 lu</span>
+            <div class="legend"></div>
+            <span class="legend-tick">0.10 lu</span>
+          </div>
+          <p class="legend-caption">色階：格點流速大小（未校正） · 虛線框為尾流速度虧損量測區（x: 55–75, y: 18–38）</p>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="run">套用並開始</button>
+            <button id="pause" class="secondary">暫停／繼續</button>
+            <button id="compare" class="secondary">比較角度</button>
+            <button id="export" class="ghost">匯出 STL</button>
+            <button id="csv" class="ghost">匯出流場 CSV</button>
+          </div>
+          <p id="status" role="status"></p>
         </div>
         <pre id="results"></pre>
       </section>
       <aside class="panel">
-        <label>照片（純色背景、俯視最佳）<input id="photo" type="file" accept="image/*"></label>
+        <div class="console-head">
+          <h3>模型與風洞控制台</h3>
+          <span class="mode-pill">PHOTO-CFD</span>
+        </div>
+        <span class="section-label first">預設幾何與網格匯入</span>
         <label>內建預設網格／模型
           <select id="preset">
             <option value="sphere">球體</option>
@@ -48,7 +311,10 @@
             <option value="custom">目前上傳／照片模型</option>
           </select>
         </label>
-        <p>預設模型與 CFD 僅供互動教學：流場為未校正的二維格點近似，不代表真實阻力或工程級分析。</p>
+        <label>匯入模型 GLB / OBJ / STL<input id="mesh" type="file" accept=".glb,.obj,.stl"></label>
+
+        <span class="section-label">照片輪廓擠出</span>
+        <label>照片（純色背景、俯視最佳）<input id="photo" type="file" accept="image/*"></label>
         <img id="preview" alt="照片預覽" hidden>
         <label>
           <span class="slider-head"><span>背景色差門檻</span><output id="tv">55</output></span>
@@ -59,7 +325,8 @@
           <input id="depth" type="range" min=".1" max="1" step=".05" value=".35">
         </label>
         <button id="extrude" class="secondary" style="width:100%">由照片建立近似模型</button>
-        <label>匯入模型 GLB / OBJ / STL<input id="mesh" type="file" accept=".glb,.obj,.stl"></label>
+
+        <span class="section-label">風洞邊界與攻角</span>
         <label>
           <span class="slider-head"><span>旋轉角度（度）</span><output id="av">0</output></span>
           <input id="angle" type="range" min="-60" max="60" value="0">
@@ -68,7 +335,11 @@
           <span class="slider-head"><span>入口速度（格點單位）</span><output id="sv">0.045</output></span>
           <input id="speed" type="range" min=".015" max=".065" step=".005" value=".045">
         </label>
-        <p>角度比較使用相同 400 步迭代，指標為尾流速度虧損代理值，非阻力係數。</p>
+
+        <div class="console-meta">
+          <p>預設模型與 CFD 僅供互動教學：流場為未校正的二維格點近似，不代表真實阻力或工程級分析。</p>
+          <p>角度比較使用相同 400 步迭代，指標為尾流速度虧損代理值，非阻力係數。</p>
+        </div>
       </aside>
     </div>
   </main>

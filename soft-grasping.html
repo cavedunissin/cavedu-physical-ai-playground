@@ -6,11 +6,383 @@
   <title>Interactive Lab #02：Soft Body 草莓抓取 | CAVEDU</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    #scene { height: 420px; min-width: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
-    #scene canvas { width: 100%; height: 100%; display: block; border-radius: 0; }
-    #plot { width: 100%; height: auto; margin-top: 8px; }
-    #metrics { white-space: pre-wrap; }
-    a { overflow-wrap: anywhere; }
+    .sg-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .sg-header-row p {
+      margin-bottom: 0;
+    }
+    .sg-stage {
+      height: 480px;
+      min-height: 360px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .sg-stage #scene {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      cursor: grab;
+    }
+    .sg-stage #scene:active {
+      cursor: grabbing;
+    }
+    .sg-stage #scene canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.warn {
+      background: var(--danger);
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.75);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    /* Floating Picture-in-Picture Hand Tracking HUD */
+    .cam-wrap {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 4;
+      width: 224px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #081018;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+      line-height: 0;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .cam-wrap[hidden] {
+      display: none;
+    }
+    .cam-wrap.tracking {
+      border-color: rgba(169, 236, 112, 0.6);
+    }
+    .cam-wrap video {
+      width: 100%;
+      height: auto;
+      transform: scaleX(-1);
+      display: block;
+    }
+    .cam-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border-radius: 0;
+      pointer-events: none;
+    }
+    .cam-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--fg);
+      background: rgba(7, 11, 16, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.28);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .cam-badge.active {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.5);
+    }
+    .pinch-meter {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .pinch-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.08s linear;
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #camstatus {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Real-time telemetry & plot panel */
+    .telemetry-card {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .telemetry-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    #metrics {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--fg);
+    }
+    .plot-legend {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+    }
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .legend-swatch.load { background: #a9ec70; box-shadow: 0 0 6px rgba(169, 236, 112, 0.65); }
+    .legend-swatch.damage { background: #ff697a; box-shadow: 0 0 6px rgba(255, 105, 122, 0.65); }
+    .legend-swatch.strain { background: #38bdf8; box-shadow: 0 0 6px rgba(56, 189, 248, 0.65); }
+    #plot {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      background: #0a121b;
+    }
+    #results {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--fg);
+    }
+    #results:empty {
+      display: none;
+    }
+    /* Right Control Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .mode-pill.hand {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .heat-toggle {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .heat-toggle input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+    #assetstatus {
+      margin: 12px 0 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(8, 14, 22, 0.65);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+      overflow-wrap: anywhere;
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 640px) {
+      .sg-stage {
+        height: 360px;
+      }
+      .cam-wrap {
+        position: static;
+        width: 100%;
+        margin-top: 12px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -19,29 +391,64 @@
     <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
   </header>
   <main>
-    <small>INTERACTIVE LAB #02 · SOFT BODY</small>
-    <h2>柔性物體夾取實驗室：草莓抓取</h2>
-    <p>預設抓草莓：比較不同夾爪配置與夾力，在不壓壞物體的情況下夾取、抬升與放置；也可換氣球、海綿、豆腐、雞蛋與水袋。</p>
+    <div class="sg-header-row">
+      <div>
+        <small>INTERACTIVE LAB #02 · SOFT BODY STUDIO</small>
+        <h2>柔性物體夾取實驗室：草莓抓取</h2>
+        <p>預設抓草莓：比較不同夾爪配置與夾力，在不壓壞物體的情況下夾取、抬升與放置；也可換氣球、海綿、豆腐、雞蛋與水袋。</p>
+      </div>
+    </div>
     <div class="labgrid">
       <section>
-        <div id="scene"></div>
-        <p id="metrics" role="status"></p>
-        <canvas id="plot" width="720" height="180"></canvas>
-        <div class="controls">
-          <button id="lift">抬升／搬運</button>
-          <button id="place" class="secondary">放置</button>
-          <button id="auto" class="secondary">自動搜尋安全夾力</button>
-          <button id="benchmark" class="secondary">比較全部夾爪</button>
-          <button id="learn" class="secondary">訓練 Q-learning 策略</button>
-          <button id="camera" class="secondary">啟用手勢</button>
-          <button id="stopcam" class="danger">關閉手勢</button>
-          <button id="reset" class="ghost">重置</button>
+        <div class="canvas-shell sg-stage">
+          <div id="scene"></div>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">LIVE · PBD SOFT BODY</span></span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <div id="cam-wrap" class="cam-wrap" hidden>
+            <video id="handvideo" muted playsinline></video>
+            <canvas id="hand-overlay" width="320" height="240"></canvas>
+            <span id="cam-badge" class="cam-badge">等待手部進入畫面…</span>
+            <div class="pinch-meter"><div id="pinch-fill" class="pinch-fill"></div></div>
+          </div>
         </div>
-        <p id="camstatus" role="status">攝影機未啟用</p>
-        <video id="handvideo" muted playsinline style="max-width:180px;transform:scaleX(-1);border-radius:8px"></video>
-        <pre id="results"></pre>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="lift">抬升／搬運</button>
+            <button id="place" class="secondary">放置</button>
+            <button id="auto" class="secondary">自動搜尋安全夾力</button>
+            <button id="benchmark" class="secondary">比較全部夾爪</button>
+            <button id="learn" class="secondary">訓練 Q-learning 策略</button>
+            <button id="camera" class="secondary">啟用手勢</button>
+            <button id="stopcam" class="danger">關閉手勢</button>
+            <button id="reset" class="ghost">重置</button>
+          </div>
+          <p id="camstatus" role="status">攝影機未啟用</p>
+        </div>
+        <div class="telemetry-card">
+          <div class="telemetry-head">
+            <p id="metrics" role="status"></p>
+            <div class="plot-legend" aria-label="即時曲線圖例">
+              <span class="legend-pill"><span class="legend-swatch load"></span>負荷</span>
+              <span class="legend-pill"><span class="legend-swatch damage"></span>損傷</span>
+              <span class="legend-pill"><span class="legend-swatch strain"></span>變形</span>
+            </div>
+          </div>
+          <canvas id="plot" width="720" height="190"></canvas>
+          <pre id="results"></pre>
+        </div>
       </section>
       <aside class="panel">
+        <div class="console-head">
+          <h3>夾取控制面板</h3>
+          <span id="mode-pill" class="mode-pill">力回授</span>
+        </div>
         <label>目標物體
           <select id="target">
             <option value="balloon">氣球</option>
@@ -75,11 +482,13 @@
           <span class="slider-head"><span>摩擦係數（假設）</span><output id="frv">0.50</output></span>
           <input id="friction" type="range" min=".1" max="1" step=".05" value=".5">
         </label>
-        <label><input type="checkbox" id="heat" checked> 接觸負荷熱圖</label>
+        <label class="heat-toggle"><input type="checkbox" id="heat" checked> 接觸負荷熱圖</label>
         <p id="assetstatus" role="status">模型載入狀態</p>
-        <p>教育原型：Franka 使用原廠視覺網格、SO-101 使用 TheRobotStudio 官方 STL（Wrist Roll Follower＋Moving Jaw，載入失敗時退回近似模型），其餘夾爪為程序化幾何；碰撞並非官方 URDF；材料、力、損傷及摩擦為假設模型，非工程級 FEM 或實機控制。</p>
-        <p>技術：Three.js、ColladaLoader、OrbitControls、質點距離約束 PBD、接觸投影、比例力回授、Canvas 時序圖、離散 Q-learning 教學環境與 MediaPipe Hands（拇指／食指距離控制夾力，影像本機處理）。</p>
-        <p><a href="https://github.com/frankarobotics/franka_description">Franka 官方模型資源</a>（Copyright © 2024 Franka Robotics GmbH，<a href="https://github.com/frankarobotics/franka_description/blob/main/LICENSE">Apache 2.0</a>） · <a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM100 官方模型（Apache-2.0）</a> · <a href="so101.html">既有 SO-101 動力學</a> · <a href="hand.html">既有手勢遙操作</a></p>
+        <div class="console-meta">
+          <p>教育原型：Franka 使用原廠視覺網格、SO-101 使用 TheRobotStudio 官方 STL（Wrist Roll Follower＋Moving Jaw，載入失敗時退回近似模型），其餘夾爪為程序化幾何；碰撞並非官方 URDF；材料、力、損傷及摩擦為假設模型，非工程級 FEM 或實機控制。</p>
+          <p>技術：Three.js PBR、RoomEnvironment IBL、ColladaLoader / STLLoader、OrbitControls、質點距離約束 PBD、接觸投影、比例力回授、Canvas 時序圖、離散 Q-learning 教學環境與 MediaPipe 21 點手勢控力。</p>
+          <p><a href="https://github.com/frankarobotics/franka_description">Franka 官方模型資源</a>（Copyright © 2024 Franka Robotics GmbH，<a href="https://github.com/frankarobotics/franka_description/blob/main/LICENSE">Apache 2.0</a>） · <a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM100 官方模型（Apache-2.0）</a> · <a href="so101.html">既有 SO-101 動力學</a> · <a href="hand.html">既有手勢遙操作</a></p>
+        </div>
       </aside>
     </div>
   </main>

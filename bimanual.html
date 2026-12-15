@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>雙臂協作（Bi-SO-101 / ALOHA）物體交接實驗室 | CAVEDU</title>
+  <meta name="description" content="CAVEDU 雙臂協作實驗室：兩支 6-DOF SO-101 風格機械臂在 Three.js PBR 工作室中執行 Pick → Mid-Air Handover → Place 協作交接、3D 末端軌跡與雙臂安全距離監測。">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .bimanual-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .bimanual-header-row p {
+      margin-bottom: 0;
+      max-width: 840px;
+    }
+    /* Dark 3D PBR Studio Stage */
+    .bimanual-stage {
+      height: 540px;
+      min-height: 400px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .bimanual-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .bimanual-stage #scene:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-pill.clearance-safe {
+      border-color: rgba(169, 236, 112, 0.35);
+    }
+    .hud-pill.clearance-handover {
+      border-color: rgba(56, 189, 248, 0.55);
+      color: var(--cyan);
+    }
+    .hud-pill.clearance-caution {
+      border-color: rgba(245, 158, 11, 0.65);
+      color: var(--amber);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.manual {
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+    }
+    .hud-dot.paused {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    /* Bottom-right arm legend pill */
+    .arm-legend {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .legend-swatch.left {
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.75);
+    }
+    .legend-swatch.right {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(169, 236, 112, 0.75);
+    }
+    /* Phase stepper bar under stage */
+    .phase-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .phase-step {
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(14, 22, 32, 0.78);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      transition: all 0.18s ease;
+    }
+    .phase-step.is-active {
+      color: var(--fg);
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.55);
+      font-weight: 600;
+    }
+    .phase-step.is-done {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.32);
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Right Bimanual Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border: 1px solid rgba(169, 236, 112, 0.4);
+      white-space: nowrap;
+    }
+    .mode-pill.manual {
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    .checkrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 10px 0;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .checkrow input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .arm-section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 0 6px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .arm-section-title .tag-l {
+      color: var(--cyan);
+    }
+    .arm-section-title .tag-r {
+      color: var(--accent);
+    }
+    .compact-slider {
+      margin: 8px 0;
+      font-size: 12.5px;
+    }
+    .telemetry-block {
+      margin-top: 14px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+    }
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 860px) {
+      .bimanual-stage {
+        height: 420px;
+      }
+    }
+    @media (max-width: 640px) {
+      .bimanual-stage {
+        height: 360px;
+      }
+      .phase-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .scene-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="bimanual-header-row">
+      <div>
+        <small>BIMANUAL COORDINATION · BI-SO-101 / ALOHA STUDIO</small>
+        <h2>雙臂協作（Bi-SO-101 / ALOHA）物體交接實驗室</h2>
+        <p>兩支對向配置的 6-DOF SO-101 風格機械臂在共用工作台上執行 Pick → Mid-Air Handover → Place 空中物體交接；即時呈現雙臂末端 3D 軌跡與雙臂安全淨空距離。</p>
+      </div>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell bimanual-stage">
+          <canvas id="scene" width="800" height="540"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">AUTO · PICK → HANDOVER</span></span>
+            <span id="clearance-pill" class="hud-pill clearance-safe">CLEARANCE: <strong id="clearance-hud">-- mm</strong></span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+            <button type="button" class="cam-preset" data-view="handover">交接特寫</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <div class="arm-legend" aria-label="雙臂軌跡圖例">
+            <span class="legend-item"><span class="legend-swatch left"></span>Arm L 軌跡</span>
+            <span class="legend-item"><span class="legend-swatch right"></span>Arm R 軌跡</span>
+          </div>
+        </div>
+
+        <div class="phase-bar" aria-label="雙臂交接階段">
+          <div class="phase-step is-active" data-stage="pick">1. 左臂抓取 Pick</div>
+          <div class="phase-step" data-stage="handover">2. 空中交接 Handover</div>
+          <div class="phase-step" data-stage="place">3. 右臂放置 Place</div>
+          <div class="phase-step" data-stage="return">4. 歸位循環 Return</div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="play" type="button">暫停協作</button>
+            <button id="step" type="button" class="secondary">單步推進</button>
+            <button id="reset" type="button" class="ghost">重置場景</button>
+          </div>
+          <p id="status" role="status">雙臂協作自動執行中：左臂前往拾取方塊</p>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>雙臂協作控制台</h3>
+          <span id="mode-pill" class="mode-pill">自動協作</span>
+        </div>
+
+        <label class="compact-slider">
+          <span class="slider-head"><span>協作播放速度</span><output id="speedVal">1.00×</output></span>
+          <input id="speed" type="range" min="0.25" max="2.5" step="0.05" value="1.0">
+        </label>
+
+        <label class="checkrow"><input type="checkbox" id="showTrails" checked> 顯示 3D 末端軌跡光帶</label>
+        <label class="checkrow"><input type="checkbox" id="manualMode"> 手動覆寫雙臂姿態</label>
+
+        <div class="arm-section-title">
+          <span class="tag-l">ARM L · 左臂覆寫</span>
+          <span>PICKER</span>
+        </div>
+        <label class="compact-slider">
+          <span class="slider-head"><span>左臂底座旋轉 (J1)</span><output id="lBaseVal">+0°</output></span>
+          <input id="lBase" type="range" min="-1.4" max="1.4" step="0.02" value="0">
+        </label>
+        <label class="compact-slider">
+          <span class="slider-head"><span>左臂肩部抬升 (J2)</span><output id="lShoulderVal">+45°</output></span>
+          <input id="lShoulder" type="range" min="-0.4" max="1.65" step="0.02" value="0.78">
+        </label>
+        <label class="compact-slider">
+          <span class="slider-head"><span>左臂夾爪開合 (J6)</span><output id="lGripVal">OPEN</output></span>
+          <input id="lGrip" type="range" min="0" max="1" step="0.02" value="1">
+        </label>
+
+        <div class="arm-section-title">
+          <span class="tag-r">ARM R · 右臂覆寫</span>
+          <span>RECEIVER</span>
+        </div>
+        <label class="compact-slider">
+          <span class="slider-head"><span>右臂底座旋轉 (J1)</span><output id="rBaseVal">+0°</output></span>
+          <input id="rBase" type="range" min="-1.4" max="1.4" step="0.02" value="0">
+        </label>
+        <label class="compact-slider">
+          <span class="slider-head"><span>右臂肩部抬升 (J2)</span><output id="rShoulderVal">+45°</output></span>
+          <input id="rShoulder" type="range" min="-0.4" max="1.65" step="0.02" value="0.78">
+        </label>
+        <label class="compact-slider">
+          <span class="slider-head"><span>右臂夾爪開合 (J6)</span><output id="rGripVal">OPEN</output></span>
+          <input id="rGrip" type="range" min="0" max="1" step="0.02" value="1">
+        </label>
+
+        <div class="telemetry-block">
+          <div class="metric"><span>雙臂末端淨空</span><b id="stat-clearance">-- mm</b></div>
+          <div class="metric"><span>目前方塊歸屬</span><b id="stat-owner">Pick Pad</b></div>
+          <div class="metric"><span>完成交接次數</span><b id="stat-cycles">0</b></div>
+        </div>
+
+        <div class="console-meta">
+          <p>雙臂協作採用 6-DOF 解析逆運動學（IK）與正交腕轉交接姿態（90° 錯位夾持），避免兩組夾爪在空中交接時發生干涉。延伸參考：<a href="https://huggingface.co/docs/lerobot/" target="_blank" rel="noopener">LeRobot / ALOHA</a> · <a href="so101.html">SO-101 單臂模擬</a></p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three/examples/jsm/"}}</script>
+  <script type="module" src="bimanual.js"></script>
+  <script src="tech-info.js?v=5" data-lab="bimanual"></script>
+</body>
+</html>

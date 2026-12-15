@@ -5,35 +5,353 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>WebGPU 三維熱傳 | CAVEDU</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .thermal-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .thermal-header-row p {
+      margin-bottom: 0;
+      max-width: 820px;
+    }
+    /* Dark 3D PBR Studio Stage */
+    .thermal-stage {
+      height: 540px;
+      min-height: 400px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .thermal-stage #view {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .thermal-stage #view:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.paused {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    /* Crisp Temperature Colorbar Legend inside stage */
+    .colorbar-legend {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 3;
+      width: 210px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: none;
+    }
+    .colorbar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .colorbar-head strong {
+      color: var(--fg);
+      font-weight: 600;
+    }
+    .colorbar-gradient {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0b1630 0%, #1d4ed8 22%, #06b6d4 44%, #a9ec70 64%, #f59e0b 80%, #ef4444 92%, #fef3c7 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .colorbar-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Right Thermal Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      white-space: nowrap;
+    }
+    .mode-pill.live {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .mode-pill.paused {
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .telemetry-block {
+      margin-top: 16px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+    }
+    .console-meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta p:last-child {
+      margin-bottom: 0;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 860px) {
+      .thermal-stage {
+        height: 420px;
+      }
+    }
+    @media (max-width: 640px) {
+      .thermal-stage {
+        height: 360px;
+      }
+      .colorbar-legend {
+        width: 170px;
+      }
+      .scene-hint {
+        display: none;
+      }
+    }
+  </style>
 </head>
 <body>
   <header>
-    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / 實驗室</span></a>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
     <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
   </header>
   <main>
-    <small>科學運算 · WebGPU Compute Shader</small>
-    <h2>WebGPU 三維對流與熱擴散</h2>
-    <p>GPU 計算三維溫度純量；目前採指定均勻速度場，並非完整 Navier–Stokes CFD。</p>
+    <div class="thermal-header-row">
+      <div>
+        <small>WEBGPU COMPUTE SHADER · 3D THERMAL STUDIO</small>
+        <h2>WebGPU 三維對流與熱擴散</h2>
+        <p>GPU Compute Shader 即時求解 64 × 40 × 24 三維溫度純量場，搭配 Three.js 三維切片與熱羽流視覺化；目前採指定均勻速度場，並非完整 Navier–Stokes CFD。</p>
+      </div>
+    </div>
     <div class="labgrid">
       <section>
-        <canvas id="view" width="768" height="448" style="width:100%"></canvas>
-        <p id="status" role="status">點擊「啟動 GPU」初始化 WebGPU 運算管線。</p>
-        <div class="controls">
-          <button id="start">啟動 GPU</button>
-          <button id="pause" class="secondary">暫停／繼續</button>
-          <button id="reset" class="secondary">重置溫度場</button>
+        <div class="canvas-shell thermal-stage">
+          <canvas id="view" width="800" height="540"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">STANDBY · WEBGPU 3D</span></span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <div class="colorbar-legend" aria-label="相對溫度色條圖例">
+            <div class="colorbar-head">
+              <strong>相對溫度 T*</strong>
+              <span>LOW → HIGH</span>
+            </div>
+            <div class="colorbar-gradient"></div>
+            <div class="colorbar-ticks">
+              <span>0.0</span>
+              <span>1.0</span>
+              <span>2.0</span>
+              <span>3.0+</span>
+            </div>
+          </div>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="start">啟動 GPU</button>
+            <button id="pause" class="secondary">暫停／繼續</button>
+            <button id="reset" class="ghost">重置溫度場</button>
+          </div>
+          <p id="status" role="status">點擊「啟動 GPU」初始化 WebGPU 運算管線。</p>
         </div>
       </section>
       <aside class="panel">
-        <label>高度切片（暫停時亦可切換）<input id="slice" type="range" min="0" max="23" value="12"></label>
-        <label>熱源強度<input id="heat" type="range" min="0" max="10" value="5"></label>
-        <label>指定風速<input id="wind" type="range" min="0" max=".3" step=".01" value=".1"></label>
-        <p>64 × 40 × 24 網格；顏色表示相對溫度。GPU 不支援時請使用 <a href="thermal.html">CPU 流體實驗</a>。</p>
-        <p><a href="https://docs.nvidia.com/physicsnemo/latest/" target="_blank" rel="noopener">NVIDIA PhysicsNeMo 文件</a> · <a href="https://blog.cavedu.com/?s=WebGPU" target="_blank" rel="noopener">CAVEDU 文章搜尋</a></p>
+        <div class="console-head">
+          <h3>熱傳運算控制台</h3>
+          <span id="mode-pill" class="mode-pill">WebGPU 待機</span>
+        </div>
+        <label>
+          <span class="slider-head"><span>高度切片（暫停時亦可切換）</span><output id="sliceVal">Z = 12</output></span>
+          <input id="slice" type="range" min="0" max="23" value="12">
+        </label>
+        <label>
+          <span class="slider-head"><span>熱源強度</span><output id="heatVal">5</output></span>
+          <input id="heat" type="range" min="0" max="10" value="5">
+        </label>
+        <label>
+          <span class="slider-head"><span>指定風速</span><output id="windVal">0.10</output></span>
+          <input id="wind" type="range" min="0" max=".3" step=".01" value=".1">
+        </label>
+        <div class="telemetry-block">
+          <div class="metric"><span>網格解析度</span><b>64 × 40 × 24</b></div>
+          <div class="metric"><span>切片峰值溫度</span><b id="stat-peak">0.00</b></div>
+          <div class="metric"><span>切片平均溫度</span><b id="stat-mean">0.00</b></div>
+        </div>
+        <div class="console-meta">
+          <p>64 × 40 × 24 網格；顏色表示相對溫度。GPU 不支援時請使用 <a href="thermal.html">CPU 流體實驗</a>。</p>
+          <p><a href="https://docs.nvidia.com/physicsnemo/latest/" target="_blank" rel="noopener">NVIDIA PhysicsNeMo 文件</a> · <a href="https://blog.cavedu.com/?s=WebGPU" target="_blank" rel="noopener">CAVEDU 文章搜尋</a></p>
+        </div>
       </aside>
     </div>
   </main>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
   <script type="module" src="thermal3d.js"></script>
   <script src="tech-info.js?v=5" data-lab="thermal3d"></script>
 </body>

@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>3D 四軸無人機風場抗干擾與穿環競速實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .quad-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+    .quad-header-row small {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .quad-header-row p {
+      margin-bottom: 0;
+      max-width: 780px;
+    }
+    .quad-stage {
+      height: 540px;
+      min-height: 400px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .quad-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .quad-stage #scene:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-pill.wind-active {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.7);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .hud-bottom-right {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 2;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border: 1px solid rgba(169, 236, 112, 0.36);
+    }
+    .mode-pill.manual {
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+    .console-section + .console-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .section-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    .ctrl-row {
+      margin: 10px 0;
+    }
+    .ctrl-title {
+      font-size: 13px;
+      font-weight: 500;
+    }
+    #metrics .metric:last-child {
+      border-bottom: 0;
+      padding-bottom: 2px;
+    }
+    .btn-active {
+      border-color: rgba(169, 236, 112, 0.55) !important;
+      color: var(--accent) !important;
+      background: rgba(169, 236, 112, 0.12) !important;
+    }
+    @media (max-width: 640px) {
+      .quad-stage {
+        height: 380px;
+      }
+      .hud-bottom-right {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="quad-header-row">
+      <div>
+        <small>6-DOF FLIGHT DYNAMICS · THREE.JS PBR STUDIO</small>
+        <h2>3D 四軸無人機：風場抗干擾與穿環競速</h2>
+        <p>即時 6-DOF 剛體動力學與串級 PD/PID 位置姿態控制器；觀察四軸差動推力向量、陣風側風干擾與自動穿環競速軌跡。</p>
+      </div>
+    </div>
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell quad-stage">
+          <canvas id="scene" width="800" height="540"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">AUTOPILOT · GATE 1/6</span></span>
+            <span id="wind-pill" class="hud-pill wind-active">WIND 4.5 m/s</span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="chase">追隨</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 綠色箭頭為馬達推力向量</span>
+          <div class="hud-bottom-right">
+            <span id="att-hud" class="hud-pill">R +0.0° · P +0.0° · Z 2.2m</span>
+          </div>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="play">暫停</button>
+            <button id="autopilot" class="secondary btn-active">穿環競速：開</button>
+            <button id="wind" class="secondary btn-active">陣風干擾：開</button>
+            <button id="gust" class="secondary">瞬間強陣風</button>
+            <button id="reset" class="ghost">重置</button>
+          </div>
+          <p id="status" role="status">6-DOF 串級 PID 飛控運作中</p>
+        </div>
+      </section>
+      <aside class="panel">
+        <div class="console-head">
+          <h3>飛控與任務控制台</h3>
+          <span id="mode-pill" class="mode-pill">AUTOPILOT</span>
+        </div>
+
+        <div class="console-section">
+          <small class="section-label">飛控增益與風場</small>
+          <label class="ctrl-row">
+            <span class="slider-head"><span class="ctrl-title">位置比例 Kp</span><output id="kp-out">5.2</output></span>
+            <input id="kp" type="range" min="1.0" max="12.0" step="0.2" value="5.2">
+          </label>
+          <label class="ctrl-row">
+            <span class="slider-head"><span class="ctrl-title">阻尼微分 Kd</span><output id="kd-out">3.4</output></span>
+            <input id="kd" type="range" min="0.5" max="8.0" step="0.2" value="3.4">
+          </label>
+          <label class="ctrl-row">
+            <span class="slider-head"><span class="ctrl-title">積分抗風 Ki</span><output id="ki-out">0.8</output></span>
+            <input id="ki" type="range" min="0.0" max="3.0" step="0.1" value="0.8">
+          </label>
+          <label class="ctrl-row">
+            <span class="slider-head"><span class="ctrl-title">側風強度（m/s）</span><output id="wind-out">4.5</output></span>
+            <input id="windStrength" type="range" min="0.0" max="12.0" step="0.5" value="4.5">
+          </label>
+        </div>
+
+        <div class="console-section">
+          <small class="section-label">手動目標點（拖動自動切換）</small>
+          <label class="ctrl-row">
+            <span class="slider-head"><span class="ctrl-title">目標高度 Y（m）</span><output id="ty-out">2.2</output></span>
+            <input id="targetY" type="range" min="0.6" max="5.2" step="0.1" value="2.2">
+          </label>
+          <label class="ctrl-row">
+            <span class="slider-head"><span class="ctrl-title">目標 X（m）</span><output id="tx-out">0.0</output></span>
+            <input id="targetX" type="range" min="-5.0" max="5.0" step="0.2" value="0.0">
+          </label>
+          <label class="ctrl-row">
+            <span class="slider-head"><span class="ctrl-title">目標 Z（m）</span><output id="tz-out">0.0</output></span>
+            <input id="targetZ" type="range" min="-5.0" max="5.0" step="0.2" value="0.0">
+          </label>
+        </div>
+
+        <div class="console-section">
+          <small class="section-label">即時飛行遙測</small>
+          <div id="metrics"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <footer>教育用 6-DOF 四軸無人機剛體與 PID 控制模型 · 無需外部硬體或 API。</footer>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="quadrotor.js"></script>
+  <script src="tech-info.js?v=5" data-lab="quadrotor"></script>
+</body>
+</html>

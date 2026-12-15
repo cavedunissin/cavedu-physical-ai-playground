@@ -65,6 +65,25 @@
   let currentChunk = [];
   let episodeLog = [];
 
+  function syncHud() {
+    const dot = $('sim-dot');
+    const hud = $('sim-hud');
+    const stepHud = $('step-hud');
+    const policyPill = $('policy-pill');
+    const isRemote = $('policy').value === 'remote';
+    if (dot) dot.classList.toggle('live', running);
+    if (hud) {
+      hud.textContent = (running ? 'RUNNING' : 'STANDBY') + ' · ' + activeMode.toUpperCase() + (heldId ? ' · HOLDING' : '');
+    }
+    if (stepHud) {
+      stepHud.textContent = 'STEP ' + tickCount + ' · H=' + $('horizon').value;
+    }
+    if (policyPill) {
+      policyPill.textContent = isRemote ? 'REMOTE JSON' : 'RULE POLICY';
+      policyPill.classList.toggle('remote', isRemote);
+    }
+  }
+
   function initScene(randomize = false) {
     const jitter = () => (randomize ? (Math.random() - 0.5) * 70 : 0);
     objects = [
@@ -88,6 +107,7 @@
     $('status').textContent = '場景已就緒';
     render();
     updateOutput();
+    syncHud();
   }
 
   function solveIK(tx, ty) {
@@ -232,6 +252,7 @@
         $('status').textContent = '任務已完成（佇列為空）';
         render();
         updateOutput();
+        syncHud();
         return;
       }
 
@@ -282,111 +303,186 @@
       $('status').textContent = `執行中（步數 ${tickCount}）：${act.label || 'Action Chunk'}`;
       render();
       updateOutput();
+      syncHud();
     } catch (e) {
       running = false;
       $('status').textContent = '執行失敗：' + e.message;
+      syncHud();
     }
   }
 
   function render() {
-    // Main workspace
-    ctx.fillStyle = '#0d1721';
+    // Studio radial backdrop
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.35, 40, W * 0.5, H * 0.5, W * 0.72);
+    bg.addColorStop(0, '#132131');
+    bg.addColorStop(1, '#091119');
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(148, 184, 209, 0.09)';
+
+    // Subtle workspace coordinate grid
+    ctx.strokeStyle = 'rgba(148, 184, 209, 0.08)';
     ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 40) {
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H);
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, 405);
       ctx.stroke();
     }
-    for (let y = 0; y < H; y += 40) {
+    for (let y = 0; y < 405; y += 40) {
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(W, y + 0.5);
       ctx.stroke();
     }
 
-    // Table surface
-    ctx.fillStyle = '#1b2b38';
-    ctx.fillRect(0, 405, W, 75);
+    // Subtle arm reachability arc
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+    ctx.setLineDash([4, 6]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(BASE.x, BASE.y, L1 + L2 - 1, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
-    // Bins
+    // Table surface with beveled top rail
+    const tableGrad = ctx.createLinearGradient(0, 405, 0, H);
+    tableGrad.addColorStop(0, '#1e3040');
+    tableGrad.addColorStop(1, '#101b26');
+    ctx.fillStyle = tableGrad;
+    ctx.fillRect(0, 405, W, 75);
+    ctx.fillStyle = 'rgba(148, 184, 209, 0.28)';
+    ctx.fillRect(0, 405, W, 2);
+
+    // Pedestal mount at arm base
+    ctx.fillStyle = '#25384a';
+    ctx.strokeStyle = 'rgba(148, 184, 209, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(BASE.x - 28, BASE.y - 15, 56, 22);
+    ctx.strokeRect(BASE.x - 28, BASE.y - 15, 56, 22);
+
+    // Bins with corner brackets
     for (const b of bins) {
-      ctx.fillStyle = b.color + '24';
+      const bx = b.x - b.w / 2;
+      const by = b.y - b.h / 2;
+      ctx.fillStyle = b.color + '20';
       ctx.strokeStyle = b.color;
-      ctx.lineWidth = 2;
-      ctx.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
-      ctx.strokeRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h);
+      ctx.lineWidth = 1.75;
+      ctx.fillRect(bx, by, b.w, b.h);
+      ctx.strokeRect(bx, by, b.w, b.h);
+
+      // Corner accent ticks
+      const cLen = 8;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(bx, by + cLen); ctx.lineTo(bx, by); ctx.lineTo(bx + cLen, by);
+      ctx.moveTo(bx + b.w - cLen, by); ctx.lineTo(bx + b.w, by); ctx.lineTo(bx + b.w, by + cLen);
+      ctx.stroke();
+
       ctx.fillStyle = '#e8eff4';
-      ctx.font = '12px system-ui';
+      ctx.font = '600 11.5px system-ui';
       ctx.textAlign = 'center';
       ctx.fillText(b.name, b.x, b.y + b.h / 2 + 16);
     }
 
     // Action chunk trajectory preview
     if (currentChunk.length) {
-      ctx.strokeStyle = 'rgba(169, 236, 112, 0.7)';
-      ctx.setLineDash([4, 4]);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(169, 236, 112, 0.8)';
+      ctx.setLineDash([5, 4]);
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(ee.x, ee.y);
       for (const act of currentChunk) ctx.lineTo(act.x, act.y);
       ctx.stroke();
       ctx.setLineDash([]);
-      for (const act of currentChunk) {
-        ctx.fillStyle = '#a9ec70';
+      currentChunk.forEach((act, idx) => {
+        ctx.fillStyle = idx === 0 ? '#38bdf8' : '#a9ec70';
         ctx.beginPath();
-        ctx.arc(act.x, act.y, 3.5, 0, Math.PI * 2);
+        ctx.arc(act.x, act.y, idx === 0 ? 4.5 : 3.5, 0, Math.PI * 2);
         ctx.fill();
-      }
+      });
+      ctx.restore();
     }
 
-    // Objects
+    // Objects with subtle depth & visual cues
     for (const o of objects) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
       ctx.fillStyle = o.color;
       if (o.kind === 'cube') {
         ctx.fillRect(o.x - o.r, o.y - o.r, o.r * 2, o.r * 2);
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(o.x - o.r + 0.5, o.y - o.r + 0.5, o.r * 2 - 1, o.r * 2 - 1);
       } else {
         ctx.beginPath();
         ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.beginPath();
+        ctx.arc(o.x - o.r * 0.3, o.y - o.r * 0.3, o.r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        if (o.kind === 'berry') {
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.ellipse(o.x, o.y - o.r + 2, 7, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
+      ctx.restore();
       ctx.fillStyle = '#eef4f8';
-      ctx.font = '11px system-ui';
+      ctx.font = '600 11px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText(o.name, o.x, o.y - o.r - 6);
+      ctx.fillText(o.name, o.x, o.y - o.r - 7);
     }
 
     // Planar 2-link arm
     const ik = solveIK(ee.x, ee.y);
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 18;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.moveTo(BASE.x, BASE.y + 3);
+    ctx.lineTo(ik.ex, ik.ey + 3);
+    ctx.lineTo(ik.fx, ik.fy + 3);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 17;
     ctx.beginPath();
     ctx.moveTo(BASE.x, BASE.y);
     ctx.lineTo(ik.ex, ik.ey);
     ctx.stroke();
 
     ctx.strokeStyle = '#a9ec70';
-    ctx.lineWidth = 14;
+    ctx.lineWidth = 13;
     ctx.beginPath();
     ctx.moveTo(ik.ex, ik.ey);
     ctx.lineTo(ik.fx, ik.fy);
     ctx.stroke();
 
     for (const [jx, jy] of [[BASE.x, BASE.y], [ik.ex, ik.ey], [ik.fx, ik.fy]]) {
-      ctx.fillStyle = '#eef4f8';
+      ctx.fillStyle = '#0e1620';
+      ctx.strokeStyle = '#eef4f8';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(jx, jy, 8, 0, Math.PI * 2);
+      ctx.arc(jx, jy, 8.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     }
 
     // Parallel gripper jaws
     const spread = 8 + ee.grip * 14;
     ctx.strokeStyle = '#eef4f8';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
+    ctx.moveTo(ik.fx - spread, ik.fy);
+    ctx.lineTo(ik.fx + spread, ik.fy);
     ctx.moveTo(ik.fx - spread, ik.fy);
     ctx.lineTo(ik.fx - spread, ik.fy + 20);
     ctx.moveTo(ik.fx + spread, ik.fy);
@@ -397,12 +493,15 @@
     obsCtx.fillStyle = '#0a121a';
     obsCtx.fillRect(0, 0, 224, 224);
     obsCtx.drawImage(canvas, 60, 40, 680, 420, 0, 0, 224, 224);
-    obsCtx.strokeStyle = 'rgba(169, 236, 112, 0.5)';
+    obsCtx.strokeStyle = 'rgba(169, 236, 112, 0.55)';
+    obsCtx.lineWidth = 2;
     obsCtx.strokeRect(1, 1, 222, 222);
+    obsCtx.fillStyle = 'rgba(8, 14, 22, 0.78)';
+    obsCtx.fillRect(6, 6, 146, 18);
     obsCtx.fillStyle = '#a9ec70';
-    obsCtx.font = '11px monospace';
+    obsCtx.font = '600 10.5px monospace';
     obsCtx.textAlign = 'left';
-    obsCtx.fillText('RGB 224x224 · t=' + tickCount, 8, 16);
+    obsCtx.fillText('RGB 224x224 · t=' + tickCount, 10, 18);
   }
 
   function updateOutput() {
@@ -470,6 +569,7 @@
       $('prompt').value = 'Pick up the strawberry gently.';
     }
     updateOutput();
+    syncHud();
   }
 
   async function loop() {
@@ -485,27 +585,32 @@
     planQueue = [];
     currentChunk = [];
   };
+  $('policy').onchange = syncHud;
   $('horizon').oninput = () => {
     $('hv').value = $('horizon').value;
     currentChunk = [];
     updateOutput();
+    syncHud();
   };
   $('run').onclick = () => {
     if (!running) {
       if (!planQueue.length && !currentChunk.length) planQueue = buildPlanFromPrompt();
       running = true;
+      syncHud();
       loop();
     }
   };
   $('step').onclick = () => {
     running = false;
     clearTimeout(raf);
+    syncHud();
     executeStep();
   };
   $('stop').onclick = () => {
     running = false;
     clearTimeout(raf);
     $('status').textContent = '已停止';
+    syncHud();
   };
   $('reset').onclick = () => {
     clearTimeout(raf);

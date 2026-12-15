@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>多指靈巧手翻轉方塊實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dex-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .dex-header-row p {
+      margin-bottom: 0;
+    }
+    .dex-stage {
+      height: 560px;
+      min-height: 420px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .dex-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .dex-stage #scene:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      max-width: calc(100% - 250px);
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-pill.warn {
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+    }
+    .hud-pill.slip {
+      border-color: rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+      background: rgba(69, 10, 10, 0.72);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.warn {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+    }
+    .hud-dot.slip {
+      background: var(--danger);
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.85);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .hud-telemetry {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 3;
+      width: 236px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(8, 14, 22, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--fg);
+      pointer-events: none;
+    }
+    .hud-tele-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .hud-tele-row:last-child {
+      margin-bottom: 0;
+    }
+    .hud-tele-label {
+      color: var(--muted);
+    }
+    .slip-bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin: 4px 0 8px;
+    }
+    .slip-bar-fill {
+      height: 100%;
+      width: 75%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.08s linear, background 0.15s ease;
+    }
+    .finger-badges {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(148, 184, 209, 0.14);
+    }
+    .f-badge {
+      text-align: center;
+      padding: 2px 3px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 184, 209, 0.14);
+    }
+    .f-badge.contact {
+      color: #070b10;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .f-badge.slip {
+      color: #fff;
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .mode-pill.active {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .mode-btn {
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      text-align: center;
+      cursor: pointer;
+    }
+    .mode-btn:hover {
+      background: rgba(169, 236, 112, 0.12);
+      border-color: rgba(169, 236, 112, 0.45);
+      color: var(--accent);
+      transform: none;
+    }
+    .mode-btn.is-active {
+      background: var(--accent);
+      color: #070b10;
+      border-color: var(--accent);
+    }
+    .axis-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+    }
+    .axis-row span {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .axis-group {
+      display: flex;
+      gap: 4px;
+    }
+    .axis-btn {
+      padding: 3px 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .axis-btn:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.1);
+      transform: none;
+    }
+    .axis-btn.is-active {
+      background: var(--cyan);
+      color: #070b10;
+      border-color: var(--cyan);
+    }
+    .section-divider {
+      margin: 14px 0 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .joint-row {
+      margin: 9px 0;
+      display: block;
+    }
+    .joint-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+    .joint-title {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .manual-panel[hidden] {
+      display: none;
+    }
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    @media (max-width: 640px) {
+      .dex-stage {
+        height: 410px;
+      }
+      .hud-telemetry {
+        width: 196px;
+        padding: 8px 10px;
+        font-size: 10.5px;
+      }
+      .scene-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="dex-header-row">
+      <div>
+        <small>IN-HAND MANIPULATION · 16-DOF DEXTEROUS HAND</small>
+        <h2>多指靈巧手翻轉方塊實驗室</h2>
+        <p>四指多關節（MCP / PIP / DIP）靈巧機械手進行掌內方塊翻轉與指尖操控；即時視覺化 3D 接觸點、庫倫摩擦錐（Friction Cones）與防滑裕度遙測。</p>
+      </div>
+    </div>
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell dex-stage">
+          <canvas id="scene" width="800" height="560"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">LIVE · 60 FPS · 4/4 接觸</span></span>
+            <span id="slip-pill" class="hud-pill">安全裕度 78%</span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+            <button type="button" class="cam-preset" data-view="close">特寫</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <div class="hud-telemetry" aria-label="即時物理遙測">
+            <div class="hud-tele-row">
+              <span class="hud-tele-label">防滑裕度 SLIP MARGIN</span>
+              <strong id="tele-margin">78%</strong>
+            </div>
+            <div class="slip-bar-track"><div id="slip-bar" class="slip-bar-fill"></div></div>
+            <div class="hud-tele-row">
+              <span class="hud-tele-label">摩擦錐半角 θ=atan(μ)</span>
+              <span id="tele-cone">31.0°</span>
+            </div>
+            <div class="hud-tele-row">
+              <span class="hud-tele-label">方塊姿態 R/P/Y</span>
+              <span id="tele-rpy">+0° / +0° / +0°</span>
+            </div>
+            <div class="hud-tele-row">
+              <span class="hud-tele-label">朝上面 / 翻轉計數</span>
+              <span id="tele-face">+Y · 0 次</span>
+            </div>
+            <div class="finger-badges">
+              <span id="fb-thumb" class="f-badge contact">拇指</span>
+              <span id="fb-index" class="f-badge contact">食指</span>
+              <span id="fb-middle" class="f-badge contact">中指</span>
+              <span id="fb-ring" class="f-badge contact">無名指</span>
+            </div>
+          </div>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button type="button" id="toggle-play">暫停</button>
+            <button type="button" id="step-flip" class="secondary">單次 90° 翻轉</button>
+            <button type="button" id="toggle-cones" class="secondary">摩擦錐：開</button>
+            <button type="button" id="reset" class="ghost">重置</button>
+          </div>
+          <p id="status" role="status">自動翻轉模式 · 觀察指尖接觸點與庫倫摩擦錐</p>
+        </div>
+      </section>
+      <aside class="panel">
+        <div class="console-head">
+          <h3>掌內操控控制台</h3>
+          <span id="mode-pill" class="mode-pill active">自動翻轉</span>
+        </div>
+        <div class="mode-grid" role="group" aria-label="操控模式">
+          <button type="button" class="mode-btn is-active" data-mode="reorient">自動翻轉 (X/Y/Z)</button>
+          <button type="button" class="mode-btn" data-mode="grasp">穩定捏持 (Grasp)</button>
+          <button type="button" class="mode-btn" data-mode="spin">指尖轉動 (Spin)</button>
+          <button type="button" class="mode-btn" data-mode="manual">手動關節</button>
+        </div>
+        <div id="axis-row" class="axis-row">
+          <span>翻轉目標軸</span>
+          <div class="axis-group" role="group" aria-label="翻轉軸向">
+            <button type="button" class="axis-btn is-active" data-axis="AUTO">輪換</button>
+            <button type="button" class="axis-btn" data-axis="X">X</button>
+            <button type="button" class="axis-btn" data-axis="Y">Y</button>
+            <button type="button" class="axis-btn" data-axis="Z">Z</button>
+          </div>
+        </div>
+
+        <div class="section-divider"><span>接觸物理參數</span><span>COULOMB</span></div>
+        <label class="joint-row">
+          <span class="slider-head">
+            <span class="joint-title"><span class="joint-tag">Fn</span>握持力 Grip Force</span>
+            <output id="out-grip">12.0 N</output>
+          </span>
+          <input id="sl-grip" type="range" min="2" max="24" step="0.5" value="12" style="width:100%">
+        </label>
+        <label class="joint-row">
+          <span class="slider-head">
+            <span class="joint-title"><span class="joint-tag">μ</span>摩擦係數 Friction</span>
+            <output id="out-mu">0.60</output>
+          </span>
+          <input id="sl-mu" type="range" min="0.15" max="1.20" step="0.02" value="0.60" style="width:100%">
+        </label>
+        <label class="joint-row">
+          <span class="slider-head">
+            <span class="joint-title"><span class="joint-tag">ω</span>翻轉速度 Speed</span>
+            <output id="out-speed">1.0x</output>
+          </span>
+          <input id="sl-speed" type="range" min="0.2" max="2.4" step="0.1" value="1.0" style="width:100%">
+        </label>
+
+        <div id="manual-panel" class="manual-panel" hidden>
+          <div class="section-divider"><span>手動關節控制</span><span>MCP / PIP / DIP</span></div>
+          <div id="manual-controls"></div>
+        </div>
+
+        <div class="console-meta">
+          <p>庫倫摩擦準則 <strong>|F<sub>t</sub>| ≤ μ · F<sub>n</sub></strong>：當切向操控力向量位於摩擦錐內時可穩定施加扭矩；調低摩擦係數 μ 或握持力 F<sub>n</sub> 可觀察摩擦錐收窄與指尖打滑現象。</p>
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch" style="background:#a9ec70"></span>安全接觸</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span>臨界滑動</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#f87171"></span>打滑 SLIP</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="dexterous-hand.js"></script>
+  <script src="tech-info.js?v=5" data-lab="dexhand"></script>
+</body>
+</html>

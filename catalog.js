@@ -215,6 +215,68 @@ const LABS = [
     desc: '六模式 VLA 教學沙盒：自然語言指令規劃、Action Chunk 視野、224×224 觀測與遠端 JSON 推論介面。',
     href: 'vla.html',
     badge: 'VLA 6-Mode'
+  },
+  {
+    id: 'microduck',
+    name: 'MicroDuck 雙足小鴨機器人模擬器',
+    category: '雙足步態與平衡',
+    group: 'robotics',
+    tags: ['Three.js PBR', 'Bipedal IK', 'CoM / ZMP'],
+    desc: 'Open Duck Mini / BDX 風格 3D 雙足小鴨：WASD 行走轉向、表情與耳羽動畫、地面質心支撐多邊形與「推一下」抗干擾恢復。',
+    href: 'microduck.html',
+    featured: true,
+    badge: 'NEW · 雙足小鴨'
+  },
+  {
+    id: 'quadruped',
+    name: '3D 四足機器狗步態與抗推擠實驗室',
+    category: '四足運動控制',
+    group: 'robotics',
+    tags: ['12-DOF IK', 'Trot / Bound', 'Three.js PBR'],
+    desc: 'Go2 / Spot 風格 12 軸四足機器狗：切換 Trot / Walk / Bound 步態、斜坡與階梯越障、側向推擠恢復與即時四足接觸相位圖。',
+    href: 'quadruped.html',
+    featured: true,
+    badge: 'NEW · 四足機器狗'
+  },
+  {
+    id: 'bimanual',
+    name: '雙臂協作（Bi-SO-101 / ALOHA）物體交接',
+    category: '雙臂協作操控',
+    group: 'robotics',
+    tags: ['Dual 6-DOF', 'Handover', 'Three.js PBR'],
+    desc: '左右雙臂對向協作工作台：自動編排 Pick → 空中交接 → Place 流程、3D 末端軌跡與即時雙臂安全間距（Clearance）監測。',
+    href: 'bimanual.html',
+    badge: 'NEW · 雙臂協作'
+  },
+  {
+    id: 'tactile',
+    name: 'GelSight 視觸覺感測與防滑落實驗室',
+    category: '觸覺感知與控制',
+    group: 'perception',
+    tags: ['Photometric Stereo', 'Optical Flow', 'Anti-Slip'],
+    desc: '3D 彈性矽膠指尖壓觸四種表面紋理，即時合成 RGB 光度立體觸覺影像、滑動光流場與閉迴路自動補夾力防滑控制。',
+    href: 'tactile.html',
+    badge: 'NEW · 視觸覺'
+  },
+  {
+    id: 'quadrotor',
+    name: '3D 四軸無人機風場抗干擾與穿環競速',
+    category: '飛行控制',
+    group: 'robotics',
+    tags: ['6-DOF PID', 'Crosswind', 'Three.js PBR'],
+    desc: '6-DOF 四軸無人機串級 PID 飛行模擬：3D 陣風側風粒子干擾、動態馬達推力向量與自動穿過 6 座競速門框軌跡追蹤。',
+    href: 'quadrotor.html',
+    badge: 'NEW · 3D 競速無人機'
+  },
+  {
+    id: 'dexhand',
+    name: '多指靈巧手（16-DOF）指尖翻轉方塊',
+    category: '靈巧手操作',
+    group: 'robotics',
+    tags: ['In-Hand Manipulation', 'Friction Cone', 'Three.js PBR'],
+    desc: '四指多關節靈巧手 In-Hand Manipulation：自動三軸翻轉方塊、即時視覺化每根指尖的庫侖摩擦錐與滑移裕度。',
+    href: 'dexterous-hand.html',
+    badge: 'NEW · 靈巧手'
   }
 ];
 
@@ -250,7 +312,13 @@ const CAVEDU_REFS = {
   thermal3d: ['相關技術文章搜尋', 'https://blog.cavedu.com/?s=WebGPU'],
   photo: ['CFD 相關文章搜尋', 'https://blog.cavedu.com/?s=CFD'],
   softgrasp: ['機器人相關教學', 'https://blog.cavedu.com/?s=robot'],
-  vla: ['VLA 與機器人學習文章搜尋', 'https://blog.cavedu.com/?s=VLA']
+  vla: ['VLA 與機器人學習文章搜尋', 'https://blog.cavedu.com/?s=VLA'],
+  microduck: ['雙足與人形機器人教學', 'https://blog.cavedu.com/?s=robot'],
+  quadruped: ['四足機器人與強化學習', 'https://blog.cavedu.com/?s=Isaac+Lab'],
+  bimanual: ['SO-101 雙臂與模仿學習', 'https://blog.cavedu.com/?s=SO-101'],
+  tactile: ['機器人感知與感測器教學', 'https://blog.cavedu.com/?s=robot'],
+  quadrotor: ['無人機與飛行控制教學', 'https://blog.cavedu.com/?s=drone'],
+  dexhand: ['靈巧手與抓取控制教學', 'https://blog.cavedu.com/?s=Isaac+Lab']
 };
 
 const NVIDIA_REFS = {
@@ -277,7 +345,13 @@ const NVIDIA_REFS = {
   thermal3d: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
   photo: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
   softgrasp: ['Isaac Lab 延伸學習', 'https://isaac-sim.github.io/IsaacLab/main/'],
-  vla: ['NVIDIA Isaac GR00T', 'https://github.com/NVIDIA/Isaac-GR00T']
+  vla: ['NVIDIA Isaac GR00T', 'https://github.com/NVIDIA/Isaac-GR00T'],
+  microduck: ['Isaac Lab 雙足步態訓練', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  quadruped: ['Isaac Lab 四足強化學習', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  bimanual: ['Isaac Lab 雙臂操作任務', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  tactile: ['Isaac Sim 觸覺與感測器', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
+  quadrotor: ['Isaac Lab 飛行控制範例', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  dexhand: ['Isaac Lab 靈巧手操作', 'https://isaac-sim.github.io/IsaacLab/main/']
 };
 
 function resourceLinks(id) {
@@ -937,6 +1011,133 @@ function thumbnail(c, id, t = 0) {
     }
     x.strokeStyle = '#38bdf8';
     x.strokeRect(274, 96, 44, 28);
+  } else if (id === 'microduck') {
+    // Bipedal MicroDuck silhouette + CoM support polygon
+    const bob = Math.sin(phase * 2.5) * 4;
+    x.strokeStyle = 'rgba(169, 236, 112, 0.45)';
+    x.lineWidth = 1.6;
+    x.beginPath();
+    x.ellipse(180, 124, 46, 12, 0, 0, Math.PI * 2);
+    x.stroke();
+    x.strokeStyle = '#94a3b8';
+    x.lineWidth = 5;
+    x.beginPath();
+    x.moveTo(168, 86 + bob); x.lineTo(162, 108); x.lineTo(168, 122);
+    x.moveTo(192, 86 + bob); x.lineTo(198, 108); x.lineTo(192, 122);
+    x.stroke();
+    x.fillStyle = '#f8fafc';
+    x.beginPath();
+    x.roundRect(156, 56 + bob, 48, 34, 12);
+    x.fill();
+    x.fillStyle = '#facc15';
+    x.beginPath();
+    x.roundRect(162, 30 + bob, 38, 28, 10);
+    x.fill();
+    x.fillStyle = '#f97316';
+    x.fillRect(198, 42 + bob, 18, 9);
+    x.fillStyle = '#38bdf8';
+    x.beginPath();
+    x.arc(188, 42 + bob, 3.5, 0, Math.PI * 2);
+    x.fill();
+  } else if (id === 'quadruped') {
+    // 12-DOF quadruped robot with Trot phase
+    const s = Math.sin(phase * 2.4) * 10;
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 4;
+    for (const [hx, d] of [[126, s], [142, -s], [218, -s], [234, s]]) {
+      x.beginPath();
+      x.moveTo(hx, 76);
+      x.lineTo(hx + d * 0.6, 100);
+      x.lineTo(hx + d, 124);
+      x.stroke();
+    }
+    x.fillStyle = '#1e293b';
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.roundRect(114, 58, 132, 24, 8);
+    x.fill();
+    x.stroke();
+    x.fillStyle = '#38bdf8';
+    x.beginPath();
+    x.arc(180, 52, 7, 0, Math.PI * 2);
+    x.fill();
+  } else if (id === 'bimanual') {
+    // Dual facing SO-101 arms handing over a cube
+    const reach = Math.sin(phase * 1.4) * 8;
+    x.strokeStyle = '#facc15';
+    x.lineWidth = 7;
+    x.lineCap = 'round';
+    x.beginPath();
+    x.moveTo(80, 126); x.lineTo(118, 72); x.lineTo(164 + reach, 76);
+    x.moveTo(280, 126); x.lineTo(242, 72); x.lineTo(196 + reach, 76);
+    x.stroke();
+    x.fillStyle = '#f97316';
+    x.fillRect(172 + reach, 68, 16, 16);
+    x.strokeStyle = '#38bdf8';
+    x.setLineDash([4, 4]);
+    x.lineWidth = 1.5;
+    x.beginPath();
+    x.arc(180, 76, 26, 0, Math.PI * 2);
+    x.stroke();
+    x.setLineDash([]);
+  } else if (id === 'tactile') {
+    // GelSight RGB photometric stereo glow + slip vectors
+    const grad = x.createRadialGradient(180, 78, 6, 180, 78, 56);
+    grad.addColorStop(0, '#a9ec70');
+    grad.addColorStop(0.45, '#38bdf8');
+    grad.addColorStop(0.8, '#ec4899');
+    grad.addColorStop(1, 'rgba(15, 23, 42, 0.2)');
+    x.fillStyle = grad;
+    x.beginPath();
+    x.arc(180, 78, 52, 0, Math.PI * 2);
+    x.fill();
+    x.strokeStyle = '#ffffff';
+    x.lineWidth = 1.6;
+    for (let gx = -24; gx <= 24; gx += 16) {
+      for (let gy = -24; gy <= 24; gy += 16) {
+        x.beginPath();
+        x.moveTo(180 + gx, 78 + gy);
+        x.lineTo(180 + gx + 8, 78 + gy + 3 * Math.sin(phase));
+        x.stroke();
+      }
+    }
+  } else if (id === 'quadrotor') {
+    // 3D quadrotor + glowing racing gate
+    const y = 78 + Math.sin(phase * 2) * 8;
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 2.5;
+    x.strokeRect(232, 34, 56, 78);
+    x.strokeStyle = '#94a3b8';
+    x.lineWidth = 4;
+    x.beginPath();
+    x.moveTo(116, y - 6); x.lineTo(184, y + 6);
+    x.stroke();
+    x.fillStyle = '#38bdf8';
+    x.fillRect(140, y - 6, 20, 12);
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(100, y - 10); x.lineTo(132, y - 10);
+    x.moveTo(168, y + 2); x.lineTo(200, y + 2);
+    x.stroke();
+  } else if (id === 'dexhand') {
+    // Multi-finger dexterous hand rotating a cube + friction cones
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 5;
+    x.lineCap = 'round';
+    for (const [fx, fy] of [[146, 56], [174, 42], [202, 48], [218, 72]]) {
+      x.beginPath();
+      x.moveTo(180, 126);
+      x.quadraticCurveTo(fx, fy + 26, fx, fy);
+      x.stroke();
+    }
+    x.save();
+    x.translate(180, 76);
+    x.rotate(phase * 0.6);
+    x.fillStyle = '#38bdf8';
+    x.fillRect(-14, -14, 28, 28);
+    x.restore();
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';

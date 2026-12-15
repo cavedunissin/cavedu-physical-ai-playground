@@ -1,1 +1,257 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAVEDU 互動實驗</title><link rel="stylesheet" href="style.css"><header><a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / 實驗室</span></a><nav><a href="index.html#labs">全部實驗 ↗</a></nav></header><main><small id="category"></small><h2 id="title"></h2><p id="desc"></p><div class="labgrid"><div><canvas id="view" width="800" height="480"></canvas><div class="controls"><button id="toggle">暫停</button><button id="reset" class="secondary">重置</button><button id="action" class="secondary">操作</button><button id="export" class="secondary">匯出資料</button></div><p id="note"></p></div><aside class="panel"><small>即時參數</small><div id="params"></div><small>即時數據</small><div id="metrics"></div><p id="log"></p></aside></div><section id="resources" class="panel"><h2>延伸學習</h2></section></main><footer>教育用近似模型 · 無需外部硬體或 API。</footer><script src="catalog.js"></script><script src="labs.js"></script><script>document.querySelector("#resources").insertAdjacentHTML("beforeend",resourceLinks(lab.id));</script><script src="tech-info.js?v=5" data-lab="dynamic"></script></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CAVEDU 互動實驗 | Physical AI Playground</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .lab-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+    .lab-header-row small {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .lab-header-row p {
+      margin-bottom: 0;
+      max-width: 760px;
+    }
+    .lab-stage {
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .lab-stage #view {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 800 / 480;
+      display: block;
+      border-radius: 14px;
+      background: transparent;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-pill.muted {
+      color: var(--muted);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #log {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .stage-note {
+      margin: 12px 0 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(14, 22, 32, 0.7);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .stage-note:empty {
+      display: none;
+    }
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border: 1px solid rgba(169, 236, 112, 0.36);
+    }
+    .mode-pill.paused {
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.36);
+    }
+    .console-section + .console-section {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .section-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+    #params label {
+      margin: 12px 0;
+    }
+    #metrics .metric:last-child {
+      border-bottom: 0;
+      padding-bottom: 2px;
+    }
+    #resources {
+      margin-top: 24px;
+    }
+    #resources h2 {
+      margin-top: 0;
+      font-size: 19px;
+    }
+    @media (max-width: 640px) {
+      .hud-top-right {
+        display: none;
+      }
+      .stage-toolbar {
+        padding: 10px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="lab-header-row">
+      <div>
+        <small id="category"></small>
+        <h2 id="title"></h2>
+        <p id="desc"></p>
+      </div>
+    </div>
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell lab-stage">
+          <canvas id="view" width="800" height="480"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">LIVE · LAB</span></span>
+          </div>
+          <div class="hud-top-right">
+            <span class="hud-pill muted" id="hud-clock">t = 0.0 s</span>
+          </div>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="toggle">暫停</button>
+            <button id="action" class="secondary">操作</button>
+            <button id="export" class="secondary">匯出資料</button>
+            <button id="reset" class="ghost">重置</button>
+          </div>
+          <p id="log" role="status">模擬時間：0.0 s</p>
+        </div>
+        <p id="note" class="stage-note"></p>
+      </section>
+      <aside class="panel">
+        <div class="console-head">
+          <h3>實驗控制台</h3>
+          <span id="mode-pill" class="mode-pill">RUNNING</span>
+        </div>
+        <div class="console-section">
+          <small class="section-label">即時參數</small>
+          <div id="params"></div>
+        </div>
+        <div class="console-section">
+          <small class="section-label">即時數據</small>
+          <div id="metrics"></div>
+        </div>
+      </aside>
+    </div>
+    <section id="resources" class="panel">
+      <h2>延伸學習</h2>
+    </section>
+  </main>
+  <footer>教育用近似模型 · 無需外部硬體或 API。</footer>
+  <script src="catalog.js"></script>
+  <script src="labs.js"></script>
+  <script>document.querySelector("#resources").insertAdjacentHTML("beforeend", resourceLinks(lab.id));</script>
+  <script src="tech-info.js?v=5" data-lab="dynamic"></script>
+</body>
+</html>

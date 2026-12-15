@@ -1,1 +1,372 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>手勢機械手臂實驗</title><link rel="stylesheet" href="style.css"><header><a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / 實驗室</span></a><nav><a href="index.html#labs">返回全部實驗 ↗</a></nav></header><main><h2>手勢控制機械手臂</h2><p>MediaPipe 手部追蹤＋平面逆向運動學原型；並非已校正的 SO-101 動力學模型。</p><div class="labgrid"><section><canvas id="arm" width="800" height="480" style="width:100%;touch-action:none"></canvas><p id="state" role="status">滑鼠或觸控可操作；攝影機尚未啟用。</p><button id="camera">啟用攝影機</button><button id="stop">關閉攝影機</button><button id="record">開始錄製</button><button id="replay">重播</button><button id="export">匯出 JSON</button><button id="reset">重置</button><video id="video" playsinline muted style="width:240px;max-width:100%;transform:scaleX(-1)"></video></section><aside class="panel"><label>夾爪開合 <input id="grip" type="range" min="0" max="1" step=".01" value="1"></label><p>手掌位置控制平面末端，拇指食指距離控制夾爪。離開畫面時保持最後目標。攝影機影像在本機處理。</p><p>抓取為距離門檻附著近似，不是接觸物理。</p><p><a href="https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js">MediaPipe 官方文件</a></p><p><a href="https://huggingface.co/docs/lerobot/so101">SO-101 官方文件</a></p><p><a href="https://huggingface.co/docs/lerobot/envhub_leisaac">LeIsaac</a></p><p><a href="https://blog.cavedu.com/?s=SO-101">CAVEDU SO-101 文章搜尋</a></p></aside></div></main><script type="module" src="hand.js"></script><script src="tech-info.js?v=5" data-lab="hand"></script></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>手勢機械手臂實驗 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .hand-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hand-header-row p {
+      margin-bottom: 0;
+    }
+    .hand-stage {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+      overflow: hidden;
+    }
+    .stage-canvas-box {
+      position: relative;
+      width: 100%;
+    }
+    .hand-stage #arm {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 0;
+      touch-action: none;
+      cursor: crosshair;
+      background: transparent;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.rec {
+      background: var(--danger);
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.85);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    /* Floating Picture-in-Picture Hand Tracking HUD */
+    .cam-wrap {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 4;
+      width: 224px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #081018;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+      line-height: 0;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .cam-wrap[hidden] {
+      display: none;
+    }
+    .cam-wrap.tracking {
+      border-color: rgba(169, 236, 112, 0.6);
+    }
+    .cam-wrap video {
+      width: 100%;
+      height: auto;
+      transform: scaleX(-1);
+      display: block;
+    }
+    .cam-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border-radius: 0;
+      pointer-events: none;
+    }
+    .cam-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--fg);
+      background: rgba(7, 11, 16, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.28);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .cam-badge.active {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.5);
+    }
+    .pinch-meter {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .pinch-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.08s linear;
+    }
+    /* Action bar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #state {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    button.is-recording {
+      background: rgba(248, 113, 113, 0.2);
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.6);
+    }
+    button.is-recording:hover {
+      background: rgba(248, 113, 113, 0.3);
+      color: #fff;
+    }
+    /* Right Actuator & Demo Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .mode-pill.hand {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .mode-pill.replay {
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .joint-row {
+      margin: 12px 0 16px;
+    }
+    .joint-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+    .joint-title {
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .telemetry-list {
+      margin-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+    .console-meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 640px) {
+      .cam-wrap {
+        position: static;
+        width: 100%;
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        border-top: 1px solid rgba(56, 189, 248, 0.35);
+        box-shadow: none;
+      }
+      .scene-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="hand-header-row">
+      <div>
+        <small>MEDIAPIPE 21-KEYPOINT · 2-DOF PLANAR IK STUDIO</small>
+        <h2>手勢控制機械手臂</h2>
+        <p>MediaPipe 21 點手部追蹤＋二軸平面逆向運動學遙操作原型，支援夾取放置、示範軌跡錄製與 JSON 匯出（非已校正之 SO-101 動力學模型）。</p>
+      </div>
+    </div>
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell hand-stage">
+          <div class="stage-canvas-box">
+            <canvas id="arm" width="800" height="480"></canvas>
+            <div class="hud-top-left">
+              <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">POINTER · 2-DOF IK</span></span>
+            </div>
+            <span class="scene-hint">滑鼠／觸控拖曳末端 · 捏合手勢開合夾爪</span>
+          </div>
+          <div id="cam-wrap" class="cam-wrap" hidden>
+            <video id="video" playsinline muted></video>
+            <canvas id="hand-overlay" width="320" height="240"></canvas>
+            <span id="cam-badge" class="cam-badge">等待手部進入畫面…</span>
+            <div class="pinch-meter"><div id="pinch-fill" class="pinch-fill"></div></div>
+          </div>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="camera">啟用攝影機</button>
+            <button id="stop" class="danger">關閉攝影機</button>
+            <button id="record" class="secondary">開始錄製</button>
+            <button id="replay" class="secondary">重播</button>
+            <button id="export" class="ghost">匯出 JSON</button>
+            <button id="reset" class="ghost">重置</button>
+          </div>
+          <p id="state" role="status">滑鼠或觸控可操作；攝影機尚未啟用。</p>
+        </div>
+      </section>
+      <aside class="panel">
+        <div class="console-head">
+          <h3>致動器與示範控制台</h3>
+          <span id="mode-pill" class="mode-pill">滑鼠控制</span>
+        </div>
+        <label class="joint-row">
+          <span class="slider-head">
+            <span class="joint-title"><span class="joint-tag">GRIP</span>夾爪開合</span>
+            <output id="grip-val">100%</output>
+          </span>
+          <input id="grip" type="range" min="0" max="1" step="0.01" value="1">
+        </label>
+        <div class="telemetry-list">
+          <div class="metric"><span>完成放置</span><b id="metric-score">0</b></div>
+          <div class="metric"><span>示範樣本</span><b id="metric-samples">0</b></div>
+          <div class="metric"><span>關節角度 (θ1 / θ2)</span><b id="metric-joints">0° / 0°</b></div>
+          <div class="metric"><span>末端座標 (X, Y)</span><b id="metric-ee">520, 210</b></div>
+        </div>
+        <div class="console-meta">
+          <p>手掌中心控制平面末端位置，拇指與食指捏合距離控制夾爪開合；手部離開畫面時保持最後姿態，影像完全於本機瀏覽器處理。</p>
+          <p>抓取為距離門檻附著近似，非剛體接觸物理。</p>
+          <p>
+            <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js">MediaPipe 文件</a> ·
+            <a href="https://huggingface.co/docs/lerobot/so101">SO-101 文件</a> ·
+            <a href="https://huggingface.co/docs/lerobot/envhub_leisaac">LeIsaac</a> ·
+            <a href="https://blog.cavedu.com/?s=SO-101">CAVEDU 教學</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="hand.js"></script>
+  <script src="tech-info.js?v=5" data-lab="hand"></script>
+</body>
+</html>

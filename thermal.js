@@ -41,6 +41,27 @@ function make(o = options()) {
   return new Flow(n, Math.round((n * 7) / 12), mode, o);
 }
 
+function syncHud() {
+  const dot = $('sim-dot');
+  const hud = $('sim-hud');
+  const gridHud = $('grid-hud');
+  const pill = $('view-pill');
+  const thermal = $('view').value === 'temp';
+  if (dot) {
+    dot.classList.toggle('live', run && !err);
+    dot.classList.toggle('paused', !run || Boolean(err));
+  }
+  if (hud) {
+    hud.textContent = (err ? 'ERROR' : run ? 'LIVE' : 'PAUSED') + ' · ' + mode.toUpperCase() + ' · ' + (thermal ? 'TEMP' : 'SPEED');
+  }
+  if (gridHud && sim) {
+    gridHud.textContent = sim.nx + ' × ' + sim.ny + ' · STEP ' + sim.stepCount;
+  }
+  if (pill) {
+    pill.textContent = thermal ? '溫度純量場' : '流速向量場';
+  }
+}
+
 function reset() {
   compareToken++;
   $('compare').textContent = '';
@@ -51,6 +72,7 @@ function reset() {
   err = '';
   run = true;
   $('play').textContent = '暫停';
+  syncHud();
 }
 
 for (const x of document.querySelectorAll('input[type=range]')) {
@@ -79,9 +101,9 @@ function draw() {
   for (let i = 0; i < n; i++) {
     const p = i * 4;
     if (solid[i]) {
-      buf[p] = 39;
-      buf[p + 1] = 50;
-      buf[p + 2] = 62;
+      buf[p] = 28;
+      buf[p + 1] = 39;
+      buf[p + 2] = 52;
       buf[p + 3] = 255;
     } else {
       const a = thermal ? (T[i] - sim.supply) / 15 : Math.hypot(u[i], v[i]) / 0.1;
@@ -93,31 +115,105 @@ function draw() {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(offscreen, 0, 0, canvas.width, canvas.height);
 
-  ctx.strokeStyle = 'rgba(241, 245, 249, 0.65)';
+  // Crisp subtle reference grid
+  ctx.strokeStyle = 'rgba(226, 238, 248, 0.08)';
   ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let gx = 16; gx < nx; gx += 16) {
+    const X = Math.round(gx * w) + 0.5;
+    ctx.moveTo(X, 0);
+    ctx.lineTo(X, canvas.height);
+  }
+  for (let gy = 14; gy < ny; gy += 14) {
+    const Y = Math.round(gy * h) + 0.5;
+    ctx.moveTo(0, Y);
+    ctx.lineTo(canvas.width, Y);
+  }
+  ctx.stroke();
+
+  // Highlight solid obstacle borders so geometry reads crisply against the field
+  ctx.strokeStyle = 'rgba(186, 214, 235, 0.55)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let y = 1; y < ny - 1; y++) {
+    for (let x = 1; x < nx - 1; x++) {
+      const i = y * nx + x;
+      if (!solid[i]) continue;
+      if (!solid[i - 1]) {
+        ctx.moveTo(x * w, y * h);
+        ctx.lineTo(x * w, (y + 1) * h);
+      }
+      if (!solid[i + 1]) {
+        ctx.moveTo((x + 1) * w, y * h);
+        ctx.lineTo((x + 1) * w, (y + 1) * h);
+      }
+      if (!solid[i - nx]) {
+        ctx.moveTo(x * w, y * h);
+        ctx.lineTo((x + 1) * w, y * h);
+      }
+      if (!solid[i + nx]) {
+        ctx.moveTo(x * w, (y + 1) * h);
+        ctx.lineTo((x + 1) * w, (y + 1) * h);
+      }
+    }
+  }
+  ctx.stroke();
+
+  // Inlet supply side accent strip
+  const supplyRight = sim.layout === 'right';
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+  ctx.fillRect(supplyRight ? canvas.width - 4 : 0, h, 4, canvas.height - 2 * h);
+
+  // Velocity vectors with subtle arrowheads
+  ctx.strokeStyle = 'rgba(241, 245, 249, 0.68)';
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
   for (let y = 3; y < ny - 2; y += 5) {
     for (let x = 3; x < nx - 2; x += 5) {
       const i = y * nx + x;
       if (solid[i]) continue;
-      const X = x * w;
-      const Y = y * h;
+      const X = (x + 0.5) * w;
+      const Y = (y + 0.5) * h;
+      const vx = u[i] * 175;
+      const vy = v[i] * 175;
+      const mag = Math.hypot(vx, vy);
+      if (mag < 0.8) continue;
+      const ex = X + vx;
+      const ey = Y + vy;
       ctx.moveTo(X, Y);
-      ctx.lineTo(X + u[i] * 170, Y + v[i] * 170);
+      ctx.lineTo(ex, ey);
+      if (mag > 4) {
+        const ang = Math.atan2(vy, vx);
+        const head = Math.min(4.5, mag * 0.35);
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - head * Math.cos(ang - 0.5), ey - head * Math.sin(ang - 0.5));
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - head * Math.cos(ang + 0.5), ey - head * Math.sin(ang + 0.5));
+      }
     }
   }
   ctx.stroke();
 
   const m = sim.stats();
-  $('metrics').textContent =
-    '步數：' + m.steps +
-    ' ｜ 平均流速：' + m.speed.toFixed(4) +
-    ' ｜ 平均純量：' + m.mean.toFixed(2) +
-    ' ｜ 最高純量：' + m.max.toFixed(2);
-  $('scale').textContent = thermal
-    ? '色階：送風基準至 +15（未校正溫度純量）'
-    : '色階：0–0.1（格點速度）';
-  $('status').textContent = err || '瀏覽器 CPU 數值求解（ImageData 加速繪製）';
+  $('metrics').innerHTML =
+    '<div class="metric-tile"><span>迭代步數</span><b>' + m.steps + '</b></div>' +
+    '<div class="metric-tile"><span>平均流速</span><b>' + m.speed.toFixed(4) + '</b></div>' +
+    '<div class="metric-tile"><span>平均純量</span><b>' + m.mean.toFixed(2) + '</b></div>' +
+    '<div class="metric-tile"><span>最高純量</span><b>' + m.max.toFixed(2) + '</b></div>';
+
+  const scaleMin = $('scale-min');
+  const scaleMax = $('scale-max');
+  if (thermal) {
+    if (scaleMin) scaleMin.textContent = sim.supply.toFixed(0) + ' °C';
+    if (scaleMax) scaleMax.textContent = (sim.supply + 15).toFixed(0) + ' °C';
+    $('scale').textContent = '色階：送風基準至 +15（未校正溫度純量） · 藍色邊條為送風入口側';
+  } else {
+    if (scaleMin) scaleMin.textContent = '0.00';
+    if (scaleMax) scaleMax.textContent = '0.10 lu';
+    $('scale').textContent = '色階：0–0.1（格點速度） · 白色箭頭為局部速度向量';
+  }
+  $('status').textContent = err || 'CPU D2Q9 LBM · ImageData 加速繪製';
+  syncHud();
 }
 
 function frame(now) {
@@ -137,9 +233,11 @@ function frame(now) {
 }
 
 $('reset').onclick = reset;
+$('view').onchange = syncHud;
 $('play').onclick = () => {
   run = !run;
   $('play').textContent = run ? '暫停' : '繼續';
+  syncHud();
 };
 $('save').onclick = () => {
   const rows = ['x,y,solid,u_lattice,v_lattice,temperature_scalar'];

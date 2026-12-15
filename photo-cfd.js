@@ -9,10 +9,10 @@ const $ = x => document.getElementById(x);
 const c = $('field');
 const ctx = c.getContext('2d');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101c27);
+scene.background = new THREE.Color(0x0c1520);
 
 const cam = new THREE.PerspectiveCamera(40, 768 / 300, 0.01, 100);
-cam.position.set(3, 2.5, 3);
+cam.position.set(3, 2.35, 3);
 
 let renderer;
 try {
@@ -26,10 +26,18 @@ try {
   setStatus('WebGL 預覽不可用，仍可計算二維流場');
 }
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2));
-const light = new THREE.DirectionalLight(0xffffff, 2);
-light.position.set(3, 4, 2);
+// Studio lighting & reference floor grid
+scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.8));
+const light = new THREE.DirectionalLight(0xffffff, 2.1);
+light.position.set(3, 4.5, 2.5);
 scene.add(light);
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+rimLight.position.set(-3, 2, -2.5);
+scene.add(rimLight);
+
+const grid = new THREE.GridHelper(6, 18, 0x2b455d, 0x162433);
+grid.position.y = -0.85;
+scene.add(grid);
 
 let object;
 let sim;
@@ -41,7 +49,31 @@ let compareToken = 0;
 let statusUntil = 0;
 const setStatus = (msg, holdMs = 8000) => { $('status').textContent = msg; statusUntil = Date.now() + holdMs; };
 
-const material = new THREE.MeshStandardMaterial({ color: 0x8bd9ad });
+function syncHud() {
+  const dot = $('sim-dot');
+  const hud = $('sim-hud');
+  const angleHud = $('angle-hud');
+  const stepHud = $('step-hud');
+  if (dot) {
+    dot.classList.toggle('live', running);
+    dot.classList.toggle('paused', !running);
+  }
+  if (hud) {
+    hud.textContent = (running ? 'LIVE' : 'PAUSED') + ' · 2D WIND TUNNEL 96×56';
+  }
+  if (angleHud) {
+    angleHud.textContent = 'YAW ' + $('angle').value + '°';
+  }
+  if (stepHud && sim) {
+    stepHud.textContent = 'STEP ' + sim.stepCount;
+  }
+}
+
+const material = new THREE.MeshStandardMaterial({
+  color: 0x8bd9ad,
+  roughness: 0.36,
+  metalness: 0.22
+});
 
 // Offscreen ImageData buffer for 96x56 LBM field
 const offscreen = document.createElement('canvas');
@@ -178,11 +210,13 @@ function reset() {
   sim = make(+$('angle').value);
   running = true;
   $('results').textContent = '';
+  syncHud();
 }
 
 $('angle').oninput = () => {
   $('av').value = $('angle').value;
   if (object) object.rotation.y = (+$('angle').value * Math.PI) / 180;
+  syncHud();
 };
 $('run').onclick = () => {
   try {
@@ -193,6 +227,7 @@ $('run').onclick = () => {
 };
 $('pause').onclick = () => {
   running = !running;
+  syncHud();
 };
 
 $('photo').onchange = async () => {
@@ -228,14 +263,14 @@ $('extrude').onclick = () => {
       k => (a[k] + a[(w - 1) * 4 + k] + a[(h - 1) * w * 4 + k] + a[(w * h - 1) * 4 + k]) / 4
     );
 
-    const grid = new Uint8Array(w * h);
+    const gridData = new Uint8Array(w * h);
     const positions = [];
     const thresh = +$('threshold').value;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const i = (y * w + x) * 4;
         if (a[i + 3] > 100 && Math.hypot(a[i] - bg[0], a[i + 1] - bg[1], a[i + 2] - bg[2]) > thresh) {
-          grid[y * w + x] = 1;
+          gridData[y * w + x] = 1;
           positions.push([(x - w / 2) / w, 0, (y - h / 2) / w]);
         }
       }
@@ -258,7 +293,7 @@ $('extrude').onclick = () => {
     const group = new THREE.Group();
     group.add(inst);
     $('preset').value = 'custom';
-    setObject(group, { w, h, data: grid });
+    setObject(group, { w, h, data: gridData });
   } catch (e) {
     setStatus(e.message);
   }
@@ -315,6 +350,7 @@ $('compare').onclick = () => {
   }
   let k = 0;
   running = false;
+  syncHud();
   function batch() {
     if (t !== compareToken) return;
     try {
@@ -353,6 +389,86 @@ $('compare').onclick = () => {
   batch();
 };
 
+function drawFieldOverlay() {
+  const { nx, ny, solid, u, v } = sim;
+  const cw = c.width / nx;
+  const ch = c.height / ny;
+
+  // Subtle wind-tunnel reference grid
+  ctx.strokeStyle = 'rgba(226, 238, 248, 0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let gx = 16; gx < nx; gx += 16) {
+    const X = Math.round(gx * cw) + 0.5;
+    ctx.moveTo(X, 0);
+    ctx.lineTo(X, c.height);
+  }
+  for (let gy = 14; gy < ny; gy += 14) {
+    const Y = Math.round(gy * ch) + 0.5;
+    ctx.moveTo(0, Y);
+    ctx.lineTo(c.width, Y);
+  }
+  ctx.stroke();
+
+  // Inlet accent strip on left boundary
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+  ctx.fillRect(0, ch, 4, c.height - 2 * ch);
+
+  // Solid obstacle outline highlight
+  ctx.strokeStyle = 'rgba(169, 236, 112, 0.72)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let y = 1; y < ny - 1; y++) {
+    for (let x = 1; x < nx - 1; x++) {
+      const i = y * nx + x;
+      if (!solid[i]) continue;
+      if (!solid[i - 1]) { ctx.moveTo(x * cw, y * ch); ctx.lineTo(x * cw, (y + 1) * ch); }
+      if (!solid[i + 1]) { ctx.moveTo((x + 1) * cw, y * ch); ctx.lineTo((x + 1) * cw, (y + 1) * ch); }
+      if (!solid[i - nx]) { ctx.moveTo(x * cw, y * ch); ctx.lineTo((x + 1) * cw, y * ch); }
+      if (!solid[i + nx]) { ctx.moveTo(x * cw, (y + 1) * ch); ctx.lineTo((x + 1) * cw, (y + 1) * ch); }
+    }
+  }
+  ctx.stroke();
+
+  // Sampled velocity vectors
+  ctx.strokeStyle = 'rgba(241, 245, 249, 0.58)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let y = 4; y < ny - 3; y += 6) {
+    for (let x = 4; x < nx - 3; x += 6) {
+      const i = y * nx + x;
+      if (solid[i]) continue;
+      const X = (x + 0.5) * cw;
+      const Y = (y + 0.5) * ch;
+      const vx = u[i] * 165;
+      const vy = v[i] * 165;
+      const mag = Math.hypot(vx, vy);
+      if (mag < 0.8) continue;
+      ctx.moveTo(X, Y);
+      ctx.lineTo(X + vx, Y + vy);
+    }
+  }
+  ctx.stroke();
+
+  // Wake deficit probe box (matches compare() region x: 55..75, y: 18..38)
+  const wx = 55 * cw;
+  const wy = 18 * ch;
+  const ww = 20 * cw;
+  const wh = 20 * ch;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(169, 236, 112, 0.65)';
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 1.25;
+  ctx.strokeRect(wx, wy, ww, wh);
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(8, 14, 22, 0.72)';
+  ctx.fillRect(wx + 4, wy + 4, 86, 16);
+  ctx.fillStyle = '#a9ec70';
+  ctx.font = '600 10px monospace';
+  ctx.fillText('WAKE PROBE', wx + 10, wy + 15);
+  ctx.restore();
+}
+
 function frame() {
   try {
     if (running) {
@@ -362,9 +478,9 @@ function frame() {
     for (let i = 0; i < sim.n; i++) {
       const p = i * 4;
       if (sim.solid[i]) {
-        buf[p] = 71;
-        buf[p + 1] = 85;
-        buf[p + 2] = 105;
+        buf[p] = 30;
+        buf[p + 1] = 43;
+        buf[p + 2] = 58;
         buf[p + 3] = 255;
       } else {
         const v = Math.min(1, Math.hypot(sim.u[i], sim.v[i]) / 0.1);
@@ -377,11 +493,14 @@ function frame() {
     offCtx.putImageData(imgData, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(offscreen, 0, 0, c.width, c.height);
+    drawFieldOverlay();
 
     if (renderer) renderer.render(scene, cam);
     if (Date.now() > statusUntil) $('status').textContent = '二維 LBM 步數 ' + sim.stepCount + '；模型投影與格點速度（未校正）';
+    syncHud();
   } catch (e) {
     running = false;
+    syncHud();
     setStatus(e.message);
   }
   requestAnimationFrame(frame);

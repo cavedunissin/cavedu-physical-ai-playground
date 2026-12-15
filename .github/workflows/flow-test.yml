@@ -29,6 +29,12 @@ jobs:
       - run: node --input-type=module --check < soft-grasping-extra.js
       - run: node --input-type=module --check < worldforge/assets.js
       - run: node --input-type=module --check < lab01.js
+      - run: node --input-type=module --check < microduck.js
+      - run: node --input-type=module --check < quadruped.js
+      - run: node --input-type=module --check < bimanual.js
+      - run: node --input-type=module --check < tactile.js
+      - run: node --input-type=module --check < quadrotor.js
+      - run: node --input-type=module --check < dexterous-hand.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:

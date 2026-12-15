@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GelSight 視觸覺感測與防滑落實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .studio-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .studio-header-row p {
+      margin-bottom: 0;
+    }
+    .tactile-stage {
+      height: 480px;
+      min-height: 360px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .tactile-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .tactile-stage #scene:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .hud-dot.warn {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+    }
+    .hud-dot.slip {
+      background: var(--danger);
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.85);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 274px minmax(0, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+      align-items: stretch;
+    }
+    .telemetry-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+    }
+    .telemetry-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .telemetry-head h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .telemetry-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    #gelsight {
+      width: 240px;
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 184, 209, 0.25);
+      align-self: center;
+      background: #081018;
+    }
+    #chart {
+      width: 100%;
+      height: 224px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #081018;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .chart-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 10px;
+      height: 3px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    /* Right Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border: 1px solid rgba(169, 236, 112, 0.4);
+    }
+    .mode-pill.manual {
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.36);
+    }
+    .section-label {
+      display: block;
+      margin: 16px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .section-label.first {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .surface-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .surf-btn {
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+    .surf-btn:hover {
+      background: rgba(169, 236, 112, 0.12);
+      border-color: rgba(169, 236, 112, 0.45);
+      color: var(--accent);
+      transform: none;
+    }
+    .surf-btn.is-active {
+      background: var(--accent);
+      color: #070b10;
+      border-color: var(--accent);
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      margin: 0;
+    }
+    .metrics-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .metric-tile {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(8, 14, 22, 0.65);
+      border: 1px solid var(--line);
+    }
+    .metric-tile span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .metric-tile b {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-tile b.warn { color: var(--amber); }
+    .metric-tile b.danger { color: var(--danger); }
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta p:last-child {
+      margin-bottom: 0;
+    }
+    @media (max-width: 760px) {
+      .tactile-stage {
+        height: 360px;
+      }
+      .telemetry-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="studio-header-row">
+      <div>
+        <small>GELSIGHT · VISUOTACTILE PHOTOMETRIC STEREO &amp; ANTI-SLIP STUDIO</small>
+        <h2>GelSight 視觸覺感測與防滑落實驗室</h2>
+        <p>三色定向 LED 光度立體矽膠指尖＋標記點切向光流偵測；即時觀察不同表面微結構壓痕、初發滑移向量與閉迴路防滑落加壓回饋。</p>
+      </div>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell tactile-stage">
+          <canvas id="scene" width="800" height="480"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">CONTACT · NO SLIP</span></span>
+            <span class="hud-pill" id="boost-hud" hidden>ANTI-SLIP +0.0 N</span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="close">特寫</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="play">暫停</button>
+            <button id="pullTest" class="secondary">脈衝拉扯測試</button>
+            <button id="autoDemo" class="secondary">自動掃描示範</button>
+            <button id="reset" class="ghost">重置</button>
+          </div>
+          <p id="status" role="status">GelSight 矽膠指尖已接觸表面</p>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="telemetry-card">
+            <div class="telemetry-head">
+              <h3>GelSight RGB 視觸覺影像</h3>
+              <span class="telemetry-tag" id="gel-tag">RGB LED</span>
+            </div>
+            <canvas id="gelsight" width="240" height="240"></canvas>
+          </div>
+          <div class="telemetry-card">
+            <div class="telemetry-head">
+              <h3>夾力、切向力與滑移波形</h3>
+              <span class="telemetry-tag">60 Hz</span>
+            </div>
+            <canvas id="chart" width="480" height="224"></canvas>
+            <div class="chart-legend">
+              <span><i class="swatch" style="background:#a9ec70"></i>有效正向力 Fn</span>
+              <span><i class="swatch" style="background:#38bdf8"></i>切向拉力 Ft</span>
+              <span><i class="swatch" style="background:#f59e0b"></i>靜摩擦上限 μFn</span>
+              <span><i class="swatch" style="background:#f87171"></i>滑移速率</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>視觸覺與防滑控制台</h3>
+          <span id="mode-pill" class="mode-pill">防滑回饋 ON</span>
+        </div>
+
+        <span class="section-label first">目標物體表面</span>
+        <div class="surface-grid" role="group" aria-label="快速切換表面">
+          <button type="button" class="surf-btn is-active" data-surface="screw">螺絲紋</button>
+          <button type="button" class="surf-btn" data-surface="strawberry">草莓表面</button>
+          <button type="button" class="surf-btn" data-surface="pcb">電路板焊點</button>
+          <button type="button" class="surf-btn" data-surface="glass">光滑玻璃</button>
+        </div>
+        <label>表面材質選單
+          <select id="surface">
+            <option value="screw" selected>螺絲紋（金屬牙紋 · μ=0.62）</option>
+            <option value="strawberry">草莓表面（柔韌籽坑 · μ=0.42）</option>
+            <option value="pcb">電路板焊點（SMD／焊錫 · μ=0.50）</option>
+            <option value="glass">光滑玻璃（低摩擦 · μ=0.18）</option>
+          </select>
+        </label>
+
+        <span class="section-label">力學載荷控制</span>
+        <label>
+          <span class="slider-head"><span>基礎正向夾力 Fn (N)</span><output id="fnVal">5.5</output></span>
+          <input id="normalForce" type="range" min="0" max="15" step="0.1" value="5.5">
+        </label>
+        <label>
+          <span class="slider-head"><span>切向拉力 Ft (N)</span><output id="ftVal">2.4</output></span>
+          <input id="shearForce" type="range" min="0" max="12" step="0.1" value="2.4">
+        </label>
+        <label>
+          <span class="slider-head"><span>表面摩擦係數倍率</span><output id="muVal">1.00×</output></span>
+          <input id="muScale" type="range" min="0.5" max="1.5" step="0.05" value="1.0">
+        </label>
+
+        <span class="section-label">閉迴路防滑與視圖</span>
+        <label class="check-row">
+          <input id="antislip" type="checkbox" checked>
+          <span>啟用閉迴路防滑落控制（Anti-Slip）</span>
+        </label>
+        <label class="check-row">
+          <input id="showFlow" type="checkbox" checked>
+          <span>顯示標記點光流滑移箭頭</span>
+        </label>
+        <label>觸覺影像模式
+          <select id="ledMode">
+            <option value="rgb" selected>三色 RGB 光度立體（Photometric）</option>
+            <option value="height">壓痕高度偽彩圖（Heightmap）</option>
+          </select>
+        </label>
+
+        <span class="section-label">即時觸覺遙測</span>
+        <div id="metrics" class="metrics-box"></div>
+
+        <div class="console-meta">
+          <p>GelSight 透過三方向 RGB LED 照射反光矽膠膜，由表面法向量重建微米級幾何，並追蹤黑點陣列切向位移（光流）於完全滑落前即時加壓。</p>
+          <p>本頁為教學用解析光度立體與庫侖摩擦近似模型，非真實有限元素矽膠模擬。</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="tactile.js"></script>
+  <script src="tech-info.js?v=5" data-lab="tactile"></script>
+</body>
+</html>

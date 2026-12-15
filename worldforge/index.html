@@ -1,5 +1,670 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WORLD FORGE / Simulation</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0b111b;color:#e4edf5;font:14px system-ui}header{padding:16px 22px;border-bottom:1px solid #273747;display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:20px;letter-spacing:2px;margin:0}small,.muted{color:#93a9bd}main{display:grid;grid-template-columns:300px minmax(0,1fr) 225px;min-height:calc(100vh - 65px)}aside{padding:17px;border-right:1px solid #273747}aside:last-child{border-right:0;border-left:1px solid #273747}h2{font-size:12px;letter-spacing:1.5px;color:#a4bbce;margin:20px 0 10px}textarea{width:100%;height:112px;resize:vertical;background:#121d29;border:1px solid #34495b;color:#e4edf5;padding:12px;border-radius:8px;font:inherit}button,select{background:#172737;border:1px solid #365066;border-radius:7px;color:#dce9f4;padding:9px;cursor:pointer;font:inherit}button:hover{background:#29465b}button.primary{background:#78e5b1;color:#102a21;font-weight:800;width:100%;margin:8px 0}button.on{border-color:#78e5b1;color:#78e5b1} .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}label{display:flex;justify-content:space-between;align-items:center;margin:9px 0;gap:10px}input[type=number]{width:74px;background:#121d29;color:white;border:1px solid #34495b;padding:7px;border-radius:5px}input[type=range]{width:100%}.stage{position:relative;min-width:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 35%,#203447,#0a121e 75%)}canvas{width:100%;height: min(70vh,720px);min-height:380px;display:block;touch-action:none}.toolbar{padding:10px 14px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #273747}.bottom{padding:13px 16px;border-top:1px solid #273747;display:flex;gap:20px;flex-wrap:wrap}.stat{flex:1;min-width:90px}.stat b{display:block;font-size:23px;color:#78e5b1;font-variant-numeric:tabular-nums}.stat small{font-size:11px}.chip{font-size:11px;color:#78e5b1;border:1px solid #426958;padding:5px 9px;border-radius:20px}#fleet{max-height:360px;overflow:auto}.bot{padding:9px 0;border-bottom:1px solid #263748;font-size:12px;cursor:pointer}.bot span{float:right;color:#78e5b1}.bot.sel{color:#78e5b1}.log{font:11px ui-monospace,monospace;line-height:1.65;color:#9ab5ca;max-height:160px;overflow:auto;white-space:pre-wrap}.hint{font-size:11px;line-height:1.6;color:#93a9bd}.legend{position:absolute;top:65px;left:12px;pointer-events:none;font-size:11px;color:#b7c9d9;line-height:1.8;background:#0b111b99;padding:8px;border-radius:6px}#mini{width:100%;height:120px;min-height:0;background:#101c29;border:1px solid #263748;border-radius:6px}@media(max-width:900px){main{grid-template-columns:240px 1fr}aside:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid #273747}}@media(max-width:600px){main{display:flex;flex-direction:column}.stage{order:-1}canvas{height:45vh;min-height:300px}aside{border:0}header{padding:12px}h1{font-size:15px}.legend{display:none}}
-</style><header><div><h1>WORLD FORGE <span style="color:#78e5b1">/ SIM</span></h1><small>TEXT → SCENE → NAVIGATION</small></div><span class="chip">WORLD ENGINE · v0.4</span><a href="../index.html" style="color:#a9ec70;font-size:13px">← All labs</a><a href="../index.html" style="color:#78e5b1">返回實驗首頁</a></header><main><aside><h2 style="margin-top:0">01 / DEFINE WORLD</h2><textarea id="prompt">建立一個 30 × 20 公尺的智慧倉庫，配置六台 AMR、兩座機械手臂、十二排貨架，並模擬自主導航與避障。</textarea><button class="primary" id="generate">✦ 生成模擬場景</button><div class="hint" id="parse">支援中英文倉庫描述；尺寸、AMR、手臂與貨架數量。</div><h2>02 / 場景參數</h2><label>寬度（m）<input id="w" type="number" min="12" max="80" value="30"></label><label>深度（m）<input id="d" type="number" min="12" max="60" value="20"></label><label>AMR 車隊<input id="n" type="number" min="1" max="24" value="6"></label><label>機械手臂<input id="a" type="number" min="0" max="8" value="2"></label><label>貨架排數<input id="r" type="number" min="0" max="24" value="12"></label><button id="apply" style="width:100%">套用參數</button><h2>場景規劃／選用</h2><input id="endpoint" placeholder="HTTPS 規劃服務網址" style="width:100%;padding:8px;background:#121d29;color:white;border:1px solid #34495b"><button id="llm" style="width:100%;margin-top:6px">使用規劃 API 生成</button><p class="hint">選用外部伺服器；瀏覽器不儲存 API 金鑰。</p><h2>03 / 資產工作室</h2><div id="assetName" class="hint">杯子</div><button id="assetCup" style="width:100%">使用中空杯子範本</button><label>照片（杯子範本）<input id="assetPhoto" type="file" accept="image/*" style="width:130px"></label><img id="assetPreview" hidden style="max-width:100%;max-height:110px;object-fit:contain"><label>3D 模型<input id="assetFile" type="file" accept=".glb,.gltf,.obj,.stl" style="width:130px"></label><label>高度（m）<input id="assetHeight" type="number" value="0.12" min="0.03" max="3" step="0.01"></label><label>質量（kg）<input id="assetMass" type="number" value="0.25" min="0.01" max="100" step="0.01"></label><label>摩擦係數<input id="assetFriction" type="number" value="0.5" min="0" max="2" step="0.1"></label><label>恢復係數<input id="assetBounce" type="number" value="0.15" min="0" max="1" step="0.05"></label><label>釋放高度（m）<input id="assetDrop" type="number" value="1" min="0" max="5" step="0.1"></label><label>碰撞體<select id="assetCollider"><option value="compound">複合碰撞體（杯子）</option><option value="box">方盒</option><option value="hull">凸包</option></select></label><button class="primary" id="assetSpawn">插入／釋放資產</button><label>顯示實際碰撞體<input type="checkbox" id="assetDebug" checked></label><div class="row"><button id="assetClear">清除資產</button><button id="assetExport">匯出 GLB + JSON</button></div><p id="assetStatus" class="hint" role="status">照片模式僅估計杯子顏色，不執行 AI 重建。</p><p class="hint">資產從倉庫中央加入。獨立實驗請使用物理實驗室。</p><button id="labMode" style="width:100%">進入物理實驗室</button><div class="row"><button id="assetBall">釋放測試球</button><button id="assetPush">對最新資產施力</button></div><h2>04 / 匯出</h2><div class="row"><button id="json">場景 JSON</button><button id="usd">USD (.usda)</button></div><button id="isaac" style="width:100%">Isaac Sim Python</button><p class="hint">USD 為靜態場景與碰撞幾何；Python 腳本建立場景並啟動物理世界。非 Isaac Sim 內的即時 AMR 控制器。</p></aside><section class="stage"><div class="toolbar"><button id="play" class="on">Ⅱ 暫停</button><button id="reset">↻ 重置</button><button id="top">俯視</button><button id="orbit">3D 視角</button><button id="lidar" class="on">LiDAR</button><button id="paths" class="on">路徑</button><button id="block">+ 障礙物</button><button id="webgl">WebGL 3D</button><button id="drop">釋放貨物</button><button id="fail">AMR 故障／恢復</button><button id="batch">批次效能測試</button></div><canvas id="view"></canvas><div id="glview" style="display:none;height:min(70vh,720px);min-height:380px;position:relative"></div><div id="engineStatus" class="hint" style="padding:8px 14px">Canvas 備援模式 · WebGL 按需載入</div><div class="legend">● <span style="color:#78e5b1">AMR</span>　<span style="color:#f5b76a">■ 貨架</span><br>● <span style="color:#59bfff">LiDAR</span>　<span style="color:#ff7777">■ 障礙物</span><br>拖曳旋轉 · 滾輪縮放</div><div class="bottom"><div class="stat"><b id="clock">0.0</b><small>模擬時間／秒</small></div><div class="stat"><b id="done">0</b><small>完成搬運</small></div><div class="stat"><b id="wait">0</b><small>等待中的 AMR</small></div><div class="stat"><b id="hits">0</b><small>接觸次數</small></div></div></section><aside><div><h2 style="margin-top:0">04 / 即時車隊</h2><div id="fleet"></div><h2>模擬速度</h2><input id="speed" type="range" min="0.25" max="3" step="0.25" value="1"><small id="speedlabel">1×</small><h2>小地圖</h2><canvas id="mini"></canvas></div><div><h2>所選感測器</h2><div id="sensor" class="hint"></div><h2>事件紀錄</h2><div id="log" class="log"></div><p class="hint">A* 網格導航 · 圓形 AMR 碰撞範圍 · 動態讓行 · 射線 LiDAR · 運動學模擬</p></div></aside></main><footer style="padding:16px;color:#a4bbce">延伸學習： <a style="color:#78e5b1" href="https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/" target="_blank" rel="noopener">CAVEDU 技術教學</a> · <a style="color:#78e5b1" href="https://docs.isaacsim.omniverse.nvidia.com/latest/index.html" target="_blank" rel="noopener">NVIDIA Isaac Sim 官方文件</a></footer><script src="./main.js"></script>
-<script src="../tech-info.js" data-lab="asset"></script></html>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script><script type="module" src="./engine.js"></script>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WORLD FORGE / Simulation Studio | CAVEDU</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b10;
+      --bg-elevated: #0e1620;
+      --panel: #111b26;
+      --line: rgba(148, 184, 209, 0.14);
+      --line-strong: rgba(148, 184, 209, 0.28);
+      --fg: #eef4f8;
+      --muted: #93a7b8;
+      --accent: #a9ec70;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --danger: #f87171;
+      --font-sans: 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-display: 'Outfit', 'Noto Sans TC', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 13.5px/1.55 var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    a {
+      color: var(--cyan);
+      text-decoration: none;
+      transition: color 0.16s ease;
+    }
+    a:hover { color: var(--accent); }
+    header {
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 11, 16, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid rgba(169, 236, 112, 0.3);
+    }
+    h1 {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      margin: 0;
+      line-height: 1.2;
+    }
+    h1 span { color: var(--accent); }
+    .brand-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .nav-link {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .nav-link:hover {
+      color: var(--fg);
+      border-color: var(--accent);
+      background: rgba(169, 236, 112, 0.08);
+    }
+    main {
+      display: grid;
+      grid-template-columns: 316px minmax(0, 1fr) 256px;
+      min-height: calc(100vh - 60px);
+    }
+    aside {
+      padding: 16px;
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--line);
+      overflow-y: auto;
+    }
+    aside:last-child {
+      border-right: 0;
+      border-left: 1px solid var(--line);
+    }
+    .panel-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+    }
+    .panel-card:last-child { margin-bottom: 0; }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    h2 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 0;
+    }
+    .badge-mini {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.12);
+      border: 1px solid rgba(169, 236, 112, 0.28);
+    }
+    .sub-group {
+      padding-top: 10px;
+      margin-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .sub-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    textarea,
+    input[type="text"],
+    input[type="url"],
+    input[type="number"],
+    select {
+      background: #09111a;
+      border: 1px solid var(--line-strong);
+      color: var(--fg);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 13px;
+    }
+    textarea {
+      width: 100%;
+      height: 100px;
+      resize: vertical;
+      padding: 10px 11px;
+      line-height: 1.5;
+    }
+    input[type="number"] {
+      width: 78px;
+      padding: 5px 8px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      text-align: right;
+    }
+    input[type="file"] {
+      width: 140px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    select {
+      padding: 6px 8px;
+      max-width: 162px;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      color: var(--fg);
+      padding: 7px 11px;
+      cursor: pointer;
+      font: 600 12.5px/1.25 var(--font-sans);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    button:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--accent);
+    }
+    button.primary {
+      background: var(--accent);
+      color: #081506;
+      border-color: transparent;
+      font-weight: 700;
+      width: 100%;
+      margin: 8px 0;
+      padding: 9px 12px;
+    }
+    button.primary:hover {
+      background: #baf386;
+      color: #081506;
+    }
+    button.on {
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.55);
+      color: var(--accent);
+    }
+    .row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+    .row > * { flex: 1; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 7px 0;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--fg);
+    }
+    .hint, small, .muted {
+      color: var(--muted);
+    }
+    .hint {
+      font-size: 11.5px;
+      line-height: 1.55;
+      margin: 6px 0 0;
+    }
+    .asset-name-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--fg);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* Center Stage */
+    .stage {
+      position: relative;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 35%, #132131 0%, #080f17 100%);
+    }
+    .toolbar {
+      padding: 10px 14px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: rgba(14, 22, 32, 0.92);
+      border-bottom: 1px solid var(--line);
+    }
+    .stage-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 380px;
+    }
+    #view {
+      width: 100%;
+      height: min(70vh, 720px);
+      min-height: 380px;
+      display: block;
+      touch-action: none;
+    }
+    #glview {
+      width: 100%;
+      height: min(70vh, 720px);
+      min-height: 380px;
+      position: relative;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.78);
+    }
+    .legend {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 3;
+      pointer-events: none;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: #c5d6e4;
+      line-height: 1.75;
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      padding: 8px 11px;
+      border-radius: 10px;
+    }
+    .engine-bar {
+      padding: 8px 16px;
+      border-top: 1px solid var(--line);
+      background: rgba(11, 18, 28, 0.9);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .bottom {
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--bg-elevated);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(90px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .stat b {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 21px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .stat small {
+      display: block;
+      margin-top: 3px;
+      font-size: 11px;
+    }
+    #fleet {
+      max-height: 310px;
+      overflow: auto;
+    }
+    .bot {
+      padding: 8px 9px;
+      margin-bottom: 5px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .bot:hover {
+      border-color: rgba(148, 184, 209, 0.35);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .bot span {
+      float: right;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--accent);
+    }
+    .bot.sel {
+      border-color: rgba(169, 236, 112, 0.55);
+      background: rgba(169, 236, 112, 0.08);
+      color: var(--fg);
+    }
+    #mini {
+      width: 100%;
+      height: 128px;
+      min-height: 0;
+      display: block;
+      background: #09111a;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+    }
+    .log {
+      font: 11px/1.65 var(--font-mono);
+      color: #9ab5ca;
+      max-height: 155px;
+      overflow: auto;
+      white-space: pre-wrap;
+      background: #09111a;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    footer {
+      padding: 16px 22px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12.5px;
+      background: var(--bg);
+    }
+    @media (max-width: 1040px) {
+      main { grid-template-columns: 280px minmax(0, 1fr); }
+      aside:last-child {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
+    }
+    @media (max-width: 680px) {
+      main { display: flex; flex-direction: column; }
+      .stage { order: -1; }
+      #view, #glview { height: 45vh; min-height: 300px; }
+      aside { border: 0; border-top: 1px solid var(--line); }
+      aside:last-child { display: block; }
+      .bottom { grid-template-columns: repeat(2, 1fr); }
+      header { padding: 12px 14px; }
+      h1 { font-size: 15px; }
+      .legend { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-group">
+      <a href="../index.html"><img class="brand-logo" src="../logo.png" alt="CAVEDU logo"></a>
+      <div>
+        <h1>WORLD FORGE <span>/ SIM</span></h1>
+        <span class="brand-sub">TEXT → SCENE → NAVIGATION · SIMREADY STUDIO</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="chip">WORLD ENGINE · v0.4</span>
+      <a class="nav-link" href="../index.html#labs">返回全部實驗 ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>01 / Define World</h2>
+          <span class="badge-mini">NL PARSER</span>
+        </div>
+        <textarea id="prompt">建立一個 30 × 20 公尺的智慧倉庫，配置六台 AMR、兩座機械手臂、十二排貨架，並模擬自主導航與避障。</textarea>
+        <button class="primary" id="generate">✦ 生成模擬場景</button>
+        <div class="hint" id="parse">支援中英文倉庫描述；尺寸、AMR、手臂與貨架數量。</div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>02 / 場景參數</h2>
+        </div>
+        <label>寬度（m）<input id="w" type="number" min="12" max="80" value="30"></label>
+        <label>深度（m）<input id="d" type="number" min="12" max="60" value="20"></label>
+        <label>AMR 車隊<input id="n" type="number" min="1" max="24" value="6"></label>
+        <label>機械手臂<input id="a" type="number" min="0" max="8" value="2"></label>
+        <label>貨架排數<input id="r" type="number" min="0" max="24" value="12"></label>
+        <button id="apply" style="width:100%;margin-top:6px">套用參數</button>
+        <div class="sub-group">
+          <span class="sub-label">場景規劃 API（選用）</span>
+          <input id="endpoint" type="text" placeholder="HTTPS 規劃服務網址" style="width:100%;padding:7px 9px">
+          <button id="llm" style="width:100%;margin-top:6px">使用規劃 API 生成</button>
+          <p class="hint">選用外部伺服器；瀏覽器不儲存 API 金鑰。</p>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>03 / 資產工作室</h2>
+          <span class="badge-mini">RAPIER 3D</span>
+        </div>
+        <div id="assetName" class="asset-name-pill">杯子</div>
+        <button id="assetCup" style="width:100%">使用中空杯子範本</button>
+        <label>照片（杯子範本）<input id="assetPhoto" type="file" accept="image/*"></label>
+        <img id="assetPreview" hidden style="max-width:100%;max-height:110px;object-fit:contain;border-radius:8px;border:1px solid var(--line);margin:6px 0">
+        <label>3D 模型<input id="assetFile" type="file" accept=".glb,.gltf,.obj,.stl"></label>
+
+        <div class="sub-group">
+          <span class="sub-label">剛體物理屬性</span>
+          <label>高度（m）<input id="assetHeight" type="number" value="0.12" min="0.03" max="3" step="0.01"></label>
+          <label>質量（kg）<input id="assetMass" type="number" value="0.25" min="0.01" max="100" step="0.01"></label>
+          <label>摩擦係數<input id="assetFriction" type="number" value="0.5" min="0" max="2" step="0.1"></label>
+          <label>恢復係數<input id="assetBounce" type="number" value="0.15" min="0" max="1" step="0.05"></label>
+          <label>釋放高度（m）<input id="assetDrop" type="number" value="1" min="0" max="5" step="0.1"></label>
+          <label>碰撞體
+            <select id="assetCollider">
+              <option value="compound">複合碰撞體（杯子）</option>
+              <option value="box">方盒</option>
+              <option value="hull">凸包</option>
+            </select>
+          </label>
+          <label>顯示實際碰撞體<input type="checkbox" id="assetDebug" checked></label>
+        </div>
+
+        <button class="primary" id="assetSpawn">插入／釋放資產</button>
+        <div class="row">
+          <button id="assetClear">清除資產</button>
+          <button id="assetExport">匯出 GLB + JSON</button>
+        </div>
+        <p id="assetStatus" class="hint" role="status">照片模式僅估計杯子顏色，不執行 AI 重建。</p>
+
+        <div class="sub-group">
+          <span class="sub-label">物理實驗室沙盒</span>
+          <p class="hint" style="margin:0 0 8px">資產從倉庫中央加入。獨立實驗請使用物理實驗室。</p>
+          <button id="labMode" style="width:100%">進入物理實驗室</button>
+          <div class="row">
+            <button id="assetBall">釋放測試球</button>
+            <button id="assetPush">對最新資產施力</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>04 / 場景匯出</h2>
+        </div>
+        <div class="row">
+          <button id="json">場景 JSON</button>
+          <button id="usd">USD (.usda)</button>
+        </div>
+        <button id="isaac" style="width:100%">Isaac Sim Python</button>
+        <p class="hint">USD 為靜態場景與碰撞幾何；Python 腳本建立場景並啟動物理世界。非 Isaac Sim 內的即時 AMR 控制器。</p>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="toolbar">
+        <button id="play" class="on">Ⅱ 暫停</button>
+        <button id="reset">↻ 重置</button>
+        <button id="top">俯視</button>
+        <button id="orbit">3D 視角</button>
+        <button id="lidar" class="on">LiDAR</button>
+        <button id="paths" class="on">路徑</button>
+        <button id="block">+ 障礙物</button>
+        <button id="webgl">WebGL 3D</button>
+        <button id="drop">釋放貨物</button>
+        <button id="fail">AMR 故障／恢復</button>
+        <button id="batch">批次效能測試</button>
+      </div>
+      <div class="stage-viewport">
+        <div class="hud-top-left">
+          <span class="hud-pill"><span id="wf-sim-dot" class="hud-dot live"></span><span id="wf-sim-hud">LIVE · A* FLEET</span></span>
+        </div>
+        <canvas id="view"></canvas>
+        <div id="glview" style="display:none;height:min(70vh,720px);min-height:380px;position:relative"></div>
+        <div class="legend">
+          ● <span style="color:#a9ec70">AMR</span> &nbsp; <span style="color:#f59e0b">■ 貨架</span><br>
+          ● <span style="color:#38bdf8">LiDAR</span> &nbsp; <span style="color:#f87171">■ 障礙物</span><br>
+          拖曳旋轉 · 滾輪縮放
+        </div>
+      </div>
+      <div id="engineStatus" class="engine-bar">Canvas 備援模式 · WebGL 按需載入</div>
+      <div class="bottom">
+        <div class="stat"><b id="clock">0.0</b><small>模擬時間／秒</small></div>
+        <div class="stat"><b id="done">0</b><small>完成搬運</small></div>
+        <div class="stat"><b id="wait">0</b><small>等待中的 AMR</small></div>
+        <div class="stat"><b id="hits">0</b><small>接觸次數</small></div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>05 / 即時車隊</h2>
+        </div>
+        <div id="fleet"></div>
+        <div class="sub-group">
+          <label style="margin:0 0 4px"><span>模擬速度</span><small id="speedlabel" style="font-family:var(--font-mono);color:var(--accent)">1×</small></label>
+          <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1">
+        </div>
+        <div class="sub-group">
+          <span class="sub-label">小地圖</span>
+          <canvas id="mini"></canvas>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h2>感測器與紀錄</h2>
+        </div>
+        <span class="sub-label">所選感測器</span>
+        <div id="sensor" class="hint" style="margin-top:0;margin-bottom:10px;font-family:var(--font-mono)"></div>
+        <span class="sub-label">事件紀錄</span>
+        <div id="log" class="log"></div>
+        <p class="hint">A* 網格導航 · 圓形 AMR 碰撞範圍 · 動態讓行 · 射線 LiDAR · 運動學模擬</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    延伸學習：
+    <a href="https://blog.cavedu.com/2026/11/18/isaac-simready-physics-authoring/" target="_blank" rel="noopener">CAVEDU 技術教學</a> ·
+    <a href="https://docs.isaacsim.omniverse.nvidia.com/latest/index.html" target="_blank" rel="noopener">NVIDIA Isaac Sim 官方文件</a>
+  </footer>
+
+  <script src="./main.js"></script>
+  <script src="../tech-info.js" data-lab="asset"></script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
+  <script type="module" src="./engine.js"></script>
+</body>
+</html>

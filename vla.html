@@ -6,11 +6,246 @@
   <title>VLA Labs | CAVEDU</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    canvas { width: 100%; height: auto; display: block; }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
-    #view { touch-action: none; }
-    #obs { max-width: 224px; }
+    .studio-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .studio-header-row p {
+      margin-bottom: 0;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 4px;
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(14, 22, 32, 0.8);
+      border: 1px solid var(--line);
+    }
+    .tabs button {
+      padding: 7px 12px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+    .vla-stage {
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .vla-stage canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 14px;
+    }
+    #view {
+      touch-action: none;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+    }
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    #specific:not(:empty) {
+      margin-top: 12px;
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+      align-items: stretch;
+    }
+    .telemetry-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+    }
+    .telemetry-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .telemetry-head h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .telemetry-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    #obs {
+      width: 220px;
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      align-self: center;
+    }
+    #output {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid var(--line);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      flex: 1;
+      max-height: 224px;
+      overflow-y: auto;
+    }
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .mode-pill.remote {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .section-label {
+      display: block;
+      margin: 16px 0 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .section-label.first {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .console-meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta p:last-child {
+      margin-bottom: 0;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 720px) {
+      .telemetry-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -19,28 +254,59 @@
     <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
   </header>
   <main>
-    <small>VISION · LANGUAGE · ACTION</small>
-    <h2 id="heading">VLA Playground</h2>
-    <p id="desc"></p>
-    <nav class="tabs" id="tabs"></nav>
+    <div class="studio-header-row">
+      <div>
+        <small>VISION · LANGUAGE · ACTION STUDIO</small>
+        <h2 id="heading">VLA Playground</h2>
+        <p id="desc"></p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="VLA 實驗模式"></nav>
     <div class="labgrid">
       <section>
-        <canvas id="view" width="800" height="480"></canvas>
-        <p id="status" role="status">就緒</p>
-        <div class="controls">
-          <button id="run">執行任務</button>
-          <button id="step" class="secondary">單步</button>
-          <button id="random" class="secondary">隨機配置</button>
-          <button id="stop" class="danger">停止</button>
-          <button id="reset" class="ghost">重置場景</button>
+        <div class="canvas-shell vla-stage">
+          <canvas id="view" width="800" height="480"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">STANDBY · VLA SANDBOX</span></span>
+          </div>
+          <div class="hud-top-right">
+            <span class="hud-pill" id="step-hud">STEP 0 · H=8</span>
+          </div>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="run">執行任務</button>
+            <button id="step" class="secondary">單步</button>
+            <button id="random" class="secondary">隨機配置</button>
+            <button id="stop" class="danger">停止</button>
+            <button id="reset" class="ghost">重置場景</button>
+          </div>
+          <p id="status" role="status">就緒</p>
         </div>
         <div id="specific"></div>
-        <h3>虛擬 RGB 觀測</h3>
-        <canvas id="obs" width="224" height="224"></canvas>
-        <h3>Action chunk / 狀態</h3>
-        <pre id="output"></pre>
+        <div class="telemetry-grid">
+          <div class="telemetry-card">
+            <div class="telemetry-head">
+              <h3>虛擬 RGB 觀測</h3>
+              <span class="telemetry-tag">224×224</span>
+            </div>
+            <canvas id="obs" width="224" height="224"></canvas>
+          </div>
+          <div class="telemetry-card">
+            <div class="telemetry-head">
+              <h3>Action chunk / 狀態</h3>
+              <span class="telemetry-tag">JSON STREAM</span>
+            </div>
+            <pre id="output"></pre>
+          </div>
+        </div>
       </section>
       <aside class="panel">
+        <div class="console-head">
+          <h3>VLA 策略與指令控制台</h3>
+          <span id="policy-pill" class="mode-pill">RULE POLICY</span>
+        </div>
+        <span class="section-label first">自然語言指令</span>
         <label>自然語言指令<textarea id="prompt" rows="3">Put the red cube into the blue container.</textarea></label>
         <label>預設任務
           <select id="preset">
@@ -51,6 +317,8 @@
             <option>Move the balloon to the safe area.</option>
           </select>
         </label>
+
+        <span class="section-label">策略與推論介面</span>
         <label>控制策略
           <select id="policy">
             <option value="rule">Browser rule-based policy</option>
@@ -58,6 +326,8 @@
           </select>
         </label>
         <label>遠端 HTTPS endpoint<input id="endpoint" placeholder="https://your-server.example/predict"></label>
+
+        <span class="section-label">動作塊與速度</span>
         <label>
           <span class="slider-head"><span>Action horizon</span><output id="hv">8</output></span>
           <input id="horizon" type="range" min="1" max="16" value="8">
@@ -66,10 +336,13 @@
           <span class="slider-head"><span>動作速度</span><output id="sv">6</output></span>
           <input id="speed" type="range" min="1" max="12" value="6">
         </label>
-        <p>本頁預設是規則式代理，使用場景真值，而非神經網路視覺辨識。平面運動學與抓取附著是教育近似，不是真實機器人動力學。遠端模式須自行提供轉接器；不直接相容 OpenPI WebSocket 協定。</p>
-        <p>技術：Canvas 2D、JavaScript、平面 IK、Fetch JSON、Action Chunk、資料匯出。</p>
-        <p><a href="https://github.com/Physical-Intelligence/openpi">OpenPI</a> · <a href="https://github.com/huggingface/lerobot">LeRobot</a> · <a href="https://github.com/NVIDIA/Isaac-GR00T">GR00T</a> · <a href="https://github.com/openvla/openvla">OpenVLA</a> · <a href="vla-adapter.html">推論介面說明</a></p>
-        <p>π0、π0-FAST、π0.5、π0.6 等模型僅作為延伸研究對象；本網站沒有內建其權重，也不宣稱執行真實模型。</p>
+
+        <div class="console-meta">
+          <p>本頁預設是規則式代理，使用場景真值，而非神經網路視覺辨識。平面運動學與抓取附著是教育近似，不是真實機器人動力學。遠端模式須自行提供轉接器；不直接相容 OpenPI WebSocket 協定。</p>
+          <p>技術：Canvas 2D、JavaScript、平面 IK、Fetch JSON、Action Chunk、資料匯出。</p>
+          <p><a href="https://github.com/Physical-Intelligence/openpi">OpenPI</a> · <a href="https://github.com/huggingface/lerobot">LeRobot</a> · <a href="https://github.com/NVIDIA/Isaac-GR00T">GR00T</a> · <a href="https://github.com/openvla/openvla">OpenVLA</a> · <a href="vla-adapter.html">推論介面說明</a></p>
+          <p>π0、π0-FAST、π0.5、π0.6 等模型僅作為延伸研究對象；本網站沒有內建其權重，也不宣稱執行真實模型。</p>
+        </div>
       </aside>
     </div>
   </main>

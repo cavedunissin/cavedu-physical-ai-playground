@@ -39,6 +39,12 @@ STANDALONE_PAGES = [
     ("engineering.html", "#generate"),
     ("soft-grasping.html", "#lift"),
     ("lab01.html", "#run"),
+    ("microduck.html", "#push"),
+    ("quadruped.html", "#push"),
+    ("bimanual.html", "#play"),
+    ("tactile.html", "#play"),
+    ("quadrotor.html", "#play"),
+    ("dexterous-hand.html", "#scene"),
     ("worldforge/index.html", "#generate"),
 ]
 

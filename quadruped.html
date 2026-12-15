@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>3D 四足機器狗步態與抗推擠實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .qp-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .qp-header-row p {
+      margin-bottom: 0;
+    }
+    .qp-stage {
+      height: 520px;
+      min-height: 380px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .qp-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .qp-stage #scene:active {
+      cursor: grabbing;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.disturbed {
+      background: var(--amber);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .imu-hud {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 3;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+    }
+    /* Stage toolbar */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Contact phase diagram card */
+    .gait-card {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .gait-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .gait-card-head h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .foot-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .foot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      transition: all 0.12s ease;
+    }
+    .foot-pill.stance {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.5);
+      background: rgba(169, 236, 112, 0.12);
+    }
+    .foot-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    #gait-diagram {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      background: #09111a;
+    }
+    /* Right Control Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border: 1px solid rgba(169, 236, 112, 0.4);
+    }
+    .seg-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 6px 0 14px;
+    }
+    .seg-grid.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .seg-btn {
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+    .seg-btn:hover {
+      background: rgba(169, 236, 112, 0.12);
+      border-color: rgba(169, 236, 112, 0.45);
+      color: var(--fg);
+      transform: none;
+    }
+    .seg-btn.is-active {
+      background: var(--accent);
+      color: #070b10;
+      border-color: var(--accent);
+    }
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+    .console-meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+    @media (max-width: 640px) {
+      .qp-stage {
+        height: 360px;
+      }
+      .imu-hud {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="qp-header-row">
+      <div>
+        <small>12-DOF QUADRUPED LOCOMOTION · ANALYTICAL LEG IK</small>
+        <h2>3D 四足機器狗步態與抗推擠實驗室</h2>
+        <p>Go2 / Spot 風格 12 自由度四足機器人：切換 Trot／Walk／Bound／Stand 步態、測試斜坡與階梯地形適應，並以「側向推擠」觀察彈簧阻尼平衡恢復與四足接觸相位圖。</p>
+      </div>
+    </div>
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell qp-stage">
+          <canvas id="scene" width="800" height="520"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">LIVE · TROT · 60 FPS</span></span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · WASD 遙控移動</span>
+          <div class="imu-hud">
+            <span class="hud-pill" id="imu-readout">ROLL +0.0° · PITCH +0.0°</span>
+          </div>
+        </div>
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="push">側向推擠</button>
+            <button id="toggle" class="secondary">暫停模擬</button>
+            <button id="obstacle" class="secondary">切換地形障礙</button>
+            <button id="reset" class="ghost">重置姿態</button>
+          </div>
+          <p id="status" role="status">步態：Trot · 12-DOF 解析逆運動學運行中</p>
+        </div>
+        <div class="gait-card">
+          <div class="gait-card-head">
+            <h3>四足接觸相位圖（Foot Contact Phase Diagram）</h3>
+            <div class="foot-badges" aria-label="四足即時接觸狀態">
+              <span class="foot-pill stance" id="pill-fl"><span class="foot-dot"></span>FL 左前</span>
+              <span class="foot-pill" id="pill-fr"><span class="foot-dot"></span>FR 右前</span>
+              <span class="foot-pill" id="pill-rl"><span class="foot-dot"></span>RL 左後</span>
+              <span class="foot-pill stance" id="pill-rr"><span class="foot-dot"></span>RR 右後</span>
+            </div>
+          </div>
+          <canvas id="gait-diagram" width="720" height="150"></canvas>
+        </div>
+      </section>
+      <aside class="panel">
+        <div class="console-head">
+          <h3>步態與姿態控制台</h3>
+          <span id="gait-pill" class="mode-pill">TROT</span>
+        </div>
+
+        <span class="section-tag">步態模式（Gait）</span>
+        <div class="seg-grid" role="group" aria-label="步態切換">
+          <button type="button" class="seg-btn is-active" data-gait="trot">Trot</button>
+          <button type="button" class="seg-btn" data-gait="walk">Walk</button>
+          <button type="button" class="seg-btn" data-gait="bound">Bound</button>
+          <button type="button" class="seg-btn" data-gait="stand">Stand</button>
+        </div>
+
+        <span class="section-tag">地形障礙（Terrain）</span>
+        <div class="seg-grid three" role="group" aria-label="地形切換">
+          <button type="button" class="seg-btn is-active" data-terrain="flat">平坦地面</button>
+          <button type="button" class="seg-btn" data-terrain="ramp">斜坡</button>
+          <button type="button" class="seg-btn" data-terrain="step">階梯</button>
+        </div>
+
+        <label>
+          <span class="slider-head"><span>前進速度 (m/s)</span><output id="speed-val">+0.45</output></span>
+          <input id="speed" type="range" min="-0.8" max="1.2" step="0.05" value="0.45">
+        </label>
+        <label>
+          <span class="slider-head"><span>轉向角速度 (rad/s)</span><output id="turn-val">+0.00</output></span>
+          <input id="turn" type="range" min="-1.2" max="1.2" step="0.05" value="0">
+        </label>
+        <label>
+          <span class="slider-head"><span>機身高度 (m)</span><output id="height-val">0.30</output></span>
+          <input id="height" type="range" min="0.22" max="0.37" step="0.01" value="0.30">
+        </label>
+        <label>
+          <span class="slider-head"><span>俯仰角 Pitch</span><output id="pitch-val">+0°</output></span>
+          <input id="pitch" type="range" min="-18" max="18" step="1" value="0">
+        </label>
+        <label>
+          <span class="slider-head"><span>翻滾角 Roll</span><output id="roll-val">+0°</output></span>
+          <input id="roll" type="range" min="-18" max="18" step="1" value="0">
+        </label>
+
+        <div class="console-meta">
+          <p>每條腿包含髖部側擺（Abduction）、大腿（Thigh）與小腿（Knee）共 3 軸，由即時解析 2-Link IK 計算足端軌跡；側向推擠會觸發彈簧阻尼側傾與反射性步態回復。</p>
+          <p>
+            <a href="so101.html">SO-101 動力學</a> ·
+            <a href="lab01.html">Lab #01 物理引擎</a> ·
+            <a href="soft-grasping.html">Lab #02 柔性夾取</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="quadruped.js"></script>
+  <script src="tech-info.js?v=5" data-lab="quadruped"></script>
+</body>
+</html>
