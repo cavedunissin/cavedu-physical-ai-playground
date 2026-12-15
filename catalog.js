@@ -443,8 +443,68 @@ function resourceLinks(id) {
   );
 }
 
+const REAL_THUMBS = {
+  microduck: 'thumbs/microduck.jpg',
+  quadruped: 'thumbs/quadruped.jpg',
+  so101: 'thumbs/so101.jpg',
+  bimanual: 'thumbs/bimanual.jpg',
+  softgrasp: 'thumbs/softgrasp.jpg',
+  gemini: 'thumbs/gemini.jpg',
+  umi: 'thumbs/umi.jpg',
+  dexhand: 'thumbs/dexhand.jpg',
+  tactile: 'thumbs/tactile.jpg',
+  human: 'thumbs/human.jpg'
+};
+const _thumbImgCache = new Map();
+
+function drawRealThumb(c, x, id, t) {
+  const src = REAL_THUMBS[id];
+  if (!src || typeof Image === 'undefined') return false;
+  let entry = _thumbImgCache.get(id);
+  if (!entry) {
+    const img = new Image();
+    entry = { img, loaded: false, failed: false, canvases: new Set() };
+    img.onload = () => {
+      entry.loaded = true;
+      for (const cv of entry.canvases) {
+        if (cv.isConnected) thumbnail(cv, id, 0);
+      }
+      entry.canvases.clear();
+    };
+    img.onerror = () => { entry.failed = true; };
+    img.src = src;
+    _thumbImgCache.set(id, entry);
+  }
+  if (entry.failed) return false;
+  if (!entry.loaded) {
+    entry.canvases.add(c);
+    return false;
+  }
+  const w = c.width;
+  const h = c.height;
+  const img = entry.img;
+  const zoom = 1 + (t > 0 ? 0.035 * Math.sin(t * 0.05) + 0.035 : 0);
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight) * zoom;
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  const dx = (w - dw) * 0.5;
+  const dy = (h - dh) * 0.5;
+  x.save();
+  x.clearRect(0, 0, w, h);
+  x.drawImage(img, dx, dy, dw, dh);
+  // Subtle bottom vignette for seamless card integration
+  const vig = x.createLinearGradient(0, h * 0.6, 0, h);
+  vig.addColorStop(0, 'rgba(7, 11, 16, 0)');
+  vig.addColorStop(1, 'rgba(7, 11, 16, 0.55)');
+  x.fillStyle = vig;
+  x.fillRect(0, 0, w, h);
+  x.restore();
+  return true;
+}
+
 function thumbnail(c, id, t = 0) {
   const x = c.getContext('2d');
+  if (drawRealThumb(c, x, id, t)) return;
   const w = c.width;
   const h = c.height;
   const phase = t * 0.03;
