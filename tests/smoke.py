@@ -45,6 +45,8 @@ STANDALONE_PAGES = [
     ("tactile.html", "#play"),
     ("quadrotor.html", "#play"),
     ("dexterous-hand.html", "#scene"),
+    ("gemini-robotics.html", "#run"),
+    ("umi.html", "#record"),
     ("worldforge/index.html", "#generate"),
 ]
 

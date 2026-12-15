@@ -211,6 +211,81 @@
       backdrop-filter: blur(8px);
       pointer-events: none;
     }
+    .dex-stage.cam-active .hud-telemetry {
+      bottom: 200px;
+    }
+    .cam-wrap {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      width: 236px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      background: #070b10;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+      z-index: 5;
+      transition: border-color 0.2s ease;
+    }
+    .cam-wrap[hidden] {
+      display: none;
+    }
+    .cam-wrap.tracking {
+      border-color: rgba(169, 236, 112, 0.65);
+    }
+    .cam-wrap video {
+      width: 100%;
+      height: auto;
+      transform: scaleX(-1);
+      display: block;
+    }
+    .cam-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border-radius: 0;
+      pointer-events: none;
+    }
+    .cam-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--fg);
+      background: rgba(7, 11, 16, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.28);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .cam-badge.active {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.5);
+    }
+    .pinch-meter {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .pinch-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      transition: width 0.08s linear;
+    }
     .stage-toolbar {
       display: flex;
       align-items: center;
@@ -420,9 +495,9 @@
   <main>
     <div class="dex-header-row">
       <div>
-        <small>IN-HAND MANIPULATION · 16-DOF DEXTEROUS HAND</small>
+        <small>IN-HAND MANIPULATION · WONIK ALLEGRO HAND 16-DOF</small>
         <h2>多指靈巧手翻轉方塊實驗室</h2>
-        <p>四指多關節（MCP / PIP / DIP）靈巧機械手進行掌內方塊翻轉與指尖操控；即時視覺化 3D 接觸點、庫倫摩擦錐（Friction Cones）與防滑裕度遙測。</p>
+        <p>搭載官方 Wonik Allegro Hand 四指 16 自由度（MuJoCo Menagerie STL 模型）進行掌內方塊翻轉、MediaPipe 21 點手勢即時遙操作與指尖操控；即時視覺化 3D 接觸點、庫倫摩擦錐（Friction Cones）與防滑裕度遙測。</p>
       </div>
     </div>
     <div class="labgrid">
@@ -466,12 +541,20 @@
               <span id="fb-ring" class="f-badge contact">無名指</span>
             </div>
           </div>
+          <div id="cam-wrap" class="cam-wrap" hidden>
+            <video id="video" muted playsinline></video>
+            <canvas id="hand-overlay" width="320" height="240"></canvas>
+            <span id="cam-badge" class="cam-badge">等待手部進入畫面…</span>
+            <div class="pinch-meter"><div id="pinch-fill" class="pinch-fill"></div></div>
+          </div>
         </div>
         <div class="stage-toolbar">
           <div class="controls">
             <button type="button" id="toggle-play">暫停</button>
             <button type="button" id="step-flip" class="secondary">單次 90° 翻轉</button>
             <button type="button" id="toggle-cones" class="secondary">摩擦錐：開</button>
+            <button type="button" id="camera" class="secondary">啟用手勢遙操作</button>
+            <button type="button" id="stop" class="danger">關閉攝影機</button>
             <button type="button" id="reset" class="ghost">重置</button>
           </div>
           <p id="status" role="status">自動翻轉模式 · 觀察指尖接觸點與庫倫摩擦錐</p>
@@ -533,6 +616,7 @@
             <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span>臨界滑動</span>
             <span class="legend-item"><span class="legend-swatch" style="background:#f87171"></span>打滑 SLIP</span>
           </div>
+          <p style="margin-top:10px;font-size:11px;opacity:0.84;">3D 模型來源：<a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/wonik_allegro" target="_blank" rel="noopener" style="color:var(--cyan);">Wonik Allegro Hand / MuJoCo Menagerie</a>（BSD-3-Clause License）。</p>
         </div>
       </aside>
     </div>

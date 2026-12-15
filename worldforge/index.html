@@ -486,6 +486,27 @@
       h1 { font-size: 15px; }
       .legend { display: none; }
     }
+    .prompt-examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 4px;
+    }
+    .prompt-chip {
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #cfe6f7;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .prompt-chip:hover {
+      background: rgba(169, 236, 112, 0.16);
+      border-color: rgba(169, 236, 112, 0.5);
+      color: var(--accent);
+    }
   </style>
 </head>
 <body>
@@ -511,8 +532,16 @@
           <span class="badge-mini">NL PARSER</span>
         </div>
         <textarea id="prompt">建立一個 30 × 20 公尺的智慧倉庫，配置六台 AMR、兩座機械手臂、十二排貨架，並模擬自主導航與避障。</textarea>
+        <div class="prompt-examples" role="group" aria-label="範例提示詞">
+          <button type="button" class="prompt-chip" data-prompt="建立一個 30 × 20 公尺的智慧倉庫，配置六台 AMR、兩座機械手臂、十二排貨架，並模擬自主導航與避障。">標準智慧倉</button>
+          <button type="button" class="prompt-chip" data-prompt="建立一個 50 × 36 公尺的大型電商物流中心，部署 16 台 AMR、6 座揀貨機械手臂、20 排高密度貨架。">大型電商倉</button>
+          <button type="button" class="prompt-chip" data-prompt="打造 18 × 14 公尺的緊湊型無人微倉，配置 4 台 AMR、4 座機械手臂、6 排貨架測試高密度會車。">緊湊無人微倉</button>
+          <button type="button" class="prompt-chip" data-prompt="建立 42 × 28 公尺的半導體無塵室產線，配置 12 台 AMR 晶圓搬運車、8 座機械手臂、8 排機台貨架。">無塵室產線</button>
+          <button type="button" class="prompt-chip" data-prompt="Create a 36x24m smart fulfillment center with 10 AMRs, 4 robotic arms, and 14 racks for multi-agent navigation.">EN Fulfillment</button>
+          <button type="button" class="prompt-chip" data-prompt="Build a 24x18m robotics test arena with 8 AMRs, 2 arms, and 4 racks for narrow-aisle collision avoidance.">EN Stress Test</button>
+        </div>
         <button class="primary" id="generate">✦ 生成模擬場景</button>
-        <div class="hint" id="parse">支援中英文倉庫描述；尺寸、AMR、手臂與貨架數量。</div>
+        <div class="hint" id="parse">點擊上方範例或自行輸入中英文倉庫描述（尺寸、AMR、手臂與貨架數量）。</div>
       </div>
 
       <div class="panel-card">
@@ -663,6 +692,16 @@
   </footer>
 
   <script src="./main.js"></script>
+  <script>
+    document.querySelectorAll('.prompt-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ta = document.getElementById('prompt');
+        const gen = document.getElementById('generate');
+        if (ta) ta.value = btn.dataset.prompt || '';
+        if (gen) gen.click();
+      });
+    });
+  </script>
   <script src="../tech-info.js" data-lab="asset"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"}}</script>
   <script type="module" src="./engine.js"></script>

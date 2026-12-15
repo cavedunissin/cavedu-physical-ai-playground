@@ -209,12 +209,30 @@ function config() {
       slider('lean', '軀幹傾角（度）', -45, 45, 1, 0);
       slider('knee', '膝關節彎曲（度）', 0, 65, 1, 15);
       slider('arm', '手臂抬升（度）', -70, 70, 1, 0);
-      action('中立姿勢', () => {
-        setSlider('lean', 0);
-        setSlider('knee', 0);
-        setSlider('arm', 0);
+      slider('pushMag', '推力擾動（N）', 40, 260, 10, 130);
+      action('施加推力擾動', () => {
+        const dir = s.hPushDir || 1;
+        s.hPushDir = -dir;
+        const F = (p.pushMag || 130) * dir;
+        s.hPushForce = F;
+        s.hPushTimer = 0.55;
+        const imp = F / 35;
+        s.hDynAnkleVel += imp * 0.145;
+        s.hDynHipVel += imp * 0.24;
+        s.hDynArmVel -= imp * 0.52;
       });
-      note('平面靜態關節模型，即時計算加權質心（COM）投影與足部支撐多邊形裕度。');
+      note('Unitree G1／Atlas 風格矢狀面人形平衡實驗室：即時計算各肢段質心、整體 CoM 投影、足跟／足尖地面反力（GRF）與踝關節力矩。點按「施加推力擾動」或直接點擊畫布兩側可施加水平衝擊。');
+      c.onpointerdown = e => {
+        const pt = pos(e);
+        const dir = pt.x < 400 ? 1 : -1;
+        const F = (p.pushMag || 130) * dir;
+        s.hPushForce = F;
+        s.hPushTimer = 0.55;
+        const imp = F / 35;
+        s.hDynAnkleVel += imp * 0.145;
+        s.hDynHipVel += imp * 0.24;
+        s.hDynArmVel -= imp * 0.52;
+      };
       break;
     case 'drone':
     case 'gap':
@@ -281,7 +299,17 @@ function reset() {
     arr: 0,
     done: 0,
     fail: false,
-    rr: 0
+    rr: 0,
+    hDynAnkle: 0,
+    hDynAnkleVel: 0,
+    hDynHip: 0,
+    hDynHipVel: 0,
+    hDynArm: 0,
+    hDynArmVel: 0,
+    hPushTimer: 0,
+    hPushForce: 0,
+    hPushDir: 1,
+    hTrail: []
   };
   running = true;
   $('toggle').textContent = '暫停';
@@ -363,6 +391,760 @@ const METRIC_LABELS = {
   Seed: '隨機種子',
   Annotations: '標註數'
 };
+
+function drawHumanLab(dt) {
+  const rad = Math.PI / 180;
+  const MASS = 35.0; // Unitree G1-class humanoid mass (kg)
+  const WEIGHT = MASS * 9.81; // 343.35 N
+  const PX_TO_M = 0.0025; // 1 px = 2.5 mm (96 px foot = 24 cm)
+
+  // Spring-damper sagittal balance dynamics (ankle + hip + arm counterbalance)
+  if (dt > 0) {
+    const kpA = 26, kdA = 5.0;
+    const kpH = 38, kdH = 6.6;
+    const kpR = 18, kdR = 3.5;
+
+    s.hDynAnkleVel += (-kpA * s.hDynAnkle - kdA * s.hDynAnkleVel) * dt;
+    s.hDynAnkle = clamp(s.hDynAnkle + s.hDynAnkleVel * dt, -0.52, 0.52);
+
+    s.hDynHipVel += (-kpH * s.hDynHip - kdH * s.hDynHipVel) * dt;
+    s.hDynHip = clamp(s.hDynHip + s.hDynHipVel * dt, -0.62, 0.62);
+
+    s.hDynArmVel += (-kpR * s.hDynArm - kdR * s.hDynArmVel) * dt;
+    s.hDynArm = clamp(s.hDynArm + s.hDynArmVel * dt, -1.05, 1.05);
+
+    if (s.hPushTimer > 0) {
+      s.hPushTimer = Math.max(0, s.hPushTimer - dt);
+    }
+  }
+
+  // Subtle idle servo micro-stabilization
+  const idleSway = Math.sin(t * 2.1) * 0.0045;
+  const k = p.knee * rad;
+  const leanCmd = p.lean * rad;
+  const armCmd = p.arm * rad;
+
+  // Foot geometry & support polygon on force plate
+  const groundY = 396;
+  const ank = { x: 400, y: 378 };
+  const heelEdge = 360;
+  const toeEdge = 456;
+  const heelPadX = 368;
+  const toePadX = 448;
+  const supCenter = (heelEdge + toeEdge) * 0.5; // 408
+  const supHalf = (toeEdge - heelEdge) * 0.5; // 48
+
+  // Sagittal kinematics (shin, thigh, torso, head, arms)
+  const L_SHIN = 74;
+  const L_THIGH = 76;
+  const L_TORSO = 86;
+  const L_NECK = 16;
+  const L_UARM = 52;
+  const L_FARM = 46;
+
+  const dynAnk = s.hDynAnkle + idleSway;
+  const shinAngle = k * 0.58 + dynAnk;
+  const thighAngle = -k * 0.54 + dynAnk;
+  const torsoAngle = leanCmd + dynAnk * 0.78 + s.hDynHip;
+  const headAngle = torsoAngle * 0.62 - dynAnk * 0.25;
+
+  const knee = {
+    x: ank.x + L_SHIN * Math.sin(shinAngle),
+    y: ank.y - L_SHIN * Math.cos(shinAngle)
+  };
+  const hip = {
+    x: knee.x + L_THIGH * Math.sin(thighAngle),
+    y: knee.y - L_THIGH * Math.cos(thighAngle)
+  };
+  const shoulder = {
+    x: hip.x + L_TORSO * Math.sin(torsoAngle),
+    y: hip.y - L_TORSO * Math.cos(torsoAngle)
+  };
+  const neck = {
+    x: shoulder.x + L_NECK * Math.sin(torsoAngle),
+    y: shoulder.y - L_NECK * Math.cos(torsoAngle)
+  };
+  const head = {
+    x: neck.x + 17 * Math.sin(headAngle),
+    y: neck.y - 17 * Math.cos(headAngle)
+  };
+
+  // Counterbalance arm kinematics (upper arm + elbow + forearm)
+  const upperArmAngle = armCmd + s.hDynArm - torsoAngle * 0.22;
+  const elbowBend = 0.32 + Math.max(0, armCmd * 0.25) + Math.abs(s.hDynArm) * 0.22;
+  const elbow = {
+    x: shoulder.x + L_UARM * Math.sin(upperArmAngle),
+    y: shoulder.y + L_UARM * Math.cos(upperArmAngle)
+  };
+  const foreArmAngle = upperArmAngle + elbowBend;
+  const wrist = {
+    x: elbow.x + L_FARM * Math.sin(foreArmAngle),
+    y: elbow.y + L_FARM * Math.cos(foreArmAngle)
+  };
+
+  // Far-side arm & leg (slight 3D depth offset + subtle phase)
+  const farShiftX = -11;
+  const farShiftY = -3;
+  const farAnk = { x: ank.x + farShiftX, y: ank.y + farShiftY };
+  const farKnee = { x: knee.x + farShiftX + 3, y: knee.y + farShiftY };
+  const farHip = { x: hip.x + farShiftX * 0.55, y: hip.y + farShiftY * 0.7 };
+  const farShoulder = { x: shoulder.x + farShiftX * 0.65, y: shoulder.y + farShiftY * 0.7 };
+  const farUArmA = upperArmAngle - 0.14 - s.hDynArm * 0.35;
+  const farElbow = {
+    x: farShoulder.x + L_UARM * Math.sin(farUArmA),
+    y: farShoulder.y + L_UARM * Math.cos(farUArmA)
+  };
+  const farWrist = {
+    x: farElbow.x + L_FARM * Math.sin(farUArmA + elbowBend + 0.08),
+    y: farElbow.y + L_FARM * Math.cos(farUArmA + elbowBend + 0.08)
+  };
+
+  // Segment-by-segment mass centroids (sums to 1.00)
+  const torsoMid = {
+    x: (hip.x + shoulder.x) * 0.5 - 3 * Math.cos(torsoAngle),
+    y: (hip.y + shoulder.y) * 0.5 - 3 * Math.sin(torsoAngle)
+  };
+  const armsMid = {
+    x: (shoulder.x * 0.3 + elbow.x * 0.45 + wrist.x * 0.25),
+    y: (shoulder.y * 0.3 + elbow.y * 0.45 + wrist.y * 0.25)
+  };
+  const thighMid = { x: (hip.x + knee.x) * 0.5, y: (hip.y + knee.y) * 0.5 };
+  const shinMid = { x: (knee.x + ank.x) * 0.5, y: (knee.y + ank.y) * 0.5 };
+
+  const segments = [
+    { name: 'HEAD', w: 0.07, x: head.x, y: head.y },
+    { name: 'TORSO', w: 0.43, x: torsoMid.x, y: torsoMid.y },
+    { name: 'PELVIS', w: 0.14, x: hip.x, y: hip.y },
+    { name: 'ARMS', w: 0.12, x: armsMid.x, y: armsMid.y },
+    { name: 'THIGHS', w: 0.14, x: thighMid.x, y: thighMid.y },
+    { name: 'SHINS', w: 0.10, x: shinMid.x, y: shinMid.y }
+  ];
+
+  let comX = 0;
+  let comY = 0;
+  for (const seg of segments) {
+    comX += seg.x * seg.w;
+    comY += seg.y * seg.w;
+  }
+
+  // Record CoM sway trail
+  if (dt > 0) {
+    s.hTrail.push([comX, comY]);
+    if (s.hTrail.length > 26) s.hTrail.shift();
+  }
+
+  // Balance, stability margin, ankle torque, and Heel/Toe GRF
+  const marginPx = supHalf - Math.abs(comX - supCenter);
+  const marginCm = marginPx * PX_TO_M * 100;
+  const balanced = marginPx >= 0;
+  const caution = balanced && marginPx < 13;
+  const recovering = balanced && (Math.abs(s.hDynAnkleVel) > 0.08 || Math.abs(s.hDynAnkle) > 0.03 || s.hPushTimer > 0);
+
+  const toeFrac = clamp((comX - heelPadX) / (toePadX - heelPadX), 0, 1);
+  const heelFrac = 1 - toeFrac;
+  const grfScale = 1 + clamp(s.hDynAnkleVel * 0.06, -0.12, 0.12);
+  const fToe = WEIGHT * toeFrac * grfScale;
+  const fHeel = WEIGHT * heelFrac * grfScale;
+
+  // Ankle restorative torque (N·m) around ankle pivot x = 400
+  const dxMeters = (comX - ank.x) * PX_TO_M;
+  const ankleTorque = WEIGHT * dxMeters + s.hDynAnkleVel * 8.5;
+  const maxTorque = 55;
+  const torqueRatio = clamp(ankleTorque / maxTorque, -1, 1);
+
+  // Subtle foot tip-off lift angle when CoM exits support polygon
+  let tipAngle = 0;
+  if (comX > toeEdge) tipAngle = clamp((comX - toeEdge) * 0.008, 0, 0.22);
+  else if (comX < heelEdge) tipAngle = -clamp((heelEdge - comX) * 0.008, 0, 0.22);
+
+  const accentCol = !balanced ? '#f87171' : caution ? '#f59e0b' : '#38bdf8';
+  const statusCol = !balanced ? '#f87171' : caution ? '#f59e0b' : '#a9ec70';
+
+  // --- Helper drawing routines (industrial metallic Unitree G1 / Atlas style) ---
+  function drawServoJoint(x, y, r, isFar) {
+    const ringCol = isFar ? 'rgba(56, 189, 248, 0.35)' : accentCol;
+    g.save();
+    // Outer machined bezel
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    const bezel = g.createLinearGradient(x - r, y - r, x + r, y + r);
+    bezel.addColorStop(0, isFar ? '#334155' : '#64748b');
+    bezel.addColorStop(1, isFar ? '#0f172a' : '#1e293b');
+    g.fillStyle = bezel;
+    g.fill();
+    g.strokeStyle = isFar ? 'rgba(148,184,209,0.22)' : 'rgba(203,213,225,0.55)';
+    g.lineWidth = 1.2;
+    g.stroke();
+
+    // Inner recessed housing
+    dot(x, y, r * 0.72, '#0b121c');
+
+    // Glowing cyan/status servo LED ring
+    if (!isFar) {
+      g.shadowColor = ringCol;
+      g.shadowBlur = 7;
+    }
+    ring(x, y, r * 0.56, ringCol, isFar ? 1.4 : 2.1);
+    g.shadowBlur = 0;
+
+    // Central bolt cap
+    dot(x, y, r * 0.25, isFar ? '#334155' : '#94a3b8');
+    dot(x - r * 0.07, y - r * 0.07, r * 0.09, 'rgba(255,255,255,0.65)');
+    g.restore();
+  }
+
+  function drawActuatorLimb(x1, y1, x2, y2, w1, w2, isFar, showPiston) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ang = Math.atan2(dy, dx);
+
+    g.save();
+    g.translate(x1, y1);
+    g.rotate(ang);
+
+    // Inner linear actuator / piston rod along posterior edge
+    if (showPiston) {
+      const pY = -Math.max(w1, w2) * 0.44;
+      g.strokeStyle = isFar ? '#334155' : '#64748b';
+      g.lineWidth = 3.5;
+      g.beginPath();
+      g.moveTo(len * 0.14, pY);
+      g.lineTo(len * 0.86, pY);
+      g.stroke();
+
+      g.strokeStyle = isFar ? '#475569' : '#cbd5e1';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(len * 0.24, pY);
+      g.lineTo(len * 0.78, pY);
+      g.stroke();
+    }
+
+    // Tapered metallic-charcoal armor shell
+    const h1 = w1 * 0.5;
+    const h2 = w2 * 0.5;
+    g.beginPath();
+    g.moveTo(0, -h1 * 0.82);
+    g.lineTo(len * 0.14, -h1);
+    g.lineTo(len * 0.86, -h2);
+    g.lineTo(len, -h2 * 0.78);
+    g.lineTo(len, h2 * 0.78);
+    g.lineTo(len * 0.86, h2);
+    g.lineTo(len * 0.14, h1);
+    g.lineTo(0, h1 * 0.82);
+    g.closePath();
+
+    const grad = g.createLinearGradient(0, -h1, 0, h1);
+    if (isFar) {
+      grad.addColorStop(0, '#1e293b');
+      grad.addColorStop(0.5, '#131c27');
+      grad.addColorStop(1, '#0c121a');
+    } else {
+      grad.addColorStop(0, '#364759');
+      grad.addColorStop(0.45, '#1e2b38');
+      grad.addColorStop(1, '#111923');
+    }
+    g.fillStyle = grad;
+    g.fill();
+    g.strokeStyle = isFar ? 'rgba(148,184,209,0.2)' : 'rgba(148,197,230,0.45)';
+    g.lineWidth = 1.1;
+    g.stroke();
+
+    // Sleek cyan telemetry accent stripe on near limb
+    if (!isFar) {
+      g.strokeStyle = !balanced ? 'rgba(248,113,113,0.75)' : 'rgba(56,189,248,0.72)';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(len * 0.22, h1 * 0.22);
+      g.lineTo(len * 0.78, h2 * 0.22);
+      g.stroke();
+    }
+
+    g.restore();
+  }
+
+  function drawFoot(ax, ay, isFar) {
+    const fHeel = isFar ? heelEdge + farShiftX : heelEdge;
+    const fToe = isFar ? toeEdge + farShiftX : toeEdge;
+    const fGround = isFar ? groundY + farShiftY : groundY;
+    const pivotX = tipAngle > 0 ? fToe : tipAngle < 0 ? fHeel : ax;
+
+    g.save();
+    g.translate(pivotX, fGround);
+    g.rotate(tipAngle);
+    g.translate(-pivotX, -fGround);
+
+    // Ankle clevis struts
+    g.strokeStyle = isFar ? '#334155' : '#94a3b8';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(ax - 6, ay);
+    g.lineTo(ax - 12, fGround - 8);
+    g.moveTo(ax + 6, ay);
+    g.lineTo(ax + 18, fGround - 8);
+    g.stroke();
+
+    // Sculpted aluminum foot chassis
+    g.beginPath();
+    g.moveTo(fHeel + 3, fGround - 4);
+    g.lineTo(fHeel + 6, fGround - 12);
+    g.lineTo(ax - 8, fGround - 17);
+    g.lineTo(ax + 12, fGround - 17);
+    g.lineTo(fToe - 14, fGround - 11);
+    g.lineTo(fToe - 2, fGround - 6);
+    g.lineTo(fToe, fGround - 3);
+    g.lineTo(fHeel, fGround - 3);
+    g.closePath();
+
+    const fGrad = g.createLinearGradient(0, fGround - 17, 0, fGround);
+    fGrad.addColorStop(0, isFar ? '#263342' : '#475569');
+    fGrad.addColorStop(1, isFar ? '#121a24' : '#1e293b');
+    g.fillStyle = fGrad;
+    g.fill();
+    g.strokeStyle = isFar ? 'rgba(148,184,209,0.22)' : 'rgba(203,213,225,0.5)';
+    g.lineWidth = 1.1;
+    g.stroke();
+
+    // Rubberized Heel & Toe Contact Pads
+    const heelGlow = !isFar ? `rgba(56, 189, 248, ${(0.25 + heelFrac * 0.75).toFixed(2)})` : '#0f172a';
+    const toeGlow = !isFar ? `rgba(169, 236, 112, ${(0.25 + toeFrac * 0.75).toFixed(2)})` : '#0f172a';
+    roundRect(fHeel, fGround - 4, 24, 4.5, 2, '#0b1118', heelGlow, 1.2);
+    roundRect(fToe - 26, fGround - 4, 26, 4.5, 2, '#0b1118', toeGlow, 1.2);
+
+    g.restore();
+  }
+
+  function drawArm(sh, el, wr, isFar) {
+    drawActuatorLimb(sh.x, sh.y, el.x, el.y, 15, 11, isFar, false);
+    drawActuatorLimb(el.x, el.y, wr.x, wr.y, 11, 8, isFar, true);
+    drawServoJoint(el.x, el.y, 6.2, isFar);
+
+    // Articulated 2-finger mechanical gripper at wrist
+    const ang = Math.atan2(wr.y - el.y, wr.x - el.x);
+    g.save();
+    g.translate(wr.x, wr.y);
+    g.rotate(ang);
+    roundRect(-3, -4.5, 9, 9, 2.5, isFar ? '#1e293b' : '#334155', isFar ? 'rgba(148,184,209,0.25)' : 'rgba(203,213,225,0.55)', 1);
+    g.strokeStyle = isFar ? '#475569' : '#94a3b8';
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(6, -3);
+    g.lineTo(13, -5);
+    g.lineTo(16, -2);
+    g.moveTo(6, 3);
+    g.lineTo(13, 5);
+    g.lineTo(16, 2);
+    g.stroke();
+    g.restore();
+  }
+
+  function drawTorsoAndBackpack() {
+    const ang = torsoAngle;
+    g.save();
+    g.translate(hip.x, hip.y);
+    g.rotate(ang);
+
+    // 1. Backpack Battery Module (rear of torso, negative X)
+    roundRect(-30, -80, 21, 56, 5, '#131c27', 'rgba(148,184,209,0.38)', 1.2);
+    // Cooling louver vents
+    for (let i = 0; i < 3; i++) {
+      roundRect(-27, -72 + i * 7, 13, 3, 1.5, '#090e14');
+    }
+    // Glowing battery telemetry bars
+    for (let i = 0; i < 4; i++) {
+      roundRect(-26, -44 + i * 4.5, 11, 2.4, 1, i === 0 ? '#38bdf8' : '#a9ec70');
+    }
+
+    // 2. Spine / Waist Actuator Core
+    roundRect(-10, -24, 22, 24, 5, '#1a2533', 'rgba(148,184,209,0.35)', 1.1);
+    line(-9, -12, 11, -12, '#64748b', 2.2);
+
+    // 3. Sculpted Armored Chest (Unitree G1 / Atlas profile)
+    g.beginPath();
+    g.moveTo(-13, -22);
+    g.lineTo(-15, -82);
+    g.lineTo(-4, -92);
+    g.lineTo(16, -88);
+    g.lineTo(23, -64);
+    g.lineTo(18, -32);
+    g.lineTo(11, -20);
+    g.closePath();
+
+    const chestGrad = g.createLinearGradient(-16, -90, 24, -22);
+    chestGrad.addColorStop(0, '#3b4d61');
+    chestGrad.addColorStop(0.5, '#1e2b38');
+    chestGrad.addColorStop(1, '#101822');
+    g.fillStyle = chestGrad;
+    g.fill();
+    g.strokeStyle = 'rgba(186,214,235,0.52)';
+    g.lineWidth = 1.3;
+    g.stroke();
+
+    // Chest armor seam & glowing front light strip
+    g.strokeStyle = 'rgba(148,184,209,0.28)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-6, -80);
+    g.lineTo(14, -74);
+    g.lineTo(16, -42);
+    g.stroke();
+
+    g.save();
+    g.shadowColor = accentCol;
+    g.shadowBlur = 9;
+    line(17, -74, 20, -56, accentCol, 3);
+    g.restore();
+
+    // Neck dual-strut collar
+    g.strokeStyle = '#64748b';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(-3, -90);
+    g.lineTo(-2, -104);
+    g.moveTo(5, -90);
+    g.lineTo(6, -104);
+    g.stroke();
+
+    g.restore();
+  }
+
+  function drawHead() {
+    g.save();
+    g.translate(neck.x, neck.y);
+    g.rotate(headAngle);
+
+    // Angular robotic helmet silhouette facing right
+    g.beginPath();
+    g.moveTo(-14, -4);
+    g.lineTo(-16, -22);
+    g.lineTo(-7, -32);
+    g.lineTo(11, -31);
+    g.lineTo(20, -21);
+    g.lineTo(18, -7);
+    g.lineTo(8, -2);
+    g.closePath();
+
+    const hGrad = g.createLinearGradient(-16, -32, 20, -2);
+    hGrad.addColorStop(0, '#475569');
+    hGrad.addColorStop(0.5, '#1f2d3d');
+    hGrad.addColorStop(1, '#0f1722');
+    g.fillStyle = hGrad;
+    g.fill();
+    g.strokeStyle = 'rgba(186,214,235,0.55)';
+    g.lineWidth = 1.25;
+    g.stroke();
+
+    // Curved dark-glass optical visor
+    g.beginPath();
+    g.moveTo(4, -26);
+    g.lineTo(18, -22);
+    g.lineTo(17, -11);
+    g.lineTo(5, -11);
+    g.closePath();
+    g.fillStyle = '#060c14';
+    g.fill();
+
+    // Glowing cyan LiDAR/camera visor slit
+    g.save();
+    g.shadowColor = accentCol;
+    g.shadowBlur = 8;
+    line(7, -18, 17, -17, accentCol, 2.4);
+    g.restore();
+
+    // Side IMU pod with pulsing status LED
+    roundRect(-10, -20, 10, 9, 2.5, '#0f172a', 'rgba(148,184,209,0.45)', 1);
+    const imuPulse = 0.55 + 0.45 * Math.sin(t * 6);
+    dot(-5, -15.5, 2.2, `rgba(245, 158, 11, ${imuPulse.toFixed(2)})`);
+
+    g.restore();
+  }
+
+  // =========================================================================
+  // 1. FORCE PLATE & FOOT SUPPORT POLYGON
+  // =========================================================================
+  // Studio floor line
+  line(36, groundY, W - 36, groundY, 'rgba(148, 184, 209, 0.25)', 1.5);
+
+  // Machined Force Plate Deck
+  roundRect(272, groundY, 272, 18, 4, '#111c28', 'rgba(148, 184, 209, 0.32)', 1.2);
+  for (let gx = 296; gx <= 520; gx += 16) {
+    const major = (gx - 408) % 32 === 0;
+    line(gx, groundY + 1, gx, groundY + (major ? 7 : 4), 'rgba(148, 184, 209, 0.28)', 1);
+  }
+  text(282, groundY + 13, 'FORCE PLATE', '#64748b', '600 9px "JetBrains Mono", monospace');
+
+  // Active Foot Support Polygon Bar
+  g.save();
+  g.shadowColor = statusCol;
+  g.shadowBlur = balanced ? 8 : 14;
+  roundRect(heelEdge, groundY - 2, toeEdge - heelEdge, 6, 3, statusCol);
+  g.restore();
+
+  // Support boundary vertical dashed guides
+  g.save();
+  g.setLineDash([3, 4]);
+  line(heelEdge, groundY - 26, heelEdge, groundY + 20, 'rgba(148, 184, 209, 0.35)', 1);
+  line(toeEdge, groundY - 26, toeEdge, groundY + 20, 'rgba(148, 184, 209, 0.35)', 1);
+  g.restore();
+
+  // =========================================================================
+  // 2. ARTICULATED MECHANICAL HUMANOID (Back-to-Front Depth Order)
+  // =========================================================================
+  // Far-side arm & leg (darker shading for 3D industrial depth)
+  drawArm(farShoulder, farElbow, farWrist, true);
+  drawFoot(farAnk.x, farAnk.y, true);
+  drawActuatorLimb(farAnk.x, farAnk.y, farKnee.x, farKnee.y, 17, 19, true, true);
+  drawActuatorLimb(farKnee.x, farKnee.y, farHip.x, farHip.y, 19, 24, true, true);
+  drawServoJoint(farAnk.x, farAnk.y, 7.5, true);
+  drawServoJoint(farKnee.x, farKnee.y, 8.5, true);
+
+  // Torso, Backpack Battery, and Sculpted Head
+  drawTorsoAndBackpack();
+  drawHead();
+
+  // Near-side leg (bright metallic-charcoal + cyan accents)
+  drawFoot(ank.x, ank.y, false);
+  drawActuatorLimb(ank.x, ank.y, knee.x, knee.y, 18, 21, false, true);
+  drawActuatorLimb(knee.x, knee.y, hip.x, hip.y, 21, 26, false, true);
+  drawServoJoint(ank.x, ank.y, 8.2, false);
+  drawServoJoint(knee.x, knee.y, 9.5, false);
+  drawServoJoint(hip.x, hip.y, 10.5, false);
+
+  // Near-side shoulder pauldron & counterbalance arm
+  drawArm(shoulder, elbow, wrist, false);
+  drawServoJoint(shoulder.x, shoulder.y, 8.5, false);
+
+  // =========================================================================
+  // 3. HEEL vs TOE GROUND REACTION FORCE (GRF) ARROWS
+  // =========================================================================
+  function drawGrfArrow(xPos, padX, forceN, label, col) {
+    const h = clamp((forceN / WEIGHT) * 86, 4, 96);
+    const baseY = groundY - 2;
+    const tipY = baseY - h;
+
+    // Leader tick from contact pad to force vector
+    g.save();
+    g.setLineDash([2, 3]);
+    line(padX, baseY - 2, xPos, baseY - 2, 'rgba(148,184,209,0.4)', 1);
+    g.restore();
+
+    if (forceN > 4) {
+      g.save();
+      g.shadowColor = col;
+      g.shadowBlur = 7;
+      line(xPos, baseY, xPos, tipY + 6, col, 3.2);
+      g.beginPath();
+      g.moveTo(xPos, tipY);
+      g.lineTo(xPos - 6, tipY + 10);
+      g.lineTo(xPos + 6, tipY + 10);
+      g.closePath();
+      g.fillStyle = col;
+      g.fill();
+      g.restore();
+    }
+    text(xPos, tipY - 16, label, col, '600 10px "JetBrains Mono", monospace', 'center');
+    text(xPos, tipY - 4, `${forceN.toFixed(0)} N`, '#eef4f8', '600 11px "JetBrains Mono", monospace', 'center');
+  }
+
+  drawGrfArrow(330, heelPadX, fHeel, 'GRF HEEL', '#38bdf8');
+  drawGrfArrow(486, toePadX, fToe, 'GRF TOE', '#a9ec70');
+
+  // =========================================================================
+  // 4. SEGMENT MASS CENTROIDS & WHOLE-BODY CoM PLUMB LINE
+  // =========================================================================
+  // Subtle CoM sway trail
+  if (s.hTrail.length > 2) {
+    g.beginPath();
+    s.hTrail.forEach(([tx, ty], idx) => (idx ? g.lineTo(tx, ty) : g.moveTo(tx, ty)));
+    g.strokeStyle = 'rgba(245, 158, 11, 0.32)';
+    g.lineWidth = 1.6;
+    g.stroke();
+  }
+
+  // Segment mass centroids (amber dots)
+  for (const seg of segments) {
+    dot(seg.x, seg.y, 4.2, 'rgba(245, 158, 11, 0.92)');
+    ring(seg.x, seg.y, 6.2, 'rgba(245, 158, 11, 0.38)', 1);
+  }
+
+  // Vertical CoM plumb line to foot support polygon
+  const comCol = balanced ? '#f59e0b' : '#f87171';
+  g.save();
+  g.setLineDash([5, 4]);
+  line(comX, comY + 12, comX, groundY, comCol, 2);
+  g.restore();
+
+  // Plumb projection marker on force plate
+  g.save();
+  g.shadowColor = comCol;
+  g.shadowBlur = 8;
+  g.beginPath();
+  g.moveTo(comX, groundY - 1);
+  g.lineTo(comX - 5.5, groundY - 9);
+  g.lineTo(comX + 5.5, groundY - 9);
+  g.closePath();
+  g.fillStyle = comCol;
+  g.fill();
+  g.restore();
+
+  // Aerospace-style Whole-Body CoM Crosshair
+  g.save();
+  g.shadowColor = comCol;
+  g.shadowBlur = 12;
+  dot(comX, comY, 9.5, '#0b121c');
+  ring(comX, comY, 9.5, comCol, 2.2);
+  // Two opposing filled quadrants
+  g.fillStyle = comCol;
+  g.beginPath();
+  g.moveTo(comX, comY);
+  g.arc(comX, comY, 8.5, 0, Math.PI * 0.5);
+  g.closePath();
+  g.fill();
+  g.beginPath();
+  g.moveTo(comX, comY);
+  g.arc(comX, comY, 8.5, Math.PI, Math.PI * 1.5);
+  g.closePath();
+  g.fill();
+  g.shadowBlur = 0;
+  line(comX - 15, comY, comX + 15, comY, comCol, 1.3);
+  line(comX, comY - 15, comX, comY + 15, comCol, 1.3);
+  g.restore();
+
+  // CoM floating callout tag
+  roundRect(comX + 14, comY - 11, 56, 18, 4, 'rgba(8, 14, 22, 0.84)', comCol, 1);
+  text(comX + 42, comY + 2, 'CoM', comCol, '700 10.5px "JetBrains Mono", monospace', 'center');
+
+  // =========================================================================
+  // 5. ACTIVE PUSH DISTURBANCE FORCE ARROW
+  // =========================================================================
+  if (s.hPushTimer > 0) {
+    const alpha = clamp(s.hPushTimer / 0.55, 0, 1);
+    const dir = s.hPushForce >= 0 ? 1 : -1;
+    const impactX = shoulder.x - dir * 24;
+    const impactY = shoulder.y + 24;
+    const arrowLen = 48 + Math.abs(s.hPushForce) * 0.28;
+    const startX = impactX - dir * arrowLen;
+
+    g.save();
+    g.globalAlpha = alpha;
+    g.shadowColor = '#fb7185';
+    g.shadowBlur = 12;
+
+    // Expanding impact ring
+    ring(impactX, impactY, 8 + (1 - alpha) * 22, '#fb7185', 2);
+
+    // Bold horizontal impulse arrow
+    line(startX, impactY, impactX - dir * 10, impactY, '#fb7185', 4.5);
+    g.beginPath();
+    g.moveTo(impactX, impactY);
+    g.lineTo(impactX - dir * 14, impactY - 8);
+    g.lineTo(impactX - dir * 14, impactY + 8);
+    g.closePath();
+    g.fillStyle = '#fb7185';
+    g.fill();
+    g.shadowBlur = 0;
+
+    // Force readout badge
+    const badgeX = dir > 0 ? startX - 6 : impactX + 10;
+    roundRect(badgeX, impactY - 30, 86, 20, 5, 'rgba(28, 10, 18, 0.9)', '#fb7185', 1.2);
+    text(badgeX + 43, impactY - 16, `F_ext ${Math.abs(s.hPushForce).toFixed(0)} N`, '#fecdd3', '700 10.5px "JetBrains Mono", monospace', 'center');
+    g.restore();
+  }
+
+  // =========================================================================
+  // 6. STUDIO HUD PANELS & BOTTOM GAUGE BAR
+  // =========================================================================
+  // Top-center balance status badge (clear of HTML top-left/top-right HUD pills)
+  const badgeText = !balanced
+    ? '⚠ TIP-OVER WARNING · 超出支撐面'
+    : recovering
+      ? '⚡ ACTIVE RECOVERY · 主動平衡回正'
+      : caution
+        ? '▲ MARGIN CAUTION · 接近支撐邊緣'
+        : '● BALANCED · 穩定站立';
+  const badgeBg = !balanced ? 'rgba(127, 29, 29, 0.85)' : caution ? 'rgba(120, 53, 15, 0.8)' : 'rgba(10, 22, 34, 0.82)';
+  roundRect(265, 14, 270, 24, 12, badgeBg, statusCol, 1.2);
+  text(400, 30, badgeText, statusCol, '600 11px "Noto Sans TC", sans-serif', 'center');
+
+  // Left Telemetry Card: Segment Mass Legend
+  roundRect(18, 60, 168, 126, 8, 'rgba(9, 16, 25, 0.78)', 'rgba(148, 184, 209, 0.22)', 1);
+  text(28, 78, 'BIOMECHANICS · 35 kg', '#94a3b8', '700 10px "JetBrains Mono", monospace');
+  const legendRows = [
+    ['Torso + Batt', '43% · 15.1 kg'],
+    ['Pelvis / Hip', '14% ·  4.9 kg'],
+    ['Thighs (×2)', '14% ·  4.9 kg'],
+    ['Arms (×2)', '12% ·  4.2 kg'],
+    ['Shins + Feet', '10% ·  3.5 kg'],
+    ['Head + IMU', ' 7% ·  2.5 kg']
+  ];
+  legendRows.forEach(([lbl, val], idx) => {
+    const ry = 95 + idx * 15;
+    dot(31, ry - 3.5, 2.8, '#f59e0b');
+    text(39, ry, lbl, '#cbd5e1', '10px "JetBrains Mono", monospace');
+    text(177, ry, val, '#94a3b8', '10px "JetBrains Mono", monospace', 'right');
+  });
+
+  // Right Telemetry Card: Live Balance Dynamics
+  roundRect(W - 186, 60, 168, 108, 8, 'rgba(9, 16, 25, 0.78)', 'rgba(148, 184, 209, 0.22)', 1);
+  text(W - 176, 78, 'LIVE TELEMETRY', '#94a3b8', '700 10px "JetBrains Mono", monospace');
+  const imuPitchDeg = (torsoAngle * 180 / Math.PI).toFixed(1);
+  const comOffsetVal = (comX - supCenter) * PX_TO_M * 100;
+  const comOffsetStr = `${comOffsetVal >= 0 ? '+' : ''}${comOffsetVal.toFixed(1)} cm`;
+  const telRows = [
+    ['IMU Pitch', `${imuPitchDeg}°`, '#38bdf8'],
+    ['CoM Offset', comOffsetStr, comCol],
+    ['Ankle τ', `${ankleTorque >= 0 ? '+' : ''}${ankleTorque.toFixed(1)} N·m`, Math.abs(torqueRatio) > 0.78 ? '#f87171' : '#a9ec70'],
+    ['Heel / Toe', `${(heelFrac * 100).toFixed(0)}% / ${(toeFrac * 100).toFixed(0)}%`, '#cbd5e1']
+  ];
+  telRows.forEach(([lbl, val, col], idx) => {
+    const ry = 98 + idx * 17;
+    text(W - 176, ry, lbl, '#94a3b8', '10.5px "JetBrains Mono", monospace');
+    text(W - 27, ry, val, col, '700 10.5px "JetBrains Mono", monospace', 'right');
+  });
+
+  // Bottom Dual Gauge Bar (y = 424..468)
+  roundRect(18, 424, W - 36, 44, 8, 'rgba(9, 16, 25, 0.88)', 'rgba(148, 184, 209, 0.24)', 1);
+
+  // Gauge 1 (Left): Stability Margin & CoM Support Bar
+  const g1x = 32, g1w = 344, g1y = 447;
+  text(g1x, 439, 'STABILITY MARGIN / SUPPORT POLYGON', '#94a3b8', '600 9.5px "JetBrains Mono", monospace');
+  text(g1x + g1w, 439, `${marginCm >= 0 ? '+' : ''}${marginCm.toFixed(1)} cm`, statusCol, '700 10px "JetBrains Mono", monospace', 'right');
+
+  // Track zones: red tip-over flanks, amber caution shoulders, green safe core
+  roundRect(g1x, g1y, g1w, 10, 5, 'rgba(248, 113, 113, 0.28)');
+  roundRect(g1x + g1w * 0.18, g1y, g1w * 0.64, 10, 3, 'rgba(245, 158, 11, 0.28)');
+  roundRect(g1x + g1w * 0.28, g1y, g1w * 0.44, 10, 3, 'rgba(169, 236, 112, 0.28)');
+  line(g1x + g1w * 0.5, g1y - 2, g1x + g1w * 0.5, g1y + 12, 'rgba(238,244,248,0.45)', 1.2);
+
+  // Live CoM needle on support bar (normalized: ±supHalf maps to ±32% of bar width)
+  const normCom = clamp((comX - supCenter) / supHalf, -1.55, 1.55);
+  const needleX = g1x + g1w * (0.5 + normCom * 0.32);
+  roundRect(needleX - 3, g1y - 3, 6, 16, 2, comCol, '#eef4f8', 1);
+
+  // Gauge 2 (Right): Ankle Torque Gauge
+  const g2x = 424, g2w = 344, g2y = 447;
+  const torqCol = Math.abs(torqueRatio) > 0.8 ? '#f87171' : Math.abs(torqueRatio) > 0.55 ? '#f59e0b' : '#38bdf8';
+  text(g2x, 439, 'ANKLE TORQUE τ (±55 N·m)', '#94a3b8', '600 9.5px "JetBrains Mono", monospace');
+  text(g2x + g2w, 439, `${ankleTorque >= 0 ? '+' : ''}${ankleTorque.toFixed(1)} N·m`, torqCol, '700 10px "JetBrains Mono", monospace', 'right');
+
+  roundRect(g2x, g2y, g2w, 10, 5, 'rgba(255, 255, 255, 0.08)');
+  const mid2 = g2x + g2w * 0.5;
+  const barLen = torqueRatio * (g2w * 0.48);
+  if (Math.abs(barLen) > 1) {
+    roundRect(barLen >= 0 ? mid2 : mid2 + barLen, g2y + 1, Math.abs(barLen), 8, 3, torqCol);
+  }
+  line(mid2, g2y - 2, mid2, g2y + 12, 'rgba(238,244,248,0.45)', 1.2);
+
+  // Update side-panel metrics for lab.html & tests/smoke.py
+  metrics = {
+    '重心偏移': comOffsetStr,
+    '支撐裕度': `${marginCm >= 0 ? '+' : ''}${marginCm.toFixed(1)} cm`,
+    '踝關節力矩': `${ankleTorque >= 0 ? '+' : ''}${ankleTorque.toFixed(1)} N·m`,
+    '足底反力': `${fHeel.toFixed(0)} / ${fToe.toFixed(0)} N`,
+    '平衡狀態': !balanced ? '傾倒警告' : recovering ? '主動回正' : '穩定平衡'
+  };
+}
 
 function tick(dt) {
   grid();
@@ -672,49 +1454,7 @@ function tick(dt) {
     }
 
     case 'human': {
-      const rad = Math.PI / 180;
-      const k = p.knee * rad;
-      const a = p.lean * rad;
-      const b = p.arm * rad;
-      const ank = { x: 400, y: 405 };
-      const knee = { x: 400 + 85 * Math.sin(k), y: 405 - 85 * Math.cos(k) };
-      const hip = { x: knee.x - 85 * Math.sin(k * 0.8), y: knee.y - 85 * Math.cos(k * 0.8) };
-      const head = { x: hip.x + 125 * Math.sin(a), y: hip.y - 125 * Math.cos(a) };
-      const shoulder = { x: hip.x + 95 * Math.sin(a), y: hip.y - 95 * Math.cos(a) };
-      const hand = { x: shoulder.x + 90 * Math.sin(b), y: shoulder.y + 90 * Math.cos(b) };
-      const com = (ank.x * 5 + knee.x * 15 + hip.x * 35 + head.x * 35 + hand.x * 10) / 100;
-      const balanced = Math.abs(com - 400) <= 35;
-
-      // Ground & support zone
-      line(160, 418, 640, 418, 'rgba(148, 184, 209, 0.28)', 2);
-      roundRect(365, 412, 70, 10, 5, balanced ? 'rgba(169, 236, 112, 0.85)' : 'rgba(248, 113, 113, 0.85)');
-
-      // COM plumb line
-      g.save();
-      g.setLineDash([5, 5]);
-      line(com, 90, com, 415, balanced ? '#f59e0b' : '#f87171', 2);
-      g.restore();
-      dot(com, 415, 5, balanced ? '#f59e0b' : '#f87171');
-      text(com + 8, 108, 'COM', balanced ? '#f59e0b' : '#f87171', '11px "JetBrains Mono", monospace');
-
-      // Links
-      line(ank.x, ank.y, knee.x, knee.y, '#38bdf8', 15);
-      line(knee.x, knee.y, hip.x, hip.y, '#38bdf8', 18);
-      line(hip.x, hip.y, head.x, head.y, '#a9ec70', 22);
-      line(shoulder.x, shoulder.y, hand.x, hand.y, '#c7f5a3', 11);
-
-      for (const j of [ank, knee, hip, shoulder]) {
-        dot(j.x, j.y, 7, '#0c1520');
-        ring(j.x, j.y, 7, '#eef4f8', 2);
-      }
-      dot(head.x, head.y, 20, '#dbe8f1');
-      ring(head.x, head.y, 20, '#38bdf8', 2);
-
-      metrics = {
-        '重心投影': com.toFixed(1),
-        '支撐裕度': (35 - Math.abs(com - 400)).toFixed(1),
-        '靜態平衡': balanced ? '範圍內' : '範圍外'
-      };
+      drawHumanLab(dt);
       break;
     }
 

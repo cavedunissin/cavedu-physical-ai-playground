@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>UMI 手持夾爪資料蒐集與遙操作實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .umi-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .umi-header-row p {
+      margin-bottom: 0;
+    }
+    .umi-stage {
+      height: 500px;
+      min-height: 380px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+    }
+    .umi-stage #scene {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      cursor: grab;
+    }
+    .umi-stage #scene:active {
+      cursor: grabbing;
+    }
+    .umi-stage #scene canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+    }
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.75);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.rec {
+      background: #ef4444;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
+    }
+    .hud-dot.replay {
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.07);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 2;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.18);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    /* Floating Hand Tracking PiP */
+    .cam-wrap {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 4;
+      width: 220px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #081018;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      line-height: 0;
+    }
+    .cam-wrap[hidden] {
+      display: none;
+    }
+    .cam-wrap.tracking {
+      border-color: rgba(169, 236, 112, 0.65);
+    }
+    .cam-wrap video {
+      width: 100%;
+      height: auto;
+      transform: scaleX(-1);
+      display: block;
+    }
+    .cam-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .cam-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--fg);
+      background: rgba(7, 11, 16, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.28);
+      pointer-events: none;
+    }
+    .cam-badge.active {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.5);
+    }
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #camstatus {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    /* Dual-Camera Fisheye Wrist-Cam & Telemetry Row */
+    .umi-lower-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .fisheye-card,
+    .telemetry-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-head h4 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .card-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    #fisheye-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      background: #060b12;
+    }
+    .aruco-strip {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .aruco-strip strong {
+      color: var(--accent);
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .stat-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.65);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+    }
+    .stat-box small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .stat-box strong {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--fg);
+    }
+    #metrics {
+      margin: 0;
+      white-space: pre-wrap;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    /* Right Control Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .mode-pill.hand {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .umi-toggle {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .umi-toggle input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+    }
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    @media (max-width: 900px) {
+      .umi-lower-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="umi-header-row">
+      <div>
+        <small>FLAGSHIP LAB · UNIVERSAL MANIPULATION INTERFACE</small>
+        <h2>UMI 手持夾爪資料蒐集與遙操作實驗室</h2>
+        <p>參考 Stanford / REAL Lab UMI 硬體架構：手持平行夾爪、頂部 115° 廣角魚眼相機、三組 ArUco 光學寬度標記與視覺慣性 SLAM 6-DoF 軌跡錄製。</p>
+      </div>
+    </div>
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell umi-stage">
+          <div id="scene"></div>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">LIVE · UMI 6-DOF TELEOP</span></span>
+            <span class="hud-pill" id="rec-hud">REC 0 幀</span>
+          </div>
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+          <span class="scene-hint">左鍵旋轉視角 · Shift+拖曳移動夾爪 · 滾輪縮放</span>
+          <div id="cam-wrap" class="cam-wrap" hidden>
+            <video id="handvideo" muted playsinline></video>
+            <canvas id="hand-overlay" width="320" height="240"></canvas>
+            <span id="cam-badge" class="cam-badge">等待手部進入畫面…</span>
+          </div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="record">開始錄製 Episode</button>
+            <button id="replay" class="secondary">重播軌跡</button>
+            <button id="export" class="secondary">匯出 UMI JSON</button>
+            <button id="camera" class="secondary">啟用手勢遙操作</button>
+            <button id="stop" class="danger">關閉手勢</button>
+            <button id="reset" class="ghost">重置場景</button>
+          </div>
+          <p id="camstatus" role="status">手勢遙操作未啟用</p>
+        </div>
+
+        <div class="umi-lower-grid">
+          <div class="fisheye-card">
+            <div class="card-head">
+              <h4>頂部魚眼腕部相機 (Wrist-Cam)</h4>
+              <span class="card-badge">115° FOV · ArUco</span>
+            </div>
+            <canvas id="fisheye-canvas" width="320" height="220"></canvas>
+            <div class="aruco-strip">
+              <span>偵測標記：<strong id="aruco-count">ID 0 / 1 / 2</strong></span>
+              <span>光學寬度：<strong id="optical-width">68.0 mm</strong></span>
+            </div>
+          </div>
+
+          <div class="telemetry-card">
+            <div class="card-head">
+              <h4>視覺慣性 SLAM 6-DoF 與資料蒐集遙測</h4>
+              <span class="card-badge" id="grasp-badge">OPEN</span>
+            </div>
+            <div class="telemetry-grid">
+              <div class="stat-box">
+                <small>TCP 位置 (X, Y, Z m)</small>
+                <strong id="pose-xyz">0.00, 0.34, 0.00</strong>
+              </div>
+              <div class="stat-box">
+                <small>姿態 (Yaw / Pitch)</small>
+                <strong id="pose-rot">0° / -35°</strong>
+              </div>
+              <div class="stat-box">
+                <small>夾爪開合寬度</small>
+                <strong id="pose-width">68.0 mm</strong>
+              </div>
+              <div class="stat-box">
+                <small>Episode 狀態</small>
+                <strong id="ep-stat">0 幀 · 0.0s</strong>
+              </div>
+            </div>
+            <p id="metrics" role="status">待機中：調整右側 6-DoF 滑桿、Shift+拖曳，或點擊「重播軌跡」觀看 UMI 示範抓取。</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>UMI 6-DoF 操控面板</h3>
+          <span id="mode-pill" class="mode-pill">手動遙操作</span>
+        </div>
+
+        <label>
+          <span class="slider-head"><span>X 左右位置 (m)</span><output id="xv">0.00</output></span>
+          <input id="px" type="range" min="-0.55" max="0.55" step="0.01" value="-0.22">
+        </label>
+        <label>
+          <span class="slider-head"><span>Y 高度 (m)</span><output id="yv">0.34</output></span>
+          <input id="py" type="range" min="0.08" max="0.62" step="0.01" value="0.34">
+        </label>
+        <label>
+          <span class="slider-head"><span>Z 前後位置 (m)</span><output id="zv">0.00</output></span>
+          <input id="pz" type="range" min="-0.38" max="0.38" step="0.01" value="0.00">
+        </label>
+        <label>
+          <span class="slider-head"><span>Yaw 偏航角 (°)</span><output id="yawv">0°</output></span>
+          <input id="yaw" type="range" min="-90" max="90" step="1" value="0">
+        </label>
+        <label>
+          <span class="slider-head"><span>Pitch 俯仰角 (°)</span><output id="pitchv">-35°</output></span>
+          <input id="pitch" type="range" min="-85" max="15" step="1" value="-35">
+        </label>
+        <label>
+          <span class="slider-head"><span>夾爪寬度 (mm)</span><output id="wv">68 mm</output></span>
+          <input id="width" type="range" min="4" max="85" step="1" value="68">
+        </label>
+
+        <label class="umi-toggle"><input type="checkbox" id="show-slam" checked> 顯示 3D SLAM 6-DoF 軌跡帶</label>
+        <label class="umi-toggle"><input type="checkbox" id="show-aruco" checked> 魚眼畫面疊加 ArUco 偵測框</label>
+
+        <div class="console-meta">
+          <p>硬體參考：Stanford / REAL Lab <strong>UMI (Universal Manipulation Interface)</strong> — 免實體機械臂即可蒐集跨本體操控示範資料，透過頂部魚眼相機同時追蹤環境與三組 ArUco 標記以反推夾爪開合寬度。</p>
+          <p>技術：Three.js PBR、雙視角即時魚眼相機投影（115° FOV）、ArUco 3D→2D 框選疊加、螺旋壓縮彈簧幾何、MediaPipe 21 點手勢遙操作與 UMI JSON 資料集匯出。</p>
+          <p><a href="https://umi-gripper.github.io/" target="_blank" rel="noopener">UMI 官方專案頁面 ↗</a> · <a href="so101.html">SO-101 遙操作</a> · <a href="soft-grasping.html">柔性物體抓取</a></p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="umi.js"></script>
+  <script src="tech-info.js?v=5" data-lab="umi"></script>
+</body>
+</html>

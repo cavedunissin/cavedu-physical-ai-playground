@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('scene');
@@ -14,29 +15,59 @@ const radToDegStr = r => {
   const d = Math.round((r * 180) / Math.PI);
   return `${d >= 0 ? '+' : ''}${d}°`;
 };
+// MuJoCo uses (w, x, y, z); Three.js Quaternion uses (x, y, z, w)
+const mjQuat = (w, x, y, z) => new THREE.Quaternion(x, y, z, w).normalize();
 
-// --- Geometry & Kinematics Constants (meters) ---
-const BASE_X = 0.27;
-const SHOULDER_Y = 0.082;
-const L1 = 0.165;
-const L2 = 0.155;
-const L_WRIST = 0.115; // 0.055 wrist housing + 0.060 gripper pinch center
-const CUBE_SIZE = 0.042;
-const PICK_POS = new THREE.Vector3(-0.13, CUBE_SIZE / 2, 0.14);
-const DROP_POS = new THREE.Vector3(0.13, CUBE_SIZE / 2, -0.14);
-const HANDOVER_POS = new THREE.Vector3(0.0, 0.24, 0.0);
+// --- Official SO-101 MuJoCo Menagerie Asset URLs & Exact Kinematics ---
+const SO101_ASSETS_URL =
+  'https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/robotstudio_so101/assets/';
+
+const SO101_STL_FILES = [
+  'base_motor_holder_so101_v1.stl',
+  'base_so101_v2.stl',
+  'sts3215_03a_v1.stl',
+  'waveshare_mounting_plate_so101_v2.stl',
+  'motor_holder_so101_base_v1.stl',
+  'rotation_pitch_so101_v1.stl',
+  'upper_arm_so101_v1.stl',
+  'under_arm_so101_v1.stl',
+  'motor_holder_so101_wrist_v1.stl',
+  'sts3215_03a_no_horn_v1.stl',
+  'wrist_roll_pitch_so101_v2.stl',
+  'wrist_roll_follower_so101_v1.stl',
+  'wrist_roll_follower_so101_camera_mount.stl',
+  'moving_jaw_so101_v1.stl'
+];
+
+// Exact kinematic parameters from robotstudio_so101/so101.xml (meters)
+const BASE_X = 0.29;
+const PEDESTAL_H = 0.012;
+const SHOULDER_X = 0.0388353;
+const R0 = 0.0303992;
+const Z0 = 0.1166;
+const L1 = Math.hypot(0.028, 0.11257);
+const ALPHA1 = Math.atan2(0.11257, 0.028);
+const L2 = Math.hypot(0.1349, 0.0052);
+const ALPHA2 = Math.atan2(0.0052, 0.1349);
+const EE_PINCH_Z = -0.090;
+const L_WRIST = 0.0611 + Math.abs(EE_PINCH_Z);
+
+const CUBE_SIZE = 0.038;
+const PICK_POS = new THREE.Vector3(-0.13, CUBE_SIZE / 2, 0.13);
+const DROP_POS = new THREE.Vector3(0.13, CUBE_SIZE / 2, -0.13);
+const HANDOVER_POS = new THREE.Vector3(0.0, 0.23, 0.0);
 
 const CAMERA_VIEWS = {
-  iso:      { pos: [0.0, 0.56, 0.78], target: [0.0, 0.16, 0.0] },
-  front:    { pos: [0.0, 0.28, 0.88], target: [0.0, 0.18, 0.0] },
-  top:      { pos: [0.0, 0.96, 0.08], target: [0.0, 0.08, 0.0] },
-  handover: { pos: [0.06, 0.34, 0.38], target: [0.0, 0.23, 0.0] }
+  iso:      { pos: [0.0, 0.56, 0.82], target: [0.0, 0.16, 0.0] },
+  front:    { pos: [0.0, 0.28, 0.90], target: [0.0, 0.18, 0.0] },
+  top:      { pos: [0.0, 0.98, 0.08], target: [0.0, 0.08, 0.0] },
+  handover: { pos: [0.06, 0.34, 0.40], target: [0.0, 0.23, 0.0] }
 };
 
 // --- Three.js Studio Scene ---
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b121b);
-scene.fog = new THREE.FogExp2(0x0b121b, 0.45);
+scene.fog = new THREE.FogExp2(0x0b121b, 0.44);
 
 const camera = new THREE.PerspectiveCamera(38, 800 / 540, 0.01, 20);
 camera.position.set(...CAMERA_VIEWS.iso.pos);
@@ -48,7 +79,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 
-// Studio IBL environment map
+// Studio IBL environment map (identical to so101.html)
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
 scene.environment = envRT.texture;
@@ -60,7 +91,7 @@ orbit.enableDamping = true;
 orbit.dampingFactor = 0.075;
 orbit.target.set(...CAMERA_VIEWS.iso.target);
 orbit.minDistance = 0.28;
-orbit.maxDistance = 1.9;
+orbit.maxDistance = 1.95;
 orbit.maxPolarAngle = Math.PI * 0.492;
 let camAnim = null;
 orbit.addEventListener('start', () => { camAnim = null; });
@@ -75,7 +106,7 @@ keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
 keyLight.shadow.camera.near = 0.2;
 keyLight.shadow.camera.far = 4.0;
-const sb = 0.65;
+const sb = 0.68;
 keyLight.shadow.camera.left = -sb;
 keyLight.shadow.camera.right = sb;
 keyLight.shadow.camera.top = sb;
@@ -92,7 +123,7 @@ const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.42);
 fillLight.position.set(-0.5, 0.5, 0.8);
 scene.add(fillLight);
 
-// --- Shared Studio Workbench & Pads ---
+// --- Shared Studio Workbench & Pedestals ---
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(5, 5),
   new THREE.MeshStandardMaterial({ color: 0x0d1620, roughness: 0.9, metalness: 0.12 })
@@ -108,24 +139,32 @@ grid.material.transparent = true;
 grid.material.opacity = 0.55;
 scene.add(grid);
 
-// Dual circular robot pedestals
+// Dual circular robot pedestals (cyan ring = Arm L, lime ring = Arm R)
 function addPedestal(x, accentHex) {
   const pad = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.082, 0.088, 0.012, 48),
+    new THREE.CylinderGeometry(0.092, 0.098, PEDESTAL_H, 56),
     new THREE.MeshStandardMaterial({ color: 0x162230, roughness: 0.42, metalness: 0.58 })
   );
-  pad.position.set(x, 0.006, 0);
+  pad.position.set(x, PEDESTAL_H / 2, 0);
   pad.receiveShadow = true;
   pad.castShadow = true;
   scene.add(pad);
 
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.086, 0.091, 48),
-    new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    new THREE.RingGeometry(0.096, 0.102, 56),
+    new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.set(x, 0.001, 0);
+  ring.position.set(x, 0.0012, 0);
   scene.add(ring);
+
+  const topTrim = new THREE.Mesh(
+    new THREE.RingGeometry(0.088, 0.092, 56),
+    new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+  );
+  topTrim.rotation.x = -Math.PI / 2;
+  topTrim.position.set(x, PEDESTAL_H + 0.0005, 0);
+  scene.add(topTrim);
 }
 addPedestal(-BASE_X, 0x38bdf8);
 addPedestal(BASE_X, 0xa9ec70);
@@ -133,7 +172,7 @@ addPedestal(BASE_X, 0xa9ec70);
 // Pick & Drop target pads
 function addZonePad(pos, colorHex) {
   const disc = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.044, 0.048, 0.003, 36),
+    new THREE.CylinderGeometry(0.042, 0.046, 0.003, 36),
     new THREE.MeshStandardMaterial({ color: 0x13202e, roughness: 0.65, metalness: 0.3 })
   );
   disc.position.set(pos.x, 0.0015, pos.z);
@@ -141,7 +180,7 @@ function addZonePad(pos, colorHex) {
   scene.add(disc);
 
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.046, 0.052, 48),
+    new THREE.RingGeometry(0.044, 0.050, 48),
     new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.58, side: THREE.DoubleSide })
   );
   ring.rotation.x = -Math.PI / 2;
@@ -173,7 +212,6 @@ const targetCube = new THREE.Mesh(new THREE.BoxGeometry(CUBE_SIZE, CUBE_SIZE, CU
 targetCube.castShadow = true;
 targetCube.receiveShadow = true;
 targetCube.position.copy(PICK_POS);
-// Subtle orientation trim on cube
 const cubeEdge = new THREE.LineSegments(
   new THREE.EdgesGeometry(new THREE.BoxGeometry(CUBE_SIZE + 0.001, CUBE_SIZE + 0.001, CUBE_SIZE + 0.001)),
   new THREE.LineBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.55 })
@@ -181,138 +219,174 @@ const cubeEdge = new THREE.LineSegments(
 targetCube.add(cubeEdge);
 scene.add(targetCube);
 
-// --- 6-DOF SO-101-Style Articulated Robot Arm Builder ---
-const matYellow = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.36, metalness: 0.08 });
-const matServo = new THREE.MeshStandardMaterial({ color: 0x1c2430, roughness: 0.32, metalness: 0.48 });
-const matMetal = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.72 });
-const matRubber = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.05 });
+// --- Authentic SO-101 PBR Materials (exact match to so101.html) ---
+const matYellowPLA = new THREE.MeshStandardMaterial({
+  color: new THREE.Color().setRGB(1.0, 0.82, 0.12, THREE.SRGBColorSpace),
+  roughness: 0.38,
+  metalness: 0.08
+});
+const matServoDark = new THREE.MeshStandardMaterial({
+  color: new THREE.Color().setRGB(0.14, 0.16, 0.20, THREE.SRGBColorSpace),
+  roughness: 0.32,
+  metalness: 0.42
+});
 
-function addBox(parent, w, h, d, mat, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  m.position.set(x, y, z);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
-function addCyl(parent, r, h, mat, x = 0, y = 0, z = 0, rotX = 0, rotZ = 0) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), mat);
-  m.position.set(x, y, z);
-  m.rotation.set(rotX, 0, rotZ);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
+// Shared geometry cache for all 14 official SO-101 STL meshes + camera primitives
+const stlCache = new Map();
+const camPcbGeo = new THREE.BoxGeometry(0.038, 0.038, 0.001);
+const camLensGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.0095, 24);
+camLensGeo.rotateX(Math.PI / 2); // MuJoCo cylinder axis is Z
 
-function createSO101Arm(baseX, facingYaw, accentHex) {
+// Exact visual geometry table transcribed verbatim from robotstudio_so101/so101.xml
+const SO101_VISUAL_PARTS = {
+  base: [
+    { file: 'base_motor_holder_so101_v1.stl',      pos: [-0.006365, -9.9e-5, -0.0024],   quat: [1, 1, 1, 1],   mat: matYellowPLA },
+    { file: 'base_so101_v2.stl',                   pos: [-0.006365, 0, -0.0024],         quat: [1, 1, 1, 1],   mat: matYellowPLA },
+    { file: 'sts3215_03a_v1.stl',                  pos: [0.0263353, 0, 0.0437],          quat: [1, 0, 0, 0],   mat: matServoDark },
+    { file: 'waveshare_mounting_plate_so101_v2.stl', pos: [-0.0309827, -0.000199, 0.0474], quat: [1, 1, 1, 1], mat: matYellowPLA }
+  ],
+  shoulder: [
+    { file: 'sts3215_03a_v1.stl',                  pos: [-0.030399, 0.000422, -0.0417],  quat: [1, 1, 1, -1],  mat: matServoDark },
+    { file: 'motor_holder_so101_base_v1.stl',      pos: [-0.067599, -0.0001778, 0.01585], quat: [1, 1, -1, 1], mat: matYellowPLA },
+    { file: 'rotation_pitch_so101_v1.stl',         pos: [0.012201, 2.2e-5, 0.0464],      quat: [1, -1, 0, 0],  mat: matYellowPLA }
+  ],
+  upper_arm: [
+    { file: 'sts3215_03a_v1.stl',                  pos: [-0.11257, -0.0155, 0.0187],     quat: [0, -1, 1, 0],  mat: matServoDark },
+    { file: 'upper_arm_so101_v1.stl',              pos: [-0.065085, 0.012, 0.0182],      quat: [0, 1, 0, 0],   mat: matYellowPLA }
+  ],
+  lower_arm: [
+    { file: 'under_arm_so101_v1.stl',              pos: [-0.06485, -0.032, 0.0182],      quat: [0, 1, 0, 0],   mat: matYellowPLA },
+    { file: 'motor_holder_so101_wrist_v1.stl',     pos: [-0.06485, -0.032, 0.018],       quat: [0, -1, 0, 0],  mat: matYellowPLA },
+    { file: 'sts3215_03a_v1.stl',                  pos: [-0.1224, 0.0052, 0.0187],       quat: [0, 0, 1, 0],   mat: matServoDark }
+  ],
+  wrist: [
+    { file: 'sts3215_03a_no_horn_v1.stl',          pos: [0, -0.0424, 0.0306],            quat: [1, 1, 1, -1],  mat: matServoDark },
+    { file: 'wrist_roll_pitch_so101_v2.stl',       pos: [0, -0.028, 0.0181],             quat: [1, -1, -1, -1], mat: matYellowPLA }
+  ],
+  gripper: [
+    { file: 'sts3215_03a_v1.stl',                  pos: [0.0077, 0.0001, -0.0234],       quat: [1, -1, 0, 0],  mat: matServoDark },
+    { file: 'wrist_roll_follower_so101_v1.stl',    pos: [0, -0.000218, 0.00095],         quat: [0, 1, 0, 0],   mat: matYellowPLA },
+    { file: 'wrist_roll_follower_so101_camera_mount.stl', pos: [0, -0.000218, 0.00095],  quat: [0, 1, 0, 0],   mat: matYellowPLA },
+    { geo: camPcbGeo,  pos: [-0.00101, 0.05958, -0.04515], quat: [0.95828, -0.285792, -0.001556, 0.004547], mat: matServoDark },
+    { geo: camLensGeo, pos: [-0.00298, 0.05669, -0.04954], quat: [0.95828, -0.285792, -0.001556, 0.004547], mat: matServoDark }
+  ],
+  moving_jaw: [
+    { file: 'moving_jaw_so101_v1.stl',             pos: [0, 0, 0.0189],                  quat: [1, 0, 0, 0],   mat: matYellowPLA }
+  ]
+};
+
+// --- Official 6-DOF SO-101 Kinematic Tree Builder ---
+function createSO101Arm(baseX, facingYaw) {
   const root = new THREE.Group();
-  root.position.set(baseX, 0, 0);
+  root.position.set(baseX, PEDESTAL_H, 0);
   root.rotation.y = facingYaw;
   scene.add(root);
 
-  // Fixed lower collar on pedestal
-  addCyl(root, 0.048, 0.024, matServo, 0, 0.024, 0);
+  // MuJoCo Z-up -> Three.js Y-up container
+  const mjRoot = new THREE.Group();
+  mjRoot.rotation.x = -Math.PI / 2;
+  root.add(mjRoot);
 
-  // J1: Base Yaw Turret
-  const j1 = new THREE.Group();
-  j1.position.set(0, 0.036, 0);
-  root.add(j1);
-  addCyl(j1, 0.042, 0.028, matYellow, 0, 0.014, 0);
-  addBox(j1, 0.044, 0.044, 0.052, matServo, 0, 0.036, 0);
-  // Subtle LED accent strip on turret
-  const led = new THREE.Mesh(
-    new THREE.BoxGeometry(0.014, 0.005, 0.054),
-    new THREE.MeshBasicMaterial({ color: accentHex })
-  );
-  led.position.set(0.018, 0.042, 0);
-  j1.add(led);
+  function makeJointBody(parent, pos, quat) {
+    const frame = new THREE.Group();
+    frame.position.set(...pos);
+    frame.quaternion.copy(mjQuat(...quat));
+    parent.add(frame);
 
-  // J2: Shoulder Pitch (at y = 0.082 world)
-  const j2 = new THREE.Group();
-  j2.position.set(0, SHOULDER_Y - 0.036, 0);
-  j1.add(j2);
-  addCyl(j2, 0.024, 0.058, matServo, 0, 0, 0, Math.PI / 2, 0);
-  addCyl(j2, 0.012, 0.062, matMetal, 0, 0, 0, Math.PI / 2, 0);
-  // Upper arm twin yellow PLA side rails + structural spine
-  addBox(j2, L1, 0.026, 0.010, matYellow, L1 / 2, 0, 0.018);
-  addBox(j2, L1, 0.026, 0.010, matYellow, L1 / 2, 0, -0.018);
-  addBox(j2, L1 * 0.72, 0.014, 0.028, matServo, L1 * 0.48, 0, 0);
-
-  // J3: Elbow Pitch
-  const j3 = new THREE.Group();
-  j3.position.set(L1, 0, 0);
-  j2.add(j3);
-  addCyl(j3, 0.021, 0.052, matServo, 0, 0, 0, Math.PI / 2, 0);
-  addCyl(j3, 0.010, 0.056, matMetal, 0, 0, 0, Math.PI / 2, 0);
-  // Forearm yellow contoured link
-  addBox(j3, L2, 0.022, 0.028, matYellow, L2 / 2, 0, 0);
-  addBox(j3, L2 * 0.55, 0.026, 0.018, matServo, L2 * 0.28, 0, 0);
-
-  // J4: Wrist Pitch
-  const j4 = new THREE.Group();
-  j4.position.set(L2, 0, 0);
-  j3.add(j4);
-  addCyl(j4, 0.017, 0.042, matServo, 0, 0, 0, Math.PI / 2, 0);
-  addBox(j4, 0.048, 0.024, 0.032, matYellow, 0.024, 0, 0);
-
-  // J5: Wrist Roll
-  const j5 = new THREE.Group();
-  j5.position.set(0.055, 0, 0);
-  j4.add(j5);
-  addCyl(j5, 0.016, 0.022, matServo, 0.008, 0, 0, 0, Math.PI / 2);
-  // Gripper palm crossbar
-  addBox(j5, 0.014, 0.068, 0.026, matServo, 0.024, 0, 0);
-
-  // J6: Articulated Parallel Gripper Jaws
-  const jawTop = new THREE.Group();
-  jawTop.position.set(0.031, 0.024, 0);
-  j5.add(jawTop);
-  addBox(jawTop, 0.044, 0.009, 0.018, matYellow, 0.022, 0, 0);
-  addBox(jawTop, 0.024, 0.004, 0.016, matRubber, 0.030, -0.005, 0);
-
-  const jawBot = new THREE.Group();
-  jawBot.position.set(0.031, -0.024, 0);
-  j5.add(jawBot);
-  addBox(jawBot, 0.044, 0.009, 0.018, matYellow, 0.022, 0, 0);
-  addBox(jawBot, 0.024, 0.004, 0.016, matRubber, 0.030, 0.005, 0);
-
-  // Exact pinch-center End-Effector anchor (0.055 + 0.060 = 0.115 from J4)
-  const eeAnchor = new THREE.Object3D();
-  eeAnchor.position.set(0.060, 0, 0);
-  j5.add(eeAnchor);
-
-  const state = { j1: 0, j2: 0.78, j3: -1.1, j4: 0.32, j5: 0, grip: 1 };
-
-  function applyJoints(q) {
-    state.j1 = q.j1;
-    state.j2 = q.j2;
-    state.j3 = q.j3;
-    state.j4 = q.j4;
-    state.j5 = q.j5;
-    state.grip = clamp(q.grip, 0, 1);
-
-    j1.rotation.y = state.j1;
-    j2.rotation.z = state.j2;
-    j3.rotation.z = state.j3;
-    j4.rotation.z = state.j4;
-    j5.rotation.x = state.j5;
-
-    // Jaw gap: closed = 0.0215 (snug on 0.042 cube), open = 0.036
-    const offset = 0.0215 + state.grip * 0.0155;
-    jawTop.position.y = offset;
-    jawBot.position.y = -offset;
+    const joint = new THREE.Group();
+    frame.add(joint);
+    return joint;
   }
 
-  return { root, baseX, facingYaw, eeAnchor, state, applyJoints };
+  const base = new THREE.Group();
+  mjRoot.add(base);
+
+  const shoulder  = makeJointBody(base,      [0.0388353, 0, 0.0624],            [0, 0, -1, 0]);
+  const upper_arm = makeJointBody(shoulder,  [-0.0303992, -0.0182778, -0.0542], [1, -1, -1, -1]);
+  const lower_arm = makeJointBody(upper_arm, [-0.11257, -0.028, 0],             [1, 0, 0, 1]);
+  const wrist     = makeJointBody(lower_arm, [-0.1349, 0.0052, 0],              [1, 0, 0, -1]);
+  const gripper   = makeJointBody(wrist,     [5.55112e-17, -0.0611, 0.0181],    [0.0172091, -0.0172091, 0.706897, 0.706897]);
+  const moving_jaw = makeJointBody(gripper,  [0.0202, 0.0188, -0.0234],         [1, 1, 0, 0]);
+
+  const linkNodes = { base, shoulder, upper_arm, lower_arm, wrist, gripper, moving_jaw };
+
+  // End-effector pinch-center anchor between fixed and moving jaws
+  const eeAnchor = new THREE.Object3D();
+  eeAnchor.position.set(0.008, 0, EE_PINCH_Z);
+  gripper.add(eeAnchor);
+
+  function attachMeshes(cache) {
+    for (const [linkName, parts] of Object.entries(SO101_VISUAL_PARTS)) {
+      const parent = linkNodes[linkName];
+      for (const p of parts) {
+        const geo = p.geo || cache.get(p.file);
+        if (!geo) continue;
+        const mesh = new THREE.Mesh(geo, p.mat);
+        mesh.position.set(...p.pos);
+        mesh.quaternion.copy(mjQuat(...p.quat));
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+      }
+    }
+  }
+
+  const state = { j1: 0, j2: -0.55, j3: 0.75, j4: 0.2, j5: 0, grip: 1 };
+
+  function applyJoints(q) {
+    state.j1 = clamp(q.j1, -1.91986, 1.91986);
+    state.j2 = clamp(q.j2, -1.74533, 1.74533);
+    state.j3 = clamp(q.j3, -1.69, 1.69);
+    state.j4 = clamp(q.j4, -1.65806, 1.65806);
+    state.j5 = clamp(q.j5, -2.74385, 2.84121);
+    state.grip = clamp(q.grip, 0, 1);
+
+    shoulder.rotation.z = state.j1;
+    upper_arm.rotation.z = state.j2;
+    lower_arm.rotation.z = state.j3;
+    wrist.rotation.z = state.j4;
+    gripper.rotation.z = state.j5;
+    // Snug 38mm cube grasp at grip=0 (0.28 rad), wide open at grip=1 (1.05 rad)
+    moving_jaw.rotation.z = 0.28 + state.grip * 0.77;
+  }
+
+  return { root, baseX, facingYaw, eeAnchor, state, applyJoints, attachMeshes };
 }
 
-const leftArm = createSO101Arm(-BASE_X, 0, 0x38bdf8);
-const rightArm = createSO101Arm(BASE_X, Math.PI, 0xa9ec70);
+const leftArm = createSO101Arm(-BASE_X, 0);
+const rightArm = createSO101Arm(BASE_X, Math.PI);
 
-// --- Analytical 6-DOF Arm IK ---
+// Load all 14 official SO-101 STL meshes ONCE in parallel and populate both arms
+let meshesLoaded = false;
+async function loadOfficialSO101Meshes() {
+  const loader = new STLLoader();
+  let doneCount = 0;
+  const tasks = SO101_STL_FILES.map(file =>
+    loader.loadAsync(SO101_ASSETS_URL + file).then(geo => {
+      stlCache.set(file, geo);
+      doneCount++;
+      if (!meshesLoaded && $('status')) {
+        $('status').textContent = `載入官方 SO-101 STL 模型中 (${doneCount}/${SO101_STL_FILES.length})...`;
+      }
+    })
+  );
+  try {
+    await Promise.all(tasks);
+    leftArm.attachMeshes(stlCache);
+    rightArm.attachMeshes(stlCache);
+    meshesLoaded = true;
+    evaluateScene(0);
+  } catch (err) {
+    console.error('SO-101 STL load error:', err);
+    if ($('status')) {
+      $('status').textContent = '部分 SO-101 STL 模型載入失敗，請檢查網路連線';
+    }
+  }
+}
+loadOfficialSO101Meshes();
+
+// --- Exact Analytical 6-DOF IK for Official SO-101 Kinematics ---
 function solveArmIK(arm, targetWorld, pitchTarget, rollTarget = 0, grip = 1) {
-  // Transform world target into arm-local frame (accounting for baseX & facingYaw)
   const wx = targetWorld.x - arm.baseX;
   const wz = targetWorld.z;
   const cosY = Math.cos(-arm.facingYaw);
@@ -320,18 +394,27 @@ function solveArmIK(arm, targetWorld, pitchTarget, rollTarget = 0, grip = 1) {
   const lx = wx * cosY + wz * sinY;
   const lz = -wx * sinY + wz * cosY;
 
-  const j1 = Math.atan2(-lz, lx);
-  const rEE = Math.hypot(lx, lz);
-  const yEE = targetWorld.y - SHOULDER_Y;
+  // Offset from base origin to shoulder_pan rotation center
+  const sx = lx - SHOULDER_X;
+  const sz = lz;
+
+  const j1 = clamp(Math.atan2(sz, sx), -1.919, 1.919);
+  const rEE = Math.hypot(sx, sz) - R0;
+  const yEE = targetWorld.y - (PEDESTAL_H + Z0);
 
   const rW = rEE - L_WRIST * Math.cos(pitchTarget);
   const yW = yEE - L_WRIST * Math.sin(pitchTarget);
 
-  const dist = clamp(Math.hypot(rW, yW), 0.04, L1 + L2 - 0.004);
-  const cosElbow = clamp((dist * dist - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1);
-  const j3 = -Math.acos(cosElbow); // Elbow-up configuration
-  const j2 = Math.atan2(yW, rW) - Math.atan2(L2 * Math.sin(j3), L1 + L2 * Math.cos(j3));
-  const j4 = pitchTarget - j2 - j3;
+  const dist = clamp(Math.hypot(rW, yW), 0.03, L1 + L2 - 0.002);
+  const cosBend = clamp((dist * dist - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1);
+  // Elbow-up configuration
+  const bend = Math.acos(cosBend);
+  const phi1 = Math.atan2(yW, rW) + Math.atan2(L2 * Math.sin(bend), L1 + L2 * Math.cos(bend));
+  const phi2 = phi1 - bend;
+
+  const j2 = clamp(ALPHA1 - phi1, -1.745, 1.745);
+  const j3 = clamp(ALPHA2 - j2 - phi2, -1.69, 1.69);
+  const j4 = clamp(-pitchTarget - j2 - j3, -1.658, 1.658);
 
   return { j1, j2, j3, j4, j5: rollTarget, grip };
 }
@@ -388,38 +471,36 @@ scene.add(clearLine);
 
 // --- Bimanual Choreography State Machine ---
 const P = {
-  L_READY:      { pos: new THREE.Vector3(-0.12, 0.21, 0.02), pitch: -0.25, roll: 0, grip: 1 },
-  L_ABOVE_PICK: { pos: new THREE.Vector3(-0.13, 0.135, 0.14), pitch: -Math.PI / 2, roll: 0, grip: 1 },
-  L_AT_PICK:    { pos: new THREE.Vector3(-0.13, CUBE_SIZE / 2, 0.14), pitch: -Math.PI / 2, roll: 0, grip: 1 },
-  L_GRASP_PICK: { pos: new THREE.Vector3(-0.13, CUBE_SIZE / 2, 0.14), pitch: -Math.PI / 2, roll: 0, grip: 0 },
-  L_LIFT_PICK:  { pos: new THREE.Vector3(-0.11, 0.19, 0.10), pitch: -0.65, roll: 0, grip: 0 },
+  L_READY:      { pos: new THREE.Vector3(-0.11, 0.22, 0.02), pitch: -0.25, roll: 0, grip: 1 },
+  L_ABOVE_PICK: { pos: new THREE.Vector3(-0.13, 0.115, 0.13), pitch: -1.25, roll: 0, grip: 1 },
+  L_AT_PICK:    { pos: new THREE.Vector3(-0.13, CUBE_SIZE / 2, 0.13), pitch: -Math.PI / 2, roll: 0, grip: 1 },
+  L_GRASP_PICK: { pos: new THREE.Vector3(-0.13, CUBE_SIZE / 2, 0.13), pitch: -Math.PI / 2, roll: 0, grip: 0 },
   L_HANDOVER:   { pos: HANDOVER_POS.clone(), pitch: 0, roll: 0, grip: 0 },
   L_RELEASE:    { pos: HANDOVER_POS.clone(), pitch: 0, roll: 0, grip: 1 },
-  L_RETRACT:    { pos: new THREE.Vector3(-0.085, 0.24, 0.0), pitch: 0, roll: 0, grip: 1 },
+  L_RETRACT:    { pos: new THREE.Vector3(-0.085, 0.23, 0.0), pitch: 0, roll: 0, grip: 1 },
 
-  R_READY:      { pos: new THREE.Vector3(0.12, 0.21, -0.02), pitch: -0.25, roll: 0, grip: 1 },
-  R_PRE_HAND:   { pos: new THREE.Vector3(0.075, 0.24, 0.0), pitch: 0, roll: Math.PI / 2, grip: 1 },
+  R_READY:      { pos: new THREE.Vector3(0.11, 0.22, -0.02), pitch: -0.25, roll: 0, grip: 1 },
+  R_PRE_HAND:   { pos: new THREE.Vector3(0.075, 0.23, 0.0), pitch: 0, roll: Math.PI / 2, grip: 1 },
   R_AT_HAND:    { pos: HANDOVER_POS.clone(), pitch: 0, roll: Math.PI / 2, grip: 1 },
   R_GRASP_HAND: { pos: HANDOVER_POS.clone(), pitch: 0, roll: Math.PI / 2, grip: 0 },
-  R_PULL_BACK:  { pos: new THREE.Vector3(0.085, 0.24, -0.04), pitch: -0.35, roll: 0.4, grip: 0 },
-  R_ABOVE_DROP: { pos: new THREE.Vector3(0.13, 0.135, -0.14), pitch: -Math.PI / 2, roll: 0, grip: 0 },
-  R_AT_DROP:    { pos: new THREE.Vector3(0.13, CUBE_SIZE / 2, -0.14), pitch: -Math.PI / 2, roll: 0, grip: 0 },
-  R_OPEN_DROP:  { pos: new THREE.Vector3(0.13, CUBE_SIZE / 2, -0.14), pitch: -Math.PI / 2, roll: 0, grip: 1 },
-  R_LIFT_DROP:  { pos: new THREE.Vector3(0.13, 0.145, -0.14), pitch: -Math.PI / 2, roll: 0, grip: 1 }
+  R_ABOVE_DROP: { pos: new THREE.Vector3(0.13, 0.115, -0.13), pitch: -1.25, roll: 0, grip: 0 },
+  R_AT_DROP:    { pos: new THREE.Vector3(0.13, CUBE_SIZE / 2, -0.13), pitch: -Math.PI / 2, roll: 0, grip: 0 },
+  R_OPEN_DROP:  { pos: new THREE.Vector3(0.13, CUBE_SIZE / 2, -0.13), pitch: -Math.PI / 2, roll: 0, grip: 1 },
+  R_LIFT_DROP:  { pos: new THREE.Vector3(0.13, 0.115, -0.13), pitch: -1.25, roll: 0, grip: 1 }
 };
 
 const PHASES = [
-  { name: 'APPROACH_PICK',    stage: 'pick',     dur: 0.95, owner: 'pick',  label: '左臂前往拾取區上方',         l0: P.L_READY,      l1: P.L_ABOVE_PICK, r0: P.R_READY,      r1: P.R_READY },
-  { name: 'DESCEND_PICK',     stage: 'pick',     dur: 0.65, owner: 'pick',  label: '左臂下降對準目標方塊',       l0: P.L_ABOVE_PICK, l1: P.L_AT_PICK,    r0: P.R_READY,      r1: P.R_READY },
-  { name: 'GRASP_LEFT',       stage: 'pick',     dur: 0.45, owner: 'left',  label: '左臂夾爪閉合夾取方塊',       l0: P.L_AT_PICK,    l1: P.L_GRASP_PICK, r0: P.R_READY,      r1: P.R_READY },
+  { name: 'APPROACH_PICK',    stage: 'pick',     dur: 0.95, owner: 'pick',  label: '左臂前往拾取區上方',           l0: P.L_READY,      l1: P.L_ABOVE_PICK, r0: P.R_READY,      r1: P.R_READY },
+  { name: 'DESCEND_PICK',     stage: 'pick',     dur: 0.65, owner: 'pick',  label: '左臂下降對準目標方塊',         l0: P.L_ABOVE_PICK, l1: P.L_AT_PICK,    r0: P.R_READY,      r1: P.R_READY },
+  { name: 'GRASP_LEFT',       stage: 'pick',     dur: 0.45, owner: 'left',  label: '左臂夾爪閉合夾取方塊',         l0: P.L_AT_PICK,    l1: P.L_GRASP_PICK, r0: P.R_READY,      r1: P.R_READY },
   { name: 'LIFT_TO_HANDOVER', stage: 'handover', dur: 1.15, owner: 'left',  label: '左臂抬升至空中交接點、右臂預備', l0: P.L_GRASP_PICK, l1: P.L_HANDOVER,   r0: P.R_READY,      r1: P.R_PRE_HAND },
-  { name: 'HANDOVER_ENGAGE',  stage: 'handover', dur: 0.65, owner: 'left',  label: '右臂 90° 正交切入交接點',     l0: P.L_HANDOVER,   l1: P.L_HANDOVER,   r0: P.R_PRE_HAND,   r1: P.R_AT_HAND },
-  { name: 'HANDOVER_GRASP',   stage: 'handover', dur: 0.50, owner: 'dual',  label: '雙臂同步夾持確認交接',       l0: P.L_HANDOVER,   l1: P.L_HANDOVER,   r0: P.R_AT_HAND,    r1: P.R_GRASP_HAND },
-  { name: 'HANDOVER_RELEASE', stage: 'handover', dur: 0.55, owner: 'right', label: '左臂釋放並退離，右臂接手',    l0: P.L_RELEASE,    l1: P.L_RETRACT,    r0: P.R_GRASP_HAND, r1: P.R_GRASP_HAND },
-  { name: 'CARRY_TO_DROP',    stage: 'place',    dur: 1.15, owner: 'right', label: '右臂搬運方塊至目標放置區',    l0: P.L_RETRACT,    l1: P.L_READY,      r0: P.R_GRASP_HAND, r1: P.R_ABOVE_DROP },
-  { name: 'DESCEND_PLACE',    stage: 'place',    dur: 0.65, owner: 'right', label: '右臂緩降放置方塊',           l0: P.L_READY,      l1: P.L_READY,      r0: P.R_ABOVE_DROP, r1: P.R_AT_DROP },
-  { name: 'RELEASE_DROP',     stage: 'place',    dur: 0.55, owner: 'drop',  label: '右臂放開方塊並抬升',         l0: P.L_READY,      l1: P.L_READY,      r0: P.R_OPEN_DROP,  r1: P.R_LIFT_DROP },
-  { name: 'RETURN_HOME',      stage: 'return',   dur: 0.85, owner: 'drop',  label: '雙臂歸位準備下一輪循環',      l0: P.L_READY,      l1: P.L_READY,      r0: P.R_LIFT_DROP,  r1: P.R_READY }
+  { name: 'HANDOVER_ENGAGE',  stage: 'handover', dur: 0.65, owner: 'left',  label: '右臂 90° 正交切入交接點',       l0: P.L_HANDOVER,   l1: P.L_HANDOVER,   r0: P.R_PRE_HAND,   r1: P.R_AT_HAND },
+  { name: 'HANDOVER_GRASP',   stage: 'handover', dur: 0.50, owner: 'dual',  label: '雙臂同步夾持確認交接',         l0: P.L_HANDOVER,   l1: P.L_HANDOVER,   r0: P.R_AT_HAND,    r1: P.R_GRASP_HAND },
+  { name: 'HANDOVER_RELEASE', stage: 'handover', dur: 0.55, owner: 'right', label: '左臂釋放並退離，右臂接手',      l0: P.L_RELEASE,    l1: P.L_RETRACT,    r0: P.R_GRASP_HAND, r1: P.R_GRASP_HAND },
+  { name: 'CARRY_TO_DROP',    stage: 'place',    dur: 1.15, owner: 'right', label: '右臂搬運方塊至目標放置區',      l0: P.L_RETRACT,    l1: P.L_READY,      r0: P.R_GRASP_HAND, r1: P.R_ABOVE_DROP },
+  { name: 'DESCEND_PLACE',    stage: 'place',    dur: 0.65, owner: 'right', label: '右臂緩降放置方塊',             l0: P.L_READY,      l1: P.L_READY,      r0: P.R_ABOVE_DROP, r1: P.R_AT_DROP },
+  { name: 'RELEASE_DROP',     stage: 'place',    dur: 0.55, owner: 'drop',  label: '右臂放開方塊並抬升',           l0: P.L_READY,      l1: P.L_READY,      r0: P.R_OPEN_DROP,  r1: P.R_LIFT_DROP },
+  { name: 'RETURN_HOME',      stage: 'return',   dur: 0.85, owner: 'drop',  label: '雙臂歸位準備下一輪循環',        l0: P.L_READY,      l1: P.L_READY,      r0: P.R_LIFT_DROP,  r1: P.R_READY }
 ];
 
 let phaseIdx = 0;
@@ -447,10 +528,10 @@ function lerpPose(a, b, k, outPos) {
 
 function syncManualSlidersFromArms() {
   $('lBase').value = clamp(leftArm.state.j1, -1.4, 1.4).toFixed(2);
-  $('lShoulder').value = clamp(leftArm.state.j2, -0.4, 1.65).toFixed(2);
+  $('lShoulder').value = clamp(leftArm.state.j2, -1.65, 1.65).toFixed(2);
   $('lGrip').value = leftArm.state.grip.toFixed(2);
   $('rBase').value = clamp(rightArm.state.j1, -1.4, 1.4).toFixed(2);
-  $('rShoulder').value = clamp(rightArm.state.j2, -0.4, 1.65).toFixed(2);
+  $('rShoulder').value = clamp(rightArm.state.j2, -1.65, 1.65).toFixed(2);
   $('rGrip').value = rightArm.state.grip.toFixed(2);
   updateSliderLabels();
 }
@@ -537,7 +618,6 @@ function advanceChoreography(dt) {
       cycles++;
     }
     if (phaseIdx === 0) {
-      // Clear trails cleanly on fresh cycle start
       leftTrail.clear();
       rightTrail.clear();
     }
@@ -545,8 +625,6 @@ function advanceChoreography(dt) {
 }
 
 function evaluateScene(dt) {
-  const ph = PHASES[phaseIdx];
-
   if (!manualMode) {
     if (playing && dt > 0) advanceChoreography(dt);
     const cur = PHASES[phaseIdx];
@@ -559,18 +637,19 @@ function evaluateScene(dt) {
     syncManualSlidersFromArms();
 
     updatePhaseBar(cur.stage);
-    $('status').textContent = `${playing ? '協作執行中' : '已暫停'}：${cur.label}`;
+    if (meshesLoaded) {
+      $('status').textContent = `${playing ? '協作執行中' : '已暫停'}：${cur.label}`;
+    }
   } else {
-    // Manual override applies J1, J2, J6 directly while keeping natural elbow/wrist posture
     const lj1 = parseFloat($('lBase').value);
     const lj2 = parseFloat($('lShoulder').value);
     const lg = parseFloat($('lGrip').value);
-    leftArm.applyJoints({ j1: lj1, j2: lj2, j3: -1.15, j4: 1.15 - lj2, j5: 0, grip: lg });
+    leftArm.applyJoints({ j1: lj1, j2: lj2, j3: 0.75, j4: clamp(-0.2 - lj2 - 0.75, -1.5, 1.5), j5: 0, grip: lg });
 
     const rj1 = parseFloat($('rBase').value);
     const rj2 = parseFloat($('rShoulder').value);
     const rg = parseFloat($('rGrip').value);
-    rightArm.applyJoints({ j1: rj1, j2: rj2, j3: -1.15, j4: 1.15 - rj2, j5: Math.PI / 2, grip: rg });
+    rightArm.applyJoints({ j1: rj1, j2: rj2, j3: 0.75, j4: clamp(-0.2 - rj2 - 0.75, -1.5, 1.5), j5: Math.PI / 2, grip: rg });
   }
 
   scene.updateMatrixWorld(true);
@@ -733,6 +812,11 @@ evaluateScene(0);
 requestAnimationFrame(frame);
 
 addEventListener('pagehide', () => {
+  for (const geo of stlCache.values()) geo.dispose();
+  camPcbGeo.dispose();
+  camLensGeo.dispose();
+  matYellowPLA.dispose();
+  matServoDark.dispose();
   envRT.dispose();
   renderer.dispose();
 });

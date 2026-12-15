@@ -346,9 +346,9 @@
   <main>
     <div class="duck-header-row">
       <div>
-        <small>OPEN DUCK MINI / BDX · 10-DOF BIPEDAL LOCOMOTION STUDIO</small>
+        <small>POLLEN ROBOTICS MICRODUCK · 14-DOF OFFICIAL 3D MODEL (APACHE 2.0)</small>
         <h2>MicroDuck 開源雙足小鴨模擬器</h2>
-        <p>高表現力雙足小鴨機器人（5-DOF 雙腿解析 IK 步態＋可動頭部／耳部天線），支援鍵盤／方向鍵遙控、動作表情、側向推擠抗擾測試與地面質心（CoM）支撐多邊形即時視覺化。</p>
+        <p>載入官方 Pollen Robotics MicroDuck 3D 模型（<code>kinematics.json</code> + <code>microduck.glb</code>，14-DOF 雙足＋頸部／頭部／可動鳥喙關節），支援鍵盤／方向鍵遙控步態 IK、動作表情、側向推擠抗擾測試與地面質心（CoM）支撐多邊形即時視覺化。</p>
       </div>
     </div>
     <div class="labgrid">
@@ -436,7 +436,7 @@
             <span class="joint-title"><span class="joint-tag">H</span>蹲低高度</span>
             <output id="crouch-val">0.0 cm</output>
           </span>
-          <input id="crouch" type="range" min="0" max="6.5" step="0.1" value="0">
+          <input id="crouch" type="range" min="0" max="3.2" step="0.1" value="0">
         </label>
 
         <label class="joint-row">
@@ -462,11 +462,11 @@
         </div>
 
         <div class="console-meta">
-          <p>靈感源自 Open Duck Mini 與 Disney Research BDX 雙足小鴨；採用解析式 2-Link 腿部逆向運動學、側向重心轉移（CoM Sway）與彈簧阻尼抗推擠平衡器。</p>
+          <p>採用 <a href="https://pollen-robotics.com/microduck/" target="_blank" rel="noopener noreferrer">Pollen Robotics MicroDuck</a> 官方開源 3D 機構模型（<a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" target="_blank" rel="noopener noreferrer">microduck-simulator</a>，Apache 2.0 授權），結合解析式雙腿逆向運動學、側向重心轉移（CoM Sway）與彈簧阻尼抗推擠平衡器。</p>
           <p>
-            <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini（GitHub）</a> ·
-            <a href="https://huggingface.co/blog/lerobot">LeRobot</a> ·
-            <a href="https://blog.cavedu.com/">CAVEDU 教學</a>
+            <a href="https://pollen-robotics.com/microduck/" target="_blank" rel="noopener noreferrer">Pollen Robotics MicroDuck</a> ·
+            <a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" target="_blank" rel="noopener noreferrer">官方模擬器（Apache 2.0）</a> ·
+            <a href="https://blog.cavedu.com/" target="_blank" rel="noopener noreferrer">CAVEDU 教學</a>
           </p>
         </div>
       </aside>

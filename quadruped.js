@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -15,10 +16,10 @@ const gaitPill = $('gait-pill');
 const statusEl = $('status');
 
 const CAMERA_VIEWS = {
-  iso:   { pos: [1.18, 0.78, 1.18], target: [0.0, 0.24, 0.0] },
-  front: { pos: [1.35, 0.48, 0.0],  target: [0.0, 0.24, 0.0] },
-  side:  { pos: [0.05, 0.44, 1.38], target: [0.0, 0.24, 0.0] },
-  top:   { pos: [0.05, 1.65, 0.12], target: [0.0, 0.12, 0.0] }
+  iso:   { pos: [1.08, 0.70, 1.08], target: [0.0, 0.24, 0.0] },
+  front: { pos: [1.22, 0.44, 0.0],  target: [0.0, 0.24, 0.0] },
+  side:  { pos: [0.04, 0.42, 1.25], target: [0.0, 0.24, 0.0] },
+  top:   { pos: [0.04, 1.55, 0.10], target: [0.0, 0.12, 0.0] }
 };
 
 const GAITS = {
@@ -31,14 +32,23 @@ const GAITS = {
 const TERRAINS = ['flat', 'ramp', 'step'];
 const TERRAIN_LABELS = { flat: '平坦地面', ramp: '斜坡障礙', step: '階梯障礙' };
 
-// Robot geometric constants (meters)
-const HIP_X = 0.23;
-const HIP_Z = 0.105;
-const HIP_Y_OFF = -0.02;
-const L_HIP = 0.068;
-const L1 = 0.21;
-const L2 = 0.21;
+// Official Unitree Go2 geometric constants (meters, from MuJoCo Menagerie go2.xml)
+const HIP_X = 0.1934;
+const HIP_Y = 0.0465;
+const L_HIP = 0.0955;
+const L1 = 0.213;
+const L2 = 0.213;
+const FOOT_RADIUS = 0.022;
 const TRACK_LOOP = 3.8;
+
+const GO2_ASSET_BASE = 'https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/unitree_go2/assets/';
+const GO2_MESH_FILES = [
+  'base_0', 'base_1', 'base_2', 'base_3', 'base_4',
+  'hip_0', 'hip_1',
+  'thigh_0', 'thigh_1', 'thigh_mirror_0', 'thigh_mirror_1',
+  'calf_0', 'calf_1', 'calf_mirror_0', 'calf_mirror_1',
+  'foot'
+];
 
 // --- Three.js Dark PBR Studio Scene ---
 const scene = new THREE.Scene();
@@ -80,7 +90,7 @@ scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x162230, 0.78));
 const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.15);
 keyLight.position.set(1.8, 2.8, 1.9);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.mapSize.set(1024, 1024);
 keyLight.shadow.camera.near = 0.4;
 keyLight.shadow.camera.far = 8.0;
 const sb = 1.35;
@@ -206,80 +216,31 @@ function terrainHeightAt(worldX, worldZ) {
   return 0;
 }
 
-// --- Build 12-DOF Quadruped Robot (Go2 / Spot Style) ---
-const matBody = new THREE.MeshStandardMaterial({ color: 0x1a222d, roughness: 0.34, metalness: 0.52 });
-const matShell = new THREE.MeshStandardMaterial({ color: 0x283444, roughness: 0.30, metalness: 0.42 });
-const matServo = new THREE.MeshStandardMaterial({ color: 0x121820, roughness: 0.28, metalness: 0.65 });
-const matLimb = new THREE.MeshStandardMaterial({ color: 0x222d3b, roughness: 0.36, metalness: 0.46 });
-const matShin = new THREE.MeshStandardMaterial({ color: 0x334457, roughness: 0.32, metalness: 0.52 });
-const matAccent = new THREE.MeshStandardMaterial({ color: 0xa9ec70, emissive: 0x4d7c1e, emissiveIntensity: 0.45, roughness: 0.28, metalness: 0.2 });
-const matCyan = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.75, roughness: 0.25, metalness: 0.2 });
-const matRubber = new THREE.MeshStandardMaterial({ color: 0x0c1015, roughness: 0.85, metalness: 0.08 });
-const matGlass = new THREE.MeshStandardMaterial({ color: 0x09131e, roughness: 0.12, metalness: 0.85 });
+// --- Build Official Unitree Go2 12-DOF Quadruped (MuJoCo Menagerie BSD-3-Clause) ---
+const GO2_MATERIALS = {
+  metal: new THREE.MeshStandardMaterial({ color: 0xdce6ea, roughness: 0.25, metalness: 0.78 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.32, metalness: 0.12 }),
+  gray:  new THREE.MeshStandardMaterial({ color: 0x9aa4b4, roughness: 0.36, metalness: 0.55 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x161c24, roughness: 0.46, metalness: 0.28 }),
+  foot:  new THREE.MeshStandardMaterial({ color: 0x10141a, roughness: 0.82, metalness: 0.08 })
+};
 
 const robotRoot = new THREE.Group();
 scene.add(robotRoot);
 
+// bodyGroup operates in Three.js Y-up space (+X forward, +Y up, +Z right)
 const bodyGroup = new THREE.Group();
 robotRoot.add(bodyGroup);
 
-// Core chassis
-const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.088, 0.20), matBody);
-chassis.castShadow = true;
-chassis.receiveShadow = true;
-bodyGroup.add(chassis);
+// go2Root converts MuJoCo Z-up (+X forward, +Y left, +Z up) -> Three.js Y-up
+const go2Root = new THREE.Group();
+go2Root.rotation.x = -Math.PI / 2;
+bodyGroup.add(go2Root);
 
-// Upper armored dorsal shell
-const topShell = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.028, 0.175), matShell);
-topShell.position.set(-0.01, 0.052, 0);
-topShell.castShadow = true;
-bodyGroup.add(topShell);
+const baseVisualGroup = new THREE.Group();
+go2Root.add(baseVisualGroup);
 
-// Side lime racing stripes
-for (const side of [-1, 1]) {
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.012, 0.012), matAccent);
-  rail.position.set(0, 0.026, side * 0.102);
-  bodyGroup.add(rail);
-
-  const trim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.008, 0.008), matCyan);
-  trim.position.set(0.06, -0.012, side * 0.102);
-  bodyGroup.add(trim);
-}
-
-// Front sensor head + headlight bar
-const snout = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.072, 0.155), matShell);
-snout.position.set(0.285, -0.004, 0);
-snout.castShadow = true;
-bodyGroup.add(snout);
-
-const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.016, 0.12), matCyan);
-headlight.position.set(0.33, 0.008, 0);
-bodyGroup.add(headlight);
-
-// Spinning LiDAR dome on front-top deck
-const lidarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.052, 0.024, 24), matServo);
-lidarBase.position.set(0.21, 0.058, 0);
-lidarBase.castShadow = true;
-bodyGroup.add(lidarBase);
-
-const lidarDome = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.038, 24), matGlass);
-lidarDome.position.set(0.21, 0.088, 0);
-bodyGroup.add(lidarDome);
-
-const lidarRing = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.0035, 10, 32), matCyan);
-lidarRing.rotation.x = Math.PI / 2;
-lidarRing.position.set(0.21, 0.084, 0);
-bodyGroup.add(lidarRing);
-
-// Rear tail status bar
-const tailLight = new THREE.Mesh(
-  new THREE.BoxGeometry(0.012, 0.014, 0.11),
-  new THREE.MeshStandardMaterial({ color: 0xf87171, emissive: 0xef4444, emissiveIntensity: 0.7, roughness: 0.3 })
-);
-tailLight.position.set(-0.264, 0.012, 0);
-bodyGroup.add(tailLight);
-
-// Push force indicator arrow (3D glowing arrow on robot side)
+// Push force indicator arrow (3D glowing arrow on robot side, in Y-up bodyGroup)
 const pushArrowGroup = new THREE.Group();
 const pushMat = new THREE.MeshStandardMaterial({
   color: 0xf59e0b,
@@ -298,69 +259,63 @@ pushArrowGroup.add(pushShaft, pushHead);
 pushArrowGroup.visible = false;
 bodyGroup.add(pushArrowGroup);
 
-// Build 4 articulated 3-DOF legs: FL, FR, RL, RR
+// Exact Unitree Go2 leg hierarchy specs from go2.xml (MuJoCo Z-up; quat = [w, x, y, z])
 const LEG_SPECS = [
-  { id: 'fl', name: 'FL', hipX: +HIP_X, hipZ: -HIP_Z, side: -1, color: '#a9ec70' },
-  { id: 'fr', name: 'FR', hipX: +HIP_X, hipZ: +HIP_Z, side: +1, color: '#38bdf8' },
-  { id: 'rl', name: 'RL', hipX: -HIP_X, hipZ: -HIP_Z, side: -1, color: '#38bdf8' },
-  { id: 'rr', name: 'RR', hipX: -HIP_X, hipZ: +HIP_Z, side: +1, color: '#a9ec70' }
+  {
+    id: 'fl', name: 'FL', hipX: +HIP_X, hipY: +HIP_Y, sideY: +1, color: '#a9ec70',
+    hipQuat: [1, 0, 0, 0],
+    thighMeshes: ['thigh_0', 'thigh_1'],
+    calfMeshes: ['calf_0', 'calf_1'],
+    thighRange: [-1.5708, 3.4907]
+  },
+  {
+    id: 'fr', name: 'FR', hipX: +HIP_X, hipY: -HIP_Y, sideY: -1, color: '#38bdf8',
+    hipQuat: [4.63268e-5, 1, 0, 0],
+    thighMeshes: ['thigh_mirror_0', 'thigh_mirror_1'],
+    calfMeshes: ['calf_mirror_0', 'calf_mirror_1'],
+    thighRange: [-1.5708, 3.4907]
+  },
+  {
+    id: 'rl', name: 'RL', hipX: -HIP_X, hipY: +HIP_Y, sideY: +1, color: '#38bdf8',
+    hipQuat: [4.63268e-5, 0, 1, 0],
+    thighMeshes: ['thigh_0', 'thigh_1'],
+    calfMeshes: ['calf_0', 'calf_1'],
+    thighRange: [-0.5236, 4.5379]
+  },
+  {
+    id: 'rr', name: 'RR', hipX: -HIP_X, hipY: -HIP_Y, sideY: -1, color: '#a9ec70',
+    hipQuat: [2.14617e-9, 4.63268e-5, 4.63268e-5, -1],
+    thighMeshes: ['thigh_mirror_0', 'thigh_mirror_1'],
+    calfMeshes: ['calf_mirror_0', 'calf_mirror_1'],
+    thighRange: [-0.5236, 4.5379]
+  }
 ];
 
 const legs = LEG_SPECS.map(spec => {
-  const hipAbdGroup = new THREE.Group();
-  hipAbdGroup.position.set(spec.hipX, HIP_Y_OFF, spec.hipZ);
-  bodyGroup.add(hipAbdGroup);
+  // Hip abduction joint (axis = +X in MuJoCo)
+  const hipGroup = new THREE.Group();
+  hipGroup.position.set(spec.hipX, spec.hipY, 0);
+  go2Root.add(hipGroup);
 
-  // Hip abduction servo drum
-  const hipDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.056, 20), matServo);
-  hipDrum.rotation.z = Math.PI / 2;
-  hipDrum.castShadow = true;
-  hipAbdGroup.add(hipDrum);
+  const hipVisualGroup = new THREE.Group();
+  const [qw, qx, qy, qz] = spec.hipQuat;
+  hipVisualGroup.quaternion.set(qx, qy, qz, qw).normalize();
+  hipGroup.add(hipVisualGroup);
 
-  // Lateral shoulder link
-  const shoulderArm = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.044, L_HIP), matLimb);
-  shoulderArm.position.set(0, 0, spec.side * L_HIP * 0.5);
-  shoulderArm.castShadow = true;
-  hipAbdGroup.add(shoulderArm);
-
-  // Thigh joint group
+  // Thigh joint (axis = +Y in MuJoCo)
   const thighGroup = new THREE.Group();
-  thighGroup.position.set(0, 0, spec.side * L_HIP);
-  hipAbdGroup.add(thighGroup);
+  thighGroup.position.set(0, spec.sideY * L_HIP, 0);
+  hipGroup.add(thighGroup);
 
-  const thighDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.042, 20), matServo);
-  thighDrum.rotation.x = Math.PI / 2;
-  thighDrum.castShadow = true;
-  thighGroup.add(thighDrum);
+  // Calf / knee joint (axis = +Y in MuJoCo)
+  const calfGroup = new THREE.Group();
+  calfGroup.position.set(0, 0, -L1);
+  thighGroup.add(calfGroup);
 
-  const thighRing = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.004, 10, 24), spec.side < 0 ? matAccent : matCyan);
-  thighRing.position.z = spec.side * 0.022;
-  thighGroup.add(thighRing);
-
-  const thighLink = new THREE.Mesh(new THREE.BoxGeometry(0.042, L1, 0.032), matLimb);
-  thighLink.position.set(0, -L1 * 0.5, 0);
-  thighLink.castShadow = true;
-  thighGroup.add(thighLink);
-
-  // Knee joint group
-  const kneeGroup = new THREE.Group();
-  kneeGroup.position.set(0, -L1, 0);
-  thighGroup.add(kneeGroup);
-
-  const kneeDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.038, 16), matServo);
-  kneeDrum.rotation.x = Math.PI / 2;
-  kneeDrum.castShadow = true;
-  kneeGroup.add(kneeDrum);
-
-  const shinLink = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.011, L2, 14), matShin);
-  shinLink.position.set(0, -L2 * 0.5, 0);
-  shinLink.castShadow = true;
-  kneeGroup.add(shinLink);
-
-  const footPad = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 12), matRubber);
-  footPad.position.set(0, -L2, 0);
-  footPad.castShadow = true;
-  kneeGroup.add(footPad);
+  // Foot visual mount at (0, 0, -L2) in calf frame
+  const footVisualGroup = new THREE.Group();
+  footVisualGroup.position.set(0, 0, -L2);
+  calfGroup.add(footVisualGroup);
 
   // Ground contact halo ring on floor under each foot
   const haloMat = new THREE.MeshBasicMaterial({
@@ -375,9 +330,11 @@ const legs = LEG_SPECS.map(spec => {
 
   return {
     ...spec,
-    hipAbdGroup,
+    hipGroup,
+    hipVisualGroup,
     thighGroup,
-    kneeGroup,
+    calfGroup,
+    footVisualGroup,
     contactHalo,
     haloMat,
     inStance: true,
@@ -385,24 +342,100 @@ const legs = LEG_SPECS.map(spec => {
   };
 });
 
-// Analytical 3-DOF Leg IK (hip abduction + 2-link planar IK with backward knee)
-function solveLegIK(dx, dy, dz, side) {
-  const s = side * L_HIP;
+function instantiateObjMesh(template, material, castShadow = true) {
+  const clone = template.clone(true);
+  clone.traverse(child => {
+    if (child.isMesh) {
+      if (child.geometry && !child.geometry.attributes.normal) {
+        child.geometry.computeVertexNormals();
+      }
+      child.material = material;
+      child.castShadow = castShadow;
+      child.receiveShadow = false;
+    }
+  });
+  return clone;
+}
+
+// Progressive parallel loader for all 16 official Unitree Go2 OBJ meshes
+let go2MeshesLoaded = false;
+function attachGo2Mesh(name, template) {
+  // Base chassis geoms (exact go2.xml material assignments)
+  if (name === 'base_0') { baseVisualGroup.add(instantiateObjMesh(template, GO2_MATERIALS.black, true)); return; }
+  if (name === 'base_1') { baseVisualGroup.add(instantiateObjMesh(template, GO2_MATERIALS.black, false)); return; }
+  if (name === 'base_2') { baseVisualGroup.add(instantiateObjMesh(template, GO2_MATERIALS.black, false)); return; }
+  if (name === 'base_3') { baseVisualGroup.add(instantiateObjMesh(template, GO2_MATERIALS.white, true)); return; }
+  if (name === 'base_4') { baseVisualGroup.add(instantiateObjMesh(template, GO2_MATERIALS.gray, false)); return; }
+
+  // Four legs: attach immediately to matching hip / thigh / calf / foot nodes
+  for (const leg of legs) {
+    if (name === 'hip_0') leg.hipVisualGroup.add(instantiateObjMesh(template, GO2_MATERIALS.metal, false));
+    else if (name === 'hip_1') leg.hipVisualGroup.add(instantiateObjMesh(template, GO2_MATERIALS.gray, false));
+    else if (name === leg.thighMeshes[0]) leg.thighGroup.add(instantiateObjMesh(template, GO2_MATERIALS.metal, true));
+    else if (name === leg.thighMeshes[1]) leg.thighGroup.add(instantiateObjMesh(template, GO2_MATERIALS.gray, false));
+    else if (name === leg.calfMeshes[0]) leg.calfGroup.add(instantiateObjMesh(template, GO2_MATERIALS.gray, true));
+    else if (name === leg.calfMeshes[1]) leg.calfGroup.add(instantiateObjMesh(template, GO2_MATERIALS.black, false));
+    else if (name === 'foot') leg.footVisualGroup.add(instantiateObjMesh(template, GO2_MATERIALS.foot, true));
+  }
+}
+
+async function loadGo2Meshes() {
+  const loader = new OBJLoader();
+  let loadedCount = 0;
+  let failedCount = 0;
+  const total = GO2_MESH_FILES.length;
+  if (statusEl) {
+    statusEl.textContent = `載入 Unitree Go2 官方 3D 模型中 (0/${total})…`;
+  }
+
+  // Fetch all 16 OBJ files in parallel, parse & attach each immediately on arrival
+  await Promise.all(
+    GO2_MESH_FILES.map(async name => {
+      try {
+        const res = await fetch(`${GO2_ASSET_BASE}${name}.obj`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        const template = loader.parse(text);
+        attachGo2Mesh(name, template);
+        loadedCount++;
+        if (statusEl && loadedCount < total) {
+          statusEl.textContent = `載入 Unitree Go2 官方 3D 模型中 (${loadedCount}/${total})…`;
+        }
+      } catch (err) {
+        failedCount++;
+        console.error(`Failed to load Unitree Go2 mesh ${name}.obj:`, err);
+      }
+    })
+  );
+
+  go2MeshesLoaded = loadedCount > 0;
+  if (statusEl) {
+    statusEl.textContent = failedCount === 0
+      ? `Unitree Go2 官方 12-DOF 模型就緒 · 步態：${GAITS[state.gait].zh}`
+      : `Unitree Go2 模型部分載入 (${loadedCount}/${total}) · 步態：${GAITS[state.gait].zh}`;
+  }
+}
+
+// Analytical 3-DOF Leg IK in MuJoCo Z-up frame (hip +X, thigh +Y, calf +Y, knee-backward)
+function solveLegIK(dx, dy, dz, sideY, thighRange) {
+  const s = sideY * L_HIP;
   const dYZ = Math.hypot(dy, dz);
   const safeDYZ = Math.max(dYZ, L_HIP + 0.02);
-  const yLeg = -Math.sqrt(Math.max(0.0004, safeDYZ * safeDYZ - L_HIP * L_HIP));
-  const thetaHip = Math.atan2(dz, -dy) - Math.atan2(s, -yLeg);
+  const zLeg = -Math.sqrt(Math.max(0.0004, safeDYZ * safeDYZ - L_HIP * L_HIP));
+  const qHip = clamp(Math.atan2(dy, -dz) - Math.atan2(s, -zLeg), -1.0472, 1.0472);
 
-  const rRaw = Math.hypot(dx, yLeg);
-  const r = clamp(rRaw, 0.08, L1 + L2 - 0.006);
-  const alpha = Math.atan2(dx, -yLeg);
+  const rRaw = Math.hypot(dx, zLeg);
+  const r = clamp(rRaw, 0.10, L1 + L2 - 0.036);
+  const alpha = Math.atan2(-dx, -zLeg);
   const cosBeta = clamp((L1 * L1 + r * r - L2 * L2) / (2 * L1 * r), -1, 1);
   const beta = Math.acos(cosBeta);
-  const cosK = clamp((L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2), -1, 1);
+  const cosGamma = clamp((L1 * L1 + L2 * L2 - r * r) / (2 * L1 * L2), -1, 1);
+  const gamma = Math.acos(cosGamma);
 
-  const qThigh = alpha - beta;
-  const qKnee = Math.PI - Math.acos(cosK);
-  return { thetaHip, qThigh, qKnee };
+  // Matches go2.xml home keyframe (q_hip=0, q_thigh=+0.9, q_calf=-1.8)
+  const qThigh = clamp(alpha + beta, thighRange[0], thighRange[1]);
+  const qKnee = clamp(-(Math.PI - gamma), -2.7227, -0.83776);
+  return { qHip, qThigh, qKnee };
 }
 
 // --- Simulation State ---
@@ -673,12 +706,10 @@ function stepSimulation(dt) {
   gridGroup.position.x = -((state.trackOffset % 0.2) + 0.2) % 0.2;
   terrainGroup.position.x = state.obstacleX;
 
-  // Spin LiDAR scanner ring
-  lidarRing.rotation.z += dt * 5.0;
-
   // Compute terrain elevation under front & rear pairs for smooth body adaptation
-  const hFront = 0.5 * (terrainHeightAt(HIP_X, -HIP_Z) + terrainHeightAt(HIP_X, HIP_Z));
-  const hRear = 0.5 * (terrainHeightAt(-HIP_X, -HIP_Z) + terrainHeightAt(-HIP_X, HIP_Z));
+  const footLatZ = HIP_Y + L_HIP;
+  const hFront = 0.5 * (terrainHeightAt(HIP_X, -footLatZ) + terrainHeightAt(HIP_X, footLatZ));
+  const hRear = 0.5 * (terrainHeightAt(-HIP_X, -footLatZ) + terrainHeightAt(-HIP_X, footLatZ));
   const targetTerrainY = 0.5 * (hFront + hRear);
   const targetTerrainPitch = Math.atan2(hFront - hRear, HIP_X * 2);
   state.terrainY += (targetTerrainY - state.terrainY) * Math.min(1, dt * 8);
@@ -705,11 +736,11 @@ function stepSimulation(dt) {
     pushArrowGroup.visible = false;
   }
 
-  // Compute world-space foot targets & solve analytical 3-DOF IK per leg
+  // Compute world-space foot targets & solve analytical 3-DOF IK in MuJoCo go2Root frame
   bodyGroup.updateMatrixWorld(true);
-  const invBody = new THREE.Matrix4().copy(bodyGroup.matrixWorld).invert();
+  const invGo2 = new THREE.Matrix4().copy(go2Root.matrixWorld).invert();
   const footWorld = new THREE.Vector3();
-  const footInBody = new THREE.Vector3();
+  const footInGo2 = new THREE.Vector3();
 
   const strideLen = state.gait === 'stand' ? 0 : clamp(vCmd * 0.17, -0.15, 0.18);
   const turnLat = state.gait === 'stand' ? 0 : clamp(wCmd * 0.06, -0.07, 0.07);
@@ -725,7 +756,7 @@ function stepSimulation(dt) {
     contactsNow.push(inStance ? 1 : 0);
 
     let fx = leg.hipX;
-    let fz = leg.hipZ + leg.side * L_HIP;
+    let fz = -(leg.hipY + leg.sideY * L_HIP);
     let fy = 0;
 
     if (state.gait === 'stand') {
@@ -749,17 +780,17 @@ function stepSimulation(dt) {
       fy = groundY + Math.sin(swProg * Math.PI) * (gaitCfg.lift + liftBoost);
     }
 
-    // Transform world foot target into hip-abduction local frame
-    footWorld.set(fx, fy + 0.022, fz);
-    footInBody.copy(footWorld).applyMatrix4(invBody);
-    const dx = footInBody.x - leg.hipX;
-    const dy = footInBody.y - HIP_Y_OFF;
-    const dz = footInBody.z - leg.hipZ;
+    // Transform world foot target (Y-up) into MuJoCo base Z-up frame
+    footWorld.set(fx, fy + FOOT_RADIUS, fz);
+    footInGo2.copy(footWorld).applyMatrix4(invGo2);
+    const dx = footInGo2.x - leg.hipX;
+    const dy = footInGo2.y - leg.hipY;
+    const dz = footInGo2.z;
 
-    const { thetaHip, qThigh, qKnee } = solveLegIK(dx, dy, dz, leg.side);
-    leg.hipAbdGroup.rotation.x = -thetaHip;
-    leg.thighGroup.rotation.z = qThigh;
-    leg.kneeGroup.rotation.z = qKnee;
+    const { qHip, qThigh, qKnee } = solveLegIK(dx, dy, dz, leg.sideY, leg.thighRange);
+    leg.hipGroup.rotation.x = qHip;
+    leg.thighGroup.rotation.y = qThigh;
+    leg.calfGroup.rotation.y = qKnee;
 
     // Update ground contact halo & pill badge
     const groundY = terrainHeightAt(fx, fz);
@@ -836,6 +867,7 @@ function animate(now) {
   requestAnimationFrame(animate);
 }
 
+loadGo2Meshes();
 requestAnimationFrame(animate);
 
 addEventListener('pagehide', () => {

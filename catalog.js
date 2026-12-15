@@ -218,25 +218,25 @@ const LABS = [
   },
   {
     id: 'microduck',
-    name: 'MicroDuck 雙足小鴨機器人模擬器',
+    name: 'Pollen MicroDuck 官方 3D 雙足模擬器',
     category: '雙足步態與平衡',
     group: 'robotics',
-    tags: ['Three.js PBR', 'Bipedal IK', 'CoM / ZMP'],
-    desc: 'Open Duck Mini / BDX 風格 3D 雙足小鴨：WASD 行走轉向、表情與耳羽動畫、地面質心支撐多邊形與「推一下」抗干擾恢復。',
+    tags: ['Pollen GLB', 'Bipedal IK', 'CoM / ZMP'],
+    desc: '載入 Pollen Robotics 官方 MicroDuck 3D 網格與運動學結構：WASD 行走轉向、天線與頭部表情、支撐多邊形與「推一下」抗干擾恢復。',
     href: 'microduck.html',
     featured: true,
-    badge: 'NEW · 雙足小鴨'
+    badge: 'NEW · Pollen MicroDuck'
   },
   {
     id: 'quadruped',
-    name: '3D 四足機器狗步態與抗推擠實驗室',
+    name: 'Unitree Go2 官方 3D 步態與抗推擠實驗室',
     category: '四足運動控制',
     group: 'robotics',
-    tags: ['12-DOF IK', 'Trot / Bound', 'Three.js PBR'],
-    desc: 'Go2 / Spot 風格 12 軸四足機器狗：切換 Trot / Walk / Bound 步態、斜坡與階梯越障、側向推擠恢復與即時四足接觸相位圖。',
+    tags: ['Unitree Go2 OBJ', '12-DOF IK', 'Trot / Bound'],
+    desc: '載入 MuJoCo Menagerie 官方 Unitree Go2 3D 網格：切換 Trot / Walk / Bound 步態、斜坡與階梯越障、側向推擠恢復與即時四足接觸相位圖。',
     href: 'quadruped.html',
     featured: true,
-    badge: 'NEW · 四足機器狗'
+    badge: 'NEW · Unitree Go2'
   },
   {
     id: 'bimanual',
@@ -270,13 +270,35 @@ const LABS = [
   },
   {
     id: 'dexhand',
-    name: '多指靈巧手（16-DOF）指尖翻轉方塊',
+    name: 'Wonik Allegro 官方 16-DOF 靈巧手＋手勢遙操作',
     category: '靈巧手操作',
     group: 'robotics',
-    tags: ['In-Hand Manipulation', 'Friction Cone', 'Three.js PBR'],
-    desc: '四指多關節靈巧手 In-Hand Manipulation：自動三軸翻轉方塊、即時視覺化每根指尖的庫侖摩擦錐與滑移裕度。',
+    tags: ['Allegro STL', 'MediaPipe 21pt', 'Friction Cone'],
+    desc: '載入 MuJoCo Menagerie 官方 Wonik Allegro Hand STL：MediaPipe 21 點即時手指重定向遙操作、自動三軸翻轉與 3D 庫侖摩擦錐視覺化。',
     href: 'dexterous-hand.html',
-    badge: 'NEW · 靈巧手'
+    badge: 'NEW · Allegro Hand'
+  },
+  {
+    id: 'gemini',
+    name: 'Gemini Robotics 具身推理 3D 展示廳',
+    category: 'Embodied AI Showroom',
+    group: 'perception',
+    tags: ['Cross-Embodiment', 'Embodied Reasoning', 'BYOK Gemini API'],
+    desc: 'DeepMind Gemini Robotics 風格展示廳：同一舞台切換 SO-101 / Unitree Go2 / Pollen MicroDuck，視覺化 3D 語意框、抓取 Affordance、軌跡點、安全護欄與可選即時 Gemini API。',
+    href: 'gemini-robotics.html',
+    featured: true,
+    badge: 'NEW · Gemini Robotics'
+  },
+  {
+    id: 'umi',
+    name: 'UMI 手持夾爪資料蒐集與遙操作實驗室',
+    category: '模仿學習與遙操作',
+    group: 'robotics',
+    tags: ['UMI Gripper', 'ArUco Fisheye', 'MediaPipe 21pt'],
+    desc: 'Stanford UMI 手持夾爪 3D 實體還原（黃色 TPU 指墊＋復位彈簧＋3 張 ArUco）：即時 115° 廣角腕部魚眼視角、光學夾寬量測、手勢遙操作與示範資料集匯出。',
+    href: 'umi.html',
+    featured: true,
+    badge: 'NEW · UMI Teleop'
   }
 ];
 
@@ -318,7 +340,9 @@ const CAVEDU_REFS = {
   bimanual: ['SO-101 雙臂與模仿學習', 'https://blog.cavedu.com/?s=SO-101'],
   tactile: ['機器人感知與感測器教學', 'https://blog.cavedu.com/?s=robot'],
   quadrotor: ['無人機與飛行控制教學', 'https://blog.cavedu.com/?s=drone'],
-  dexhand: ['靈巧手與抓取控制教學', 'https://blog.cavedu.com/?s=Isaac+Lab']
+  dexhand: ['靈巧手與抓取控制教學', 'https://blog.cavedu.com/?s=Isaac+Lab'],
+  gemini: ['Gemini 與 Physical AI 教學', 'https://blog.cavedu.com/?s=Gemini'],
+  umi: ['UMI 與模仿學習資料蒐集', 'https://blog.cavedu.com/?s=SO-101']
 };
 
 const NVIDIA_REFS = {
@@ -351,7 +375,9 @@ const NVIDIA_REFS = {
   bimanual: ['Isaac Lab 雙臂操作任務', 'https://isaac-sim.github.io/IsaacLab/main/'],
   tactile: ['Isaac Sim 觸覺與感測器', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
   quadrotor: ['Isaac Lab 飛行控制範例', 'https://isaac-sim.github.io/IsaacLab/main/'],
-  dexhand: ['Isaac Lab 靈巧手操作', 'https://isaac-sim.github.io/IsaacLab/main/']
+  dexhand: ['Isaac Lab 靈巧手操作', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  gemini: ['Google DeepMind Gemini Robotics', 'https://deepmind.google/models/gemini-robotics/'],
+  umi: ['UMI: Universal Manipulation Interface', 'https://umi-gripper.github.io/']
 };
 
 function resourceLinks(id) {
@@ -1012,33 +1038,66 @@ function thumbnail(c, id, t = 0) {
     x.strokeStyle = '#38bdf8';
     x.strokeRect(274, 96, 44, 28);
   } else if (id === 'microduck') {
-    // Bipedal MicroDuck silhouette + CoM support polygon
-    const bob = Math.sin(phase * 2.5) * 4;
-    x.strokeStyle = 'rgba(169, 236, 112, 0.45)';
-    x.lineWidth = 1.6;
+    // Sleek technical Pollen MicroDuck CAD wireframe + CoM telemetry ring
+    const bob = Math.sin(phase * 2.4) * 3;
+    const step = Math.sin(phase * 2.4) * 8;
+    // Support polygon & CoM target
+    x.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    x.lineWidth = 1.4;
     x.beginPath();
-    x.ellipse(180, 124, 46, 12, 0, 0, Math.PI * 2);
+    x.ellipse(180, 128, 52, 13, 0, 0, Math.PI * 2);
     x.stroke();
-    x.strokeStyle = '#94a3b8';
-    x.lineWidth = 5;
+    x.fillStyle = '#a9ec70';
     x.beginPath();
-    x.moveTo(168, 86 + bob); x.lineTo(162, 108); x.lineTo(168, 122);
-    x.moveTo(192, 86 + bob); x.lineTo(198, 108); x.lineTo(192, 122);
+    x.arc(180 + step * 0.35, 128, 3.5, 0, Math.PI * 2);
+    x.fill();
+    // Reverse-knee articulated legs
+    x.strokeStyle = '#cbd5e1';
+    x.lineWidth = 3.5;
+    x.lineCap = 'round';
+    x.lineJoin = 'round';
+    x.beginPath();
+    x.moveTo(166, 90 + bob); x.lineTo(156, 108 + bob * 0.4); x.lineTo(166 + step * 0.4, 124);
+    x.moveTo(194, 90 + bob); x.lineTo(186, 108 - bob * 0.4); x.lineTo(194 - step * 0.4, 124);
     x.stroke();
-    x.fillStyle = '#f8fafc';
-    x.beginPath();
-    x.roundRect(156, 56 + bob, 48, 34, 12);
-    x.fill();
-    x.fillStyle = '#facc15';
-    x.beginPath();
-    x.roundRect(162, 30 + bob, 38, 28, 10);
-    x.fill();
+    // Orange duck feet pads
     x.fillStyle = '#f97316';
-    x.fillRect(198, 42 + bob, 18, 9);
+    x.fillRect(156 + step * 0.4, 123, 22, 4);
+    x.fillRect(184 - step * 0.4, 123, 22, 4);
+    // Compact robotic torso shell
+    x.fillStyle = '#1e293b';
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 1.8;
+    x.beginPath();
+    x.roundRect(158, 62 + bob, 44, 30, 8);
+    x.fill();
+    x.stroke();
+    // Expressive angled BDX/MicroDuck head + antennas
+    x.fillStyle = '#e2e8f0';
+    x.beginPath();
+    x.roundRect(160, 32 + bob, 42, 24, 9);
+    x.fill();
+    x.fillStyle = '#0f172a';
+    x.fillRect(178, 38 + bob, 22, 10);
     x.fillStyle = '#38bdf8';
     x.beginPath();
-    x.arc(188, 42 + bob, 3.5, 0, Math.PI * 2);
+    x.arc(193, 43 + bob, 3, 0, Math.PI * 2);
     x.fill();
+    x.fillStyle = '#f97316';
+    x.beginPath();
+    x.roundRect(200, 44 + bob, 16, 6, 3);
+    x.fill();
+    // Ear antennas
+    x.strokeStyle = '#a9ec70';
+    x.lineWidth = 2.4;
+    x.beginPath();
+    x.moveTo(168, 32 + bob); x.lineTo(160, 18 + bob);
+    x.moveTo(182, 32 + bob); x.lineTo(178, 17 + bob);
+    x.stroke();
+    // HUD tag
+    x.fillStyle = '#a9ec70';
+    x.font = '10px monospace';
+    x.fillText('POLLEN MICRODUCK · GLB', 20, 26);
   } else if (id === 'quadruped') {
     // 12-DOF quadruped robot with Trot phase
     const s = Math.sin(phase * 2.4) * 10;
@@ -1138,6 +1197,80 @@ function thumbnail(c, id, t = 0) {
     x.fillStyle = '#38bdf8';
     x.fillRect(-14, -14, 28, 28);
     x.restore();
+  } else if (id === 'gemini') {
+    // Gemini Robotics Showroom: gradient plinth + 3D bbox + trajectory arc
+    const grd = x.createLinearGradient(80, 120, 280, 120);
+    grd.addColorStop(0, '#38bdf8');
+    grd.addColorStop(0.5, '#a855f7');
+    grd.addColorStop(1, '#a9ec70');
+    x.strokeStyle = grd;
+    x.lineWidth = 2.5;
+    x.beginPath();
+    x.ellipse(180, 122, 82, 18, 0, 0, Math.PI * 2);
+    x.stroke();
+    // 3D semantic bbox
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 1.6;
+    x.strokeRect(104, 72, 34, 34);
+    x.fillStyle = '#f97316';
+    x.fillRect(113, 81, 16, 16);
+    // Waypoint arc
+    x.strokeStyle = '#a855f7';
+    x.setLineDash([4, 4]);
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(121, 78);
+    x.quadraticCurveTo(180, 24, 240, 86);
+    x.stroke();
+    x.setLineDash([]);
+    for (let k = 0; k <= 4; k++) {
+      const u = k / 4;
+      const wx = (1 - u) * (1 - u) * 121 + 2 * (1 - u) * u * 180 + u * u * 240;
+      const wy = (1 - u) * (1 - u) * 78 + 2 * (1 - u) * u * 24 + u * u * 86;
+      x.fillStyle = k === 4 ? '#a9ec70' : '#38bdf8';
+      x.beginPath();
+      x.arc(wx, wy, 3.8, 0, Math.PI * 2);
+      x.fill();
+    }
+    x.strokeStyle = '#a9ec70';
+    x.strokeRect(222, 84, 36, 22);
+    x.fillStyle = '#e2e8f0';
+    x.font = '10px monospace';
+    x.fillText('GEMINI ROBOTICS · ER', 20, 26);
+  } else if (id === 'umi') {
+    // UMI handheld gripper with ArUco markers + yellow TPU fingers + fisheye cam
+    const w = 14 + Math.sin(phase * 2) * 8;
+    // Top fisheye camera
+    x.fillStyle = '#1e293b';
+    x.strokeStyle = '#38bdf8';
+    x.lineWidth = 1.6;
+    x.beginPath();
+    x.roundRect(156, 26, 48, 22, 6);
+    x.fill();
+    x.stroke();
+    // Center body + ArUco marker
+    x.fillStyle = '#0f172a';
+    x.fillRect(150, 50, 60, 24);
+    x.fillStyle = '#f8fafc';
+    x.fillRect(172, 54, 16, 16);
+    x.fillStyle = '#0f172a';
+    x.fillRect(175, 57, 10, 10);
+    x.fillStyle = '#f8fafc';
+    x.fillRect(178, 60, 4, 4);
+    // Yellow TPU fingers
+    x.fillStyle = '#facc15';
+    x.fillRect(146 - w, 74, 14, 46);
+    x.fillRect(200 + w, 74, 14, 46);
+    // Spring coil
+    x.strokeStyle = '#94a3b8';
+    x.lineWidth = 1.8;
+    x.beginPath();
+    x.moveTo(160 - w, 84);
+    x.lineTo(200 + w, 84);
+    x.stroke();
+    x.fillStyle = '#a9ec70';
+    x.font = '10px monospace';
+    x.fillText('UMI · ARUCO TELEOP', 20, 26);
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';

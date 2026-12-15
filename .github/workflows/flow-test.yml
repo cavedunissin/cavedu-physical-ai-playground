@@ -35,6 +35,8 @@ jobs:
       - run: node --input-type=module --check < tactile.js
       - run: node --input-type=module --check < quadrotor.js
       - run: node --input-type=module --check < dexterous-hand.js
+      - run: node --input-type=module --check < gemini-robotics.js
+      - run: node --input-type=module --check < umi.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:
