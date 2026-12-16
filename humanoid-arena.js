@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -17,6 +18,7 @@ const archCtx = archCanvas ? archCanvas.getContext('2d') : null;
 const simDot = $('sim-dot');
 const simHud = $('sim-hud');
 const stageHud = $('stage-hud');
+const meshHud = $('mesh-hud');
 const statusEl = $('status');
 const consoleTitle = $('console-title');
 const modePill = $('mode-pill');
@@ -42,14 +44,17 @@ const mLabels = [$('m1-label'), $('m2-label'), $('m3-label'), $('m4-label')];
 const mVals = [$('m1-val'), $('m2-val'), $('m3-val'), $('m4-val')];
 const mSubs = [$('m1-sub'), $('m2-sub'), $('m3-sub'), $('m4-sub')];
 
-// --- Robot Metadata & Task Definitions ---
+// --- Official Google DeepMind MuJoCo Menagerie Sources ---
+const MENAGERIE_BASE = 'https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/';
+
 const ROBOT_CONFIG = {
   atlas: {
-    name: 'Electric Atlas',
-    consoleTitle: 'Electric Atlas 控制控制台',
+    name: 'Unitree G1 官方模型',
+    archName: 'Whole-Body MPC (Atlas 風格)',
+    consoleTitle: 'Unitree G1 · Whole-Body MPC',
     pill: 'WHOLE-BODY MPC',
     pillClass: '',
-    hudLabel: 'ATLAS · 500 Hz MPC',
+    hudLabel: 'UNITREE G1 · Whole-Body MPC (500 Hz)',
     telemetryTag: 'WHOLE-BODY MPC',
     archBadge: '500 Hz WB-MPC',
     accentHex: 0x38bdf8,
@@ -57,30 +62,38 @@ const ROBOT_CONFIG = {
     hzText: '500 Hz',
     vtK1: 'TORQUE',
     vtK2: 'ANG MOM',
+    menagerie: {
+      folder: 'unitree_g1',
+      xml: 'g1.xml',
+      rootBody: 'pelvis',
+      baseZ: 0.793,
+      dof: 29
+    },
     metricsMeta: [
-      ['Peak Joint Torque', 'Hip / Waist Rotary'],
+      ['Peak Joint Torque', 'Hip / Waist Actuator'],
       ['Angular Momentum', 'Centroidal Balance'],
       ['ZMP Stability Margin', 'Support Polygon'],
       ['Control Loop', '2.0 ms QP Solve']
     ],
     tasks: [
-      { id: 'standup_360', label: '1. 360° 軀幹旋轉站起', tag: '360° JOINT' },
-      { id: 'box_transfer', label: '2. 工業料箱搬運 (Box Transfer)', tag: 'MPC PICK' },
-      { id: 'push_recovery', label: '3. 外力推擠抗干擾', tag: 'BALANCE' }
+      { id: 'dynamic_squat', label: '1. 動態深蹲與全身平衡 (MPC)', tag: 'WB-MPC' },
+      { id: 'box_transfer', label: '2. 工業料箱搬運 (Box Transfer)', tag: 'WAIST+ARM' },
+      { id: 'push_recovery', label: '3. 外力推擠抗干擾 (ZMP)', tag: 'BALANCE' }
     ],
     cameras: {
-      iso:   { pos: [2.25, 1.85, 2.55], target: [0.0, 0.92, 0.0] },
-      front: { pos: [0.05, 1.32, 3.05], target: [0.0, 0.92, 0.0] },
-      side:  { pos: [3.05, 1.32, 0.05], target: [0.0, 0.92, 0.0] },
-      top:   { pos: [0.05, 4.10, 0.55], target: [0.0, 0.65, 0.0] }
+      iso:   { pos: [1.85, 1.48, 2.10], target: [0.0, 0.72, 0.0] },
+      front: { pos: [0.04, 1.05, 2.45], target: [0.0, 0.72, 0.0] },
+      side:  { pos: [2.45, 1.05, 0.04], target: [0.0, 0.72, 0.0] },
+      top:   { pos: [0.04, 3.45, 0.45], target: [0.0, 0.55, 0.0] }
     }
   },
   figure: {
-    name: 'Figure 02 × Helix',
-    consoleTitle: 'Figure 02 × Helix VLA 控制台',
+    name: 'Apptronik Apollo 官方模型',
+    archName: 'Helix S2+S1 VLA (Figure 風格)',
+    consoleTitle: 'Apptronik Apollo · Helix VLA',
     pill: 'S2 7Hz + S1 200Hz',
     pillClass: 'figure',
-    hudLabel: 'FIGURE 02 · HELIX VLA',
+    hudLabel: 'APOLLO · Helix S2+S1 VLA',
     telemetryTag: 'DUAL-SYSTEM VLA',
     archBadge: 'S2 7Hz → S1 200Hz',
     accentHex: 0xa855f7,
@@ -88,6 +101,13 @@ const ROBOT_CONFIG = {
     hzText: '7 + 200 Hz',
     vtK1: 'S2 LATENT',
     vtK2: 'S1 ACTION',
+    menagerie: {
+      folder: 'apptronik_apollo',
+      xml: 'apptronik_apollo.xml',
+      rootBody: 'base_link',
+      baseZ: 1.016,
+      dof: 32
+    },
     metricsMeta: [
       ['System 2 (VLM)', 'Semantic Latent Vector'],
       ['System 1 (Policy)', 'Visuomotor Continuous'],
@@ -99,40 +119,48 @@ const ROBOT_CONFIG = {
       { id: 'helix_reassign', label: '2. 自然語言即時改派任務', tag: 'S2 RE-PLAN' }
     ],
     cameras: {
-      iso:   { pos: [2.05, 1.82, 2.35], target: [0.0, 0.98, 0.25] },
-      front: { pos: [0.0, 1.48, 2.75], target: [0.0, 0.98, 0.22] },
-      side:  { pos: [2.75, 1.42, 0.35], target: [0.0, 0.98, 0.25] },
-      top:   { pos: [0.0, 3.65, 0.72], target: [0.0, 0.75, 0.32] }
+      iso:   { pos: [2.10, 1.88, 2.45], target: [0.0, 0.98, 0.24] },
+      front: { pos: [0.0, 1.48, 2.85], target: [0.0, 0.98, 0.22] },
+      side:  { pos: [2.85, 1.42, 0.35], target: [0.0, 0.98, 0.24] },
+      top:   { pos: [0.0, 3.75, 0.72], target: [0.0, 0.78, 0.32] }
     }
   },
   optimus: {
-    name: 'Optimus Gen 2',
-    consoleTitle: 'Optimus Gen 2 視覺神經網路控制台',
+    name: 'Unitree H1 官方模型',
+    archName: 'E2E Vision NN (Optimus 風格)',
+    consoleTitle: 'Unitree H1 · E2E Vision NN',
     pill: 'E2E NEURAL NET',
     pillClass: 'optimus',
-    hudLabel: 'OPTIMUS GEN 2 · 100 Hz E2E',
+    hudLabel: 'UNITREE H1 · 100 Hz E2E Vision',
     telemetryTag: 'VISION-TO-ACTION',
     archBadge: '100 Hz E2E NN',
     accentHex: 0xf43f5e,
     accentCss: '#f43f5e',
     hzText: '100 Hz',
     vtK1: 'OCCUPANCY',
-    vtK2: 'HAND DOF',
+    vtK2: 'POLICY',
+    menagerie: {
+      folder: 'unitree_h1',
+      xml: 'h1.xml',
+      rootBody: 'pelvis',
+      baseZ: 1.06,
+      dof: 19
+    },
     metricsMeta: [
       ['Occupancy Voxels', 'Multi-Cam 3D Grid'],
-      ['E2E Policy Latency', 'FSD-Derived Neural Net'],
-      ['Dexterous Hands', '11-DoF Tactile Grip'],
-      ['Whole-Body Gait', '28-DoF Smooth Actuation']
+      ['E2E Policy Latency', 'Vision-to-Action NN'],
+      ['End-Effector Task', '4680 Cell / Bipedal'],
+      ['Whole-Body Control', '19-DoF Smooth Actuation']
     ],
     tasks: [
-      { id: 'battery_sort', label: '1. 4680 電池分揀 (End-to-End Vision)', tag: '11-DOF HAND' },
+      { id: 'battery_sort', label: '1. 4680 電池分揀 (E2E Vision)', tag: 'OCCUPANCY' },
       { id: 'bipedal_walk', label: '2. 雙足流暢行走', tag: 'HUMAN GAIT' }
     ],
     cameras: {
-      iso:   { pos: [2.05, 1.78, 2.40], target: [0.0, 0.96, 0.20] },
-      front: { pos: [0.0, 1.42, 2.85], target: [0.0, 0.96, 0.18] },
-      side:  { pos: [2.85, 1.38, 0.20], target: [0.0, 0.96, 0.18] },
-      top:   { pos: [0.0, 3.75, 0.65], target: [0.0, 0.72, 0.22] }
+      iso:   { pos: [2.15, 1.86, 2.55], target: [0.0, 1.00, 0.18] },
+      front: { pos: [0.0, 1.46, 2.95], target: [0.0, 1.00, 0.16] },
+      side:  { pos: [2.95, 1.42, 0.20], target: [0.0, 1.00, 0.16] },
+      top:   { pos: [0.0, 3.90, 0.65], target: [0.0, 0.75, 0.20] }
     }
   }
 };
@@ -140,7 +168,7 @@ const ROBOT_CONFIG = {
 // --- Three.js PBR Studio Scene ---
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080d16);
-scene.fog = new THREE.FogExp2(0x080d16, 0.085);
+scene.fog = new THREE.FogExp2(0x080d16, 0.08);
 
 const camera = new THREE.PerspectiveCamera(38, 840 / 550, 0.05, 40);
 camera.position.set(...ROBOT_CONFIG.atlas.cameras.iso.pos);
@@ -154,13 +182,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.16;
+renderer.toneMappingExposure = 1.18;
 
 // Studio IBL Environment
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
 scene.environment = envRT.texture;
-scene.environmentIntensity = 0.78;
+scene.environmentIntensity = 0.85;
 pmrem.dispose();
 
 let camAnim = null;
@@ -170,16 +198,16 @@ const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.075;
 orbit.target.set(...ROBOT_CONFIG.atlas.cameras.iso.target);
-orbit.minDistance = 0.9;
-orbit.maxDistance = 6.5;
+orbit.minDistance = 0.85;
+orbit.maxDistance = 6.8;
 orbit.maxPolarAngle = Math.PI * 0.492;
 orbit.addEventListener('start', () => { camAnim = null; });
 orbit.update();
 
 // Studio 3-Point + Dynamic Accent Rim Lighting
-scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x152030, 0.78));
+scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x152030, 0.82));
 
-const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.35);
+const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.45);
 keyLight.position.set(2.8, 4.8, 3.2);
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048, 2048);
@@ -194,15 +222,15 @@ keyLight.shadow.bias = -0.00035;
 keyLight.shadow.normalBias = 0.008;
 scene.add(keyLight);
 
-const accentRimLight = new THREE.DirectionalLight(0x38bdf8, 1.35);
+const accentRimLight = new THREE.DirectionalLight(0x38bdf8, 1.45);
 accentRimLight.position.set(-2.8, 2.4, -2.5);
 scene.add(accentRimLight);
 
-const warmRimLight = new THREE.DirectionalLight(0xa855f7, 0.65);
+const warmRimLight = new THREE.DirectionalLight(0xa855f7, 0.68);
 warmRimLight.position.set(2.4, 1.8, -2.6);
 scene.add(warmRimLight);
 
-const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.45);
+const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.52);
 fillLight.position.set(-1.8, 1.6, 2.4);
 scene.add(fillLight);
 
@@ -244,7 +272,6 @@ plinthGlowRing.rotation.x = Math.PI / 2;
 plinthGlowRing.position.y = 0.002;
 scene.add(plinthGlowRing);
 
-// --- Shared Physics & Overlay Helpers ---
 function makeShadowMesh(geom, mat) {
   const m = new THREE.Mesh(geom, mat);
   m.castShadow = true;
@@ -252,7 +279,9 @@ function makeShadowMesh(geom, mat) {
   return m;
 }
 
-// ZMP / CoM Ground Projection Overlay (shared, follows active robot)
+// =========================================================================
+// SHARED PHYSICS, VISION & TRAJECTORY OVERLAYS
+// =========================================================================
 const physicsOverlayGroup = new THREE.Group();
 scene.add(physicsOverlayGroup);
 
@@ -273,11 +302,13 @@ zmpDot.position.y = 0.009;
 physicsOverlayGroup.add(zmpDot);
 
 const comLineMat = new THREE.LineBasicMaterial({ color: 0xa9ec70, transparent: true, opacity: 0.6 });
-const comLineGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.95, 0), new THREE.Vector3(0, 0.01, 0)]);
+const comLineGeom = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(0, 0.95, 0),
+  new THREE.Vector3(0, 0.01, 0)
+]);
 const comLine = new THREE.Line(comLineGeom, comLineMat);
 physicsOverlayGroup.add(comLine);
 
-// External Disturbance Force Arrow (shown on push)
 const pushArrowGroup = new THREE.Group();
 pushArrowGroup.visible = false;
 const arrowShaft = new THREE.Mesh(
@@ -295,11 +326,9 @@ arrowHead.position.x = -0.04;
 pushArrowGroup.add(arrowShaft, arrowHead);
 physicsOverlayGroup.add(pushArrowGroup);
 
-// Vision / Semantic Overlay Group (per-robot visuals toggled cleanly)
 const visionOverlayGroup = new THREE.Group();
 scene.add(visionOverlayGroup);
 
-// 3D Action Trajectory Arc Overlay
 const trajOverlayGroup = new THREE.Group();
 scene.add(trajOverlayGroup);
 
@@ -329,360 +358,433 @@ function updateArcLine(line, p0, p1, lift = 0.22) {
 }
 
 // =========================================================================
-// ARTICULATED HUMANOID BUILDER FACTORY (PBR Studio Quality)
+// OFFICIAL MUJOCO MENAGERIE MJCF + PROGRESSIVE STL LOADER
 // =========================================================================
-function createHumanoidRig(style) {
-  const root = new THREE.Group();
-  const joints = {};
+const stlLoader = new STLLoader();
+const xmlTextCache = new Map();
+const geometryCache = new Map(); // URL -> Promise<THREE.BufferGeometry>
+const loadedRigs = {};           // robotId -> rig object
+const loadingPromises = {};      // robotId -> Promise<rig>
 
-  // Palette per manufacturer
-  let primaryMat, secondaryMat, jointMat, accentEmissiveMat, visorMat;
+// Exact right-handed basis mapping MuJoCo (Z-up, +X fwd, +Y left) -> Three.js (Y-up, +Z fwd, +X left)
+const MJ_TO_THREE_QUAT = new THREE.Quaternion().setFromRotationMatrix(
+  new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(0, 0, 1), // MuJoCo +X -> Three +Z (forward toward viewer/table)
+    new THREE.Vector3(1, 0, 0), // MuJoCo +Y -> Three +X (robot left)
+    new THREE.Vector3(0, 1, 0)  // MuJoCo +Z -> Three +Y (up)
+  )
+);
 
-  if (style === 'atlas') {
-    primaryMat = new THREE.MeshStandardMaterial({ color: 0xdce3ec, roughness: 0.34, metalness: 0.25 });
-    secondaryMat = new THREE.MeshStandardMaterial({ color: 0x1d2633, roughness: 0.42, metalness: 0.72 });
-    jointMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.85 });
-    accentEmissiveMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 2.2, roughness: 0.15 });
-    visorMat = new THREE.MeshStandardMaterial({ color: 0x05080f, roughness: 0.1, metalness: 0.9 });
-  } else if (style === 'figure') {
-    primaryMat = new THREE.MeshStandardMaterial({ color: 0x161c26, roughness: 0.48, metalness: 0.55 });
-    secondaryMat = new THREE.MeshStandardMaterial({ color: 0xb8c5d4, roughness: 0.26, metalness: 0.82 });
-    jointMat = new THREE.MeshStandardMaterial({ color: 0x263142, roughness: 0.35, metalness: 0.78 });
-    accentEmissiveMat = new THREE.MeshStandardMaterial({ color: 0xd8b4fe, emissive: 0xa855f7, emissiveIntensity: 2.0, roughness: 0.15 });
-    visorMat = new THREE.MeshStandardMaterial({ color: 0x060910, roughness: 0.08, metalness: 0.92 });
-  } else {
-    // optimus
-    primaryMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.22, metalness: 0.18 });
-    secondaryMat = new THREE.MeshStandardMaterial({ color: 0x111722, roughness: 0.42, metalness: 0.62 });
-    jointMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.78 });
-    accentEmissiveMat = new THREE.MeshStandardMaterial({ color: 0xfda4af, emissive: 0xf43f5e, emissiveIntensity: 1.8, roughness: 0.18 });
-    visorMat = new THREE.MeshStandardMaterial({ color: 0x05070c, roughness: 0.06, metalness: 0.96 });
+function parseVec3(str, fallback = [0, 0, 0]) {
+  if (!str) return fallback.slice();
+  const parts = str.trim().split(/\s+/).map(Number);
+  return parts.length >= 3 ? [parts[0], parts[1], parts[2]] : fallback.slice();
+}
+
+function parseMjQuat(str) {
+  if (!str) return null;
+  const p = str.trim().split(/\s+/).map(Number);
+  if (p.length < 4) return null;
+  // MuJoCo stores quaternions as (w, x, y, z); Three.js uses (x, y, z, w)
+  return new THREE.Quaternion(p[1], p[2], p[3], p[0]).normalize();
+}
+
+function parseMjEuler(str, seq = 'xyz') {
+  if (!str) return null;
+  const a = parseVec3(str, [0, 0, 0]);
+  const q = new THREE.Quaternion();
+  const tmp = new THREE.Quaternion();
+  const s = (seq || 'xyz').toLowerCase();
+  const axes = {
+    x: new THREE.Vector3(1, 0, 0),
+    y: new THREE.Vector3(0, 1, 0),
+    z: new THREE.Vector3(0, 0, 1)
+  };
+  for (let i = 0; i < 3; i++) {
+    const ch = s[i] || 'x';
+    tmp.setFromAxisAngle(axes[ch] || axes.x, a[i]);
+    q.multiply(tmp);
   }
+  return q;
+}
 
-  // Pelvis / Root Body (y = 0.94 when standing)
-  const pelvis = new THREE.Group();
-  pelvis.position.set(0, 0.94, 0);
-  root.add(pelvis);
-  joints.pelvis = pelvis;
-
-  const pelvisMesh = makeShadowMesh(new THREE.BoxGeometry(0.28, 0.13, 0.18), secondaryMat);
-  pelvis.add(pelvisMesh);
-
-  // Rotary Waist Actuator (360-degree yaw + pitch/roll)
-  const waistYaw = new THREE.Group();
-  waistYaw.position.set(0, 0.08, 0);
-  pelvis.add(waistYaw);
-  joints.waistYaw = waistYaw;
-
-  const waistRing = makeShadowMesh(new THREE.CylinderGeometry(0.11, 0.12, 0.09, 28), jointMat);
-  waistYaw.add(waistRing);
-  if (style === 'atlas') {
-    const waistHalo = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.008, 12, 36), accentEmissiveMat);
-    waistHalo.rotation.x = Math.PI / 2;
-    waistYaw.add(waistHalo);
+function makeStudioPbrMaterial(rgba, hintName = '') {
+  const r = rgba ? rgba[0] : 0.72;
+  const g = rgba ? rgba[1] : 0.74;
+  const b = rgba ? rgba[2] : 0.78;
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  const isDark = lum < 0.35 || /dark|black/i.test(hintName);
+  const color = new THREE.Color();
+  if (isDark) {
+    // Lift pure charcoal slightly so mechanical chamfers catch studio rim lights
+    color.setRGB(Math.max(r, 0.14), Math.max(g, 0.16), Math.max(b, 0.20));
+    return new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.38,
+      metalness: 0.62
+    });
   }
+  color.setRGB(r, g, b);
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.28,
+    metalness: lum > 0.85 ? 0.28 : 0.52
+  });
+}
 
-  const torso = new THREE.Group();
-  torso.position.set(0, 0.06, 0);
-  waistYaw.add(torso);
-  joints.torso = torso;
-
-  // Torso Sculpting per manufacturer
-  if (style === 'atlas') {
-    const core = makeShadowMesh(new THREE.BoxGeometry(0.32, 0.42, 0.21), secondaryMat);
-    core.position.y = 0.23;
-    torso.add(core);
-    const frontPlate = makeShadowMesh(new THREE.BoxGeometry(0.27, 0.34, 0.04), primaryMat);
-    frontPlate.position.set(0, 0.25, 0.11);
-    torso.add(frontPlate);
-    const backPack = makeShadowMesh(new THREE.BoxGeometry(0.24, 0.34, 0.11), primaryMat);
-    backPack.position.set(0, 0.25, -0.14);
-    torso.add(backPack);
-    const chestLed = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.016, 0.01), accentEmissiveMat);
-    chestLed.position.set(0, 0.34, 0.132);
-    torso.add(chestLed);
-  } else if (style === 'figure') {
-    const core = makeShadowMesh(new THREE.BoxGeometry(0.30, 0.41, 0.19), primaryMat);
-    core.position.y = 0.23;
-    torso.add(core);
-    const chestArmor = makeShadowMesh(new THREE.BoxGeometry(0.29, 0.27, 0.21), secondaryMat);
-    chestArmor.position.set(0, 0.28, 0.01);
-    torso.add(chestArmor);
-    const chestSlit = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.014, 0.01), accentEmissiveMat);
-    chestSlit.position.set(0, 0.31, 0.118);
-    torso.add(chestSlit);
-  } else {
-    // Optimus Gen 2 sculpted pearl-white chest over obsidian core
-    const innerCore = makeShadowMesh(new THREE.BoxGeometry(0.27, 0.40, 0.18), secondaryMat);
-    innerCore.position.y = 0.22;
-    torso.add(innerCore);
-    const whiteChest = makeShadowMesh(new THREE.BoxGeometry(0.32, 0.28, 0.21), primaryMat);
-    whiteChest.position.set(0, 0.29, 0.015);
-    torso.add(whiteChest);
-    const collar = makeShadowMesh(new THREE.CylinderGeometry(0.11, 0.14, 0.06, 24), secondaryMat);
-    collar.position.set(0, 0.44, 0);
-    torso.add(collar);
+function loadStlGeometryCached(url) {
+  if (!geometryCache.has(url)) {
+    const p = stlLoader.loadAsync(url).then(geom => {
+      if (!geom.attributes.normal) geom.computeVertexNormals();
+      geom.computeBoundingSphere();
+      return geom;
+    });
+    geometryCache.set(url, p);
   }
+  return geometryCache.get(url);
+}
 
-  // Neck & Signature Head
-  const neck = new THREE.Group();
-  neck.position.set(0, 0.47, 0);
-  torso.add(neck);
-  joints.neck = neck;
-
-  const neckPost = makeShadowMesh(new THREE.CylinderGeometry(0.042, 0.048, 0.09, 20), jointMat);
-  neckPost.position.y = 0.04;
-  neck.add(neckPost);
-
-  const head = new THREE.Group();
-  head.position.set(0, 0.14, 0);
-  neck.add(head);
-  joints.head = head;
-
-  if (style === 'atlas') {
-    // Iconic Electric Atlas Circular Ring Head with Front LED Halo!
-    const headHousing = makeShadowMesh(new THREE.CylinderGeometry(0.125, 0.125, 0.085, 36), secondaryMat);
-    headHousing.rotation.x = Math.PI / 2;
-    head.add(headHousing);
-
-    const outerRing = makeShadowMesh(new THREE.TorusGeometry(0.122, 0.016, 16, 48), primaryMat);
-    outerRing.position.z = 0.036;
-    head.add(outerRing);
-
-    const ledHalo = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.011, 14, 48), accentEmissiveMat);
-    ledHalo.position.z = 0.044;
-    head.add(ledHalo);
-    joints.headHalo = ledHalo;
-
-    const lensCore = new THREE.Mesh(new THREE.CircleGeometry(0.075, 32), visorMat);
-    lensCore.position.z = 0.044;
-    head.add(lensCore);
-
-    const backCap = makeShadowMesh(new THREE.CylinderGeometry(0.115, 0.115, 0.02, 32), primaryMat);
-    backCap.rotation.x = Math.PI / 2;
-    backCap.position.z = -0.045;
-    head.add(backCap);
-  } else if (style === 'figure') {
-    // Figure 02 Sleek Matte-Black Curved Head + Glowing Visor Slit
-    const skull = makeShadowMesh(new THREE.CapsuleGeometry(0.095, 0.07, 14, 24), primaryMat);
-    skull.scale.set(0.95, 1.05, 1.1);
-    head.add(skull);
-
-    const faceShield = makeShadowMesh(new THREE.SphereGeometry(0.098, 24, 20, -Math.PI * 0.38, Math.PI * 0.76, Math.PI * 0.22, Math.PI * 0.56), visorMat);
-    faceShield.rotation.y = Math.PI * 0.5;
-    faceShield.position.z = 0.015;
-    head.add(faceShield);
-
-    const visorSlit = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.014, 0.018), accentEmissiveMat);
-    visorSlit.position.set(0, 0.018, 0.105);
-    head.add(visorSlit);
-    joints.headHalo = visorSlit;
-  } else {
-    // Tesla Optimus Gen 2 Pearl-White Helmet + Curved Obsidian Black Glass Visor
-    const helmet = makeShadowMesh(new THREE.SphereGeometry(0.105, 28, 24), primaryMat);
-    helmet.scale.set(0.92, 1.12, 1.08);
-    head.add(helmet);
-
-    const visor = makeShadowMesh(new THREE.SphereGeometry(0.104, 28, 24, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.2, Math.PI * 0.62), visorMat);
-    visor.rotation.y = Math.PI * 0.5;
-    visor.scale.set(0.94, 1.08, 1.09);
-    visor.position.z = 0.012;
-    head.add(visor);
-
-    const chinTrim = makeShadowMesh(new THREE.BoxGeometry(0.08, 0.012, 0.014), accentEmissiveMat);
-    chinTrim.position.set(0, -0.055, 0.095);
-    head.add(chinTrim);
-    joints.headHalo = chinTrim;
+async function fetchXmlTextCached(url) {
+  if (!xmlTextCache.has(url)) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+    xmlTextCache.set(url, await res.text());
   }
+  return xmlTextCache.get(url);
+}
 
-  // Arms Builder (Left & Right)
-  function buildArm(side) {
-    const s = side === 'L' ? 1 : -1;
-    const shoulder = new THREE.Group();
-    shoulder.position.set(s * 0.22, 0.38, 0);
-    torso.add(shoulder);
+async function loadMenagerieRobot(robotId) {
+  if (loadedRigs[robotId]) return loadedRigs[robotId];
+  if (loadingPromises[robotId]) return loadingPromises[robotId];
 
-    // Rotary shoulder housing
-    const shHousing = makeShadowMesh(new THREE.CylinderGeometry(0.058, 0.058, 0.09, 24), jointMat);
-    shHousing.rotation.z = Math.PI / 2;
-    shoulder.add(shHousing);
-    if (style === 'atlas') {
-      const shRing = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.006, 10, 28), accentEmissiveMat);
-      shRing.rotation.y = Math.PI / 2;
-      shRing.position.x = s * 0.045;
-      shoulder.add(shRing);
-    }
+  const cfg = ROBOT_CONFIG[robotId];
+  const mCfg = cfg.menagerie;
+  const xmlUrl = `${MENAGERIE_BASE}${mCfg.folder}/${mCfg.xml}`;
 
-    const upperArmMesh = makeShadowMesh(
-      new THREE.CapsuleGeometry(0.046, 0.22, 10, 18),
-      style === 'figure' ? primaryMat : primaryMat
-    );
-    upperArmMesh.position.y = -0.15;
-    shoulder.add(upperArmMesh);
+  const promise = (async () => {
+    const xmlText = await fetchXmlTextCached(xmlUrl);
+    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
 
-    const elbow = new THREE.Group();
-    elbow.position.set(0, -0.30, 0);
-    shoulder.add(elbow);
+    const compilerEl = doc.querySelector('compiler');
+    const meshdir = compilerEl?.getAttribute('meshdir') || 'assets';
+    const eulerseq = compilerEl?.getAttribute('eulerseq') || 'xyz';
 
-    const elJoint = makeShadowMesh(new THREE.CylinderGeometry(0.042, 0.042, 0.07, 20), jointMat);
-    elJoint.rotation.z = Math.PI / 2;
-    elbow.add(elJoint);
-
-    const foreArmMesh = makeShadowMesh(
-      new THREE.CapsuleGeometry(0.038, 0.20, 10, 18),
-      style === 'optimus' ? secondaryMat : (style === 'figure' ? secondaryMat : secondaryMat)
-    );
-    foreArmMesh.position.y = -0.14;
-    elbow.add(foreArmMesh);
-
-    const wrist = new THREE.Group();
-    wrist.position.set(0, -0.27, 0);
-    elbow.add(wrist);
-
-    const palm = makeShadowMesh(new THREE.BoxGeometry(0.058, 0.075, 0.028), jointMat);
-    palm.position.y = -0.035;
-    wrist.add(palm);
-
-    // Fingers / Gripper
-    const fingers = [];
-    const fingerCount = style === 'atlas' ? 3 : 4;
-    for (let i = 0; i < fingerCount; i++) {
-      const fPivot = new THREE.Group();
-      const fx = ((i / (fingerCount - 1)) - 0.5) * 0.048;
-      fPivot.position.set(fx, -0.072, 0);
-      const fMesh = makeShadowMesh(
-        new THREE.CapsuleGeometry(0.0075, 0.042, 6, 10),
-        style === 'optimus' ? primaryMat : jointMat
-      );
-      fMesh.position.y = -0.025;
-      fPivot.add(fMesh);
-      if (style === 'optimus') {
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 10), accentEmissiveMat);
-        tip.position.y = -0.052;
-        fPivot.add(tip);
+    // Collect named <material> definitions
+    const materialRgba = new Map();
+    doc.querySelectorAll('asset > material').forEach(el => {
+      const name = el.getAttribute('name');
+      const rgbaStr = el.getAttribute('rgba');
+      if (name && rgbaStr) {
+        materialRgba.set(name, rgbaStr.trim().split(/\s+/).map(Number));
       }
-      wrist.add(fPivot);
-      fingers.push(fPivot);
+    });
+
+    // Collect <default class="..."> visual geom defaults (material / rgba)
+    const defaultGeomStyle = new Map();
+    doc.querySelectorAll('default[class]').forEach(defEl => {
+      const cls = defEl.getAttribute('class');
+      const geomEl = Array.from(defEl.children).find(c => c.tagName === 'geom');
+      if (cls && geomEl) {
+        const matName = geomEl.getAttribute('material');
+        const rgbaStr = geomEl.getAttribute('rgba');
+        defaultGeomStyle.set(cls, {
+          material: matName || null,
+          rgba: rgbaStr ? rgbaStr.trim().split(/\s+/).map(Number) : null
+        });
+      }
+    });
+
+    // Cache created THREE.MeshStandardMaterial instances by style key
+    const pbrMatCache = new Map();
+    function resolveGeomMaterial(geomEl, geomClass) {
+      const matAttr = geomEl.getAttribute('material');
+      const rgbaAttr = geomEl.getAttribute('rgba');
+      let rgba = null;
+      let key = geomClass || 'default';
+
+      if (rgbaAttr) {
+        rgba = rgbaAttr.trim().split(/\s+/).map(Number);
+        key = `rgba:${rgbaAttr}`;
+      } else if (matAttr && materialRgba.has(matAttr)) {
+        rgba = materialRgba.get(matAttr);
+        key = `mat:${matAttr}`;
+      } else if (geomClass && defaultGeomStyle.has(geomClass)) {
+        const def = defaultGeomStyle.get(geomClass);
+        if (def.rgba) {
+          rgba = def.rgba;
+          key = `cls:${geomClass}`;
+        } else if (def.material && materialRgba.has(def.material)) {
+          rgba = materialRgba.get(def.material);
+          key = `clsmat:${def.material}`;
+        }
+      } else if (materialRgba.has('metal')) {
+        rgba = materialRgba.get('metal');
+        key = 'mat:metal';
+      }
+
+      if (!pbrMatCache.has(key)) {
+        pbrMatCache.set(key, makeStudioPbrMaterial(rgba, matAttr || geomClass || ''));
+      }
+      return pbrMatCache.get(key);
     }
 
-    // Thumb
-    const thumbPivot = new THREE.Group();
-    thumbPivot.position.set(-s * 0.032, -0.042, 0.015);
-    const thumbMesh = makeShadowMesh(new THREE.CapsuleGeometry(0.008, 0.036, 6, 10), jointMat);
-    thumbMesh.position.y = -0.02;
-    thumbPivot.add(thumbMesh);
-    wrist.add(thumbPivot);
+    // Collect <asset><mesh .../> entries
+    const meshRegistry = new Map();
+    doc.querySelectorAll('asset > mesh').forEach(el => {
+      const file = el.getAttribute('file');
+      if (!file) return;
+      const baseName = file.split('/').pop().replace(/\.[^.]+$/, '');
+      const name = el.getAttribute('name') || baseName;
+      const scale = el.getAttribute('scale') ? parseVec3(el.getAttribute('scale'), [1, 1, 1]) : [1, 1, 1];
+      const cleanDir = meshdir.replace(/^\/+|\/+$/g, '');
+      const url = `${MENAGERIE_BASE}${mCfg.folder}/${cleanDir}/${file}`;
+      meshRegistry.set(name, { url, scale });
+    });
 
-    // Hand attachment socket for props
-    const grabSocket = new THREE.Group();
-    grabSocket.position.set(0, -0.09, 0.04);
-    wrist.add(grabSocket);
+    // Build Three.js articulated skeleton directly from <worldbody>
+    const root = new THREE.Group();
+    const mjFrame = new THREE.Group();
+    mjFrame.quaternion.copy(MJ_TO_THREE_QUAT);
+    root.add(mjFrame);
 
-    joints[`shoulder${side}`] = shoulder;
-    joints[`elbow${side}`] = elbow;
-    joints[`wrist${side}`] = wrist;
-    joints[`fingers${side}`] = fingers;
-    joints[`thumb${side}`] = thumbPivot;
-    joints[`socket${side}`] = grabSocket;
-  }
+    const joints = {};
+    const bodies = {};
+    const meshJobs = [];
 
-  buildArm('L');
-  buildArm('R');
+    function buildBodyRecursive(bodyEl, parentObj) {
+      const bName = bodyEl.getAttribute('name') || '';
+      const bodyGroup = new THREE.Group();
+      bodyGroup.name = bName;
 
-  // Legs Builder (Left & Right)
-  function buildLeg(side) {
-    const s = side === 'L' ? 1 : -1;
-    const hip = new THREE.Group();
-    hip.position.set(s * 0.115, -0.05, 0);
-    pelvis.add(hip);
+      const pos = parseVec3(bodyEl.getAttribute('pos'), [0, 0, 0]);
+      bodyGroup.position.set(pos[0], pos[1], pos[2]);
 
-    const hipJoint = makeShadowMesh(new THREE.CylinderGeometry(0.062, 0.062, 0.09, 24), jointMat);
-    hipJoint.rotation.z = Math.PI / 2;
-    hip.add(hipJoint);
-    if (style === 'atlas') {
-      const hipRing = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.006, 10, 28), accentEmissiveMat);
-      hipRing.rotation.y = Math.PI / 2;
-      hipRing.position.x = s * 0.046;
-      hip.add(hipRing);
+      const bQuat = parseMjQuat(bodyEl.getAttribute('quat'))
+        || parseMjEuler(bodyEl.getAttribute('euler'), eulerseq);
+      if (bQuat) bodyGroup.quaternion.copy(bQuat);
+
+      parentObj.add(bodyGroup);
+
+      // Joint pivot group (child of bodyGroup so base pose + joint rotation compose cleanly)
+      const jointGroup = new THREE.Group();
+      bodyGroup.add(jointGroup);
+
+      if (bName) {
+        bodies[bName] = {
+          bodyGroup,
+          jointGroup,
+          basePos: new THREE.Vector3(pos[0], pos[1], pos[2]),
+          baseQuat: bQuat ? bQuat.clone() : new THREE.Quaternion()
+        };
+      }
+
+      const directChildren = Array.from(bodyEl.children);
+
+      // Register articulated hinge joint (ignore free joint on floating root)
+      for (const child of directChildren) {
+        if (child.tagName === 'joint') {
+          const jType = child.getAttribute('type') || 'hinge';
+          const jName = child.getAttribute('name');
+          if (jName && jType !== 'free') {
+            const axisArr = parseVec3(child.getAttribute('axis'), [0, 0, 1]);
+            const axis = new THREE.Vector3(axisArr[0], axisArr[1], axisArr[2]).normalize();
+            const rangeStr = child.getAttribute('range');
+            let range = [-Math.PI, Math.PI];
+            if (rangeStr) {
+              const rp = rangeStr.trim().split(/\s+/).map(Number);
+              if (rp.length >= 2) range = [rp[0], rp[1]];
+            }
+            joints[jName] = { group: jointGroup, axis, range, angle: 0 };
+          }
+        }
+      }
+
+      // Queue visual STL mesh geoms (skip collision geoms)
+      for (const child of directChildren) {
+        if (child.tagName !== 'geom') continue;
+        const gClass = child.getAttribute('class') || '';
+        const gGroup = child.getAttribute('group') || '';
+        const meshName = child.getAttribute('mesh');
+        if (!meshName) continue;
+        if (/collision/i.test(gClass) || gGroup === '3') continue;
+
+        const meshInfo = meshRegistry.get(meshName);
+        if (!meshInfo) continue;
+
+        const gPos = parseVec3(child.getAttribute('pos'), [0, 0, 0]);
+        const gQuat = parseMjQuat(child.getAttribute('quat'))
+          || parseMjEuler(child.getAttribute('euler'), eulerseq);
+        const mat = resolveGeomMaterial(child, gClass);
+
+        meshJobs.push({
+          parent: jointGroup,
+          url: meshInfo.url,
+          scale: meshInfo.scale,
+          pos: gPos,
+          quat: gQuat,
+          mat
+        });
+      }
+
+      // Recurse into child <body> elements
+      for (const child of directChildren) {
+        if (child.tagName === 'body') {
+          buildBodyRecursive(child, jointGroup);
+        }
+      }
     }
 
-    const thighMesh = makeShadowMesh(
-      new THREE.CapsuleGeometry(0.062, 0.30, 12, 20),
-      style === 'figure' ? primaryMat : primaryMat
-    );
-    thighMesh.position.y = -0.21;
-    hip.add(thighMesh);
+    const worldbody = doc.querySelector('worldbody');
+    if (worldbody) {
+      for (const child of Array.from(worldbody.children)) {
+        if (child.tagName === 'body') {
+          buildBodyRecursive(child, mjFrame);
+        }
+      }
+    }
 
-    const knee = new THREE.Group();
-    knee.position.set(0, -0.43, 0);
-    hip.add(knee);
+    const rootBody = bodies[mCfg.rootBody] || Object.values(bodies)[0];
+    const rig = {
+      id: robotId,
+      root,
+      mjFrame,
+      rootBody,
+      joints,
+      bodies,
+      totalMeshes: meshJobs.length,
+      loadedMeshes: 0,
+      ready: false
+    };
 
-    const kneeJoint = makeShadowMesh(new THREE.CylinderGeometry(0.052, 0.052, 0.08, 22), jointMat);
-    kneeJoint.rotation.z = Math.PI / 2;
-    knee.add(kneeJoint);
+    loadedRigs[robotId] = rig;
+    studios[robotId].add(root);
+    resetRigPose(robotId);
 
-    const shinMesh = makeShadowMesh(
-      new THREE.CapsuleGeometry(0.048, 0.30, 12, 20),
-      style === 'optimus' ? primaryMat : secondaryMat
-    );
-    shinMesh.position.y = -0.21;
-    knee.add(shinMesh);
+    // Progressive parallel STL loading with bounded concurrency (never stalls SwiftShader)
+    const CONCURRENCY = 8;
+    let cursor = 0;
 
-    const ankle = new THREE.Group();
-    ankle.position.set(0, -0.42, 0);
-    knee.add(ankle);
+    function updateProgressHud() {
+      if (activeRobot !== robotId || !meshHud) return;
+      if (rig.loadedMeshes >= rig.totalMeshes) {
+        meshHud.textContent = `${cfg.name} ✓ (${rig.totalMeshes} STL)`;
+        meshHud.style.color = '#a9ec70';
+      } else {
+        meshHud.textContent = `載入 ${cfg.name} ${rig.loadedMeshes}/${rig.totalMeshes} STL…`;
+        meshHud.style.color = '#fde047';
+      }
+    }
+    updateProgressHud();
 
-    const foot = makeShadowMesh(new THREE.BoxGeometry(0.105, 0.05, 0.22), secondaryMat);
-    foot.position.set(0, -0.025, 0.045);
-    ankle.add(foot);
+    async function worker() {
+      while (cursor < meshJobs.length) {
+        const job = meshJobs[cursor++];
+        try {
+          const geom = await loadStlGeometryCached(job.url);
+          const mesh = new THREE.Mesh(geom, job.mat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.position.set(job.pos[0], job.pos[1], job.pos[2]);
+          if (job.quat) mesh.quaternion.copy(job.quat);
+          if (job.scale[0] !== 1 || job.scale[1] !== 1 || job.scale[2] !== 1) {
+            mesh.scale.set(job.scale[0], job.scale[1], job.scale[2]);
+          }
+          job.parent.add(mesh);
+        } catch (err) {
+          console.warn(`[Menagerie] Failed to load mesh ${job.url}:`, err);
+        } finally {
+          rig.loadedMeshes++;
+          updateProgressHud();
+        }
+      }
+    }
 
-    const sole = makeShadowMesh(new THREE.BoxGeometry(0.11, 0.014, 0.23), jointMat);
-    sole.position.set(0, -0.052, 0.045);
-    ankle.add(sole);
+    const workers = [];
+    for (let i = 0; i < Math.min(CONCURRENCY, meshJobs.length); i++) {
+      workers.push(worker());
+    }
+    await Promise.all(workers);
+    rig.ready = true;
+    updateProgressHud();
+    if (activeRobot === robotId) {
+      setStatus(`${cfg.name} (${mCfg.dof}-DoF 官方 MJCF + ${rig.totalMeshes} STL) 載入完成：${stageHud.textContent}`);
+    }
+    return rig;
+  })();
 
-    joints[`hip${side}`] = hip;
-    joints[`knee${side}`] = knee;
-    joints[`ankle${side}`] = ankle;
-  }
-
-  buildLeg('L');
-  buildLeg('R');
-
-  return { root, joints };
+  loadingPromises[robotId] = promise;
+  return promise;
 }
 
-function setHandGrip(joints, side, amount) {
-  const fingers = joints[`fingers${side}`];
-  const thumb = joints[`thumb${side}`];
-  if (fingers) {
-    for (const f of fingers) f.rotation.x = -amount * 1.15;
-  }
-  if (thumb) {
-    thumb.rotation.x = -amount * 0.65;
-    thumb.rotation.z = (side === 'L' ? -1 : 1) * amount * 0.45;
-  }
+function setJoint(rig, name, angle) {
+  const j = rig?.joints?.[name];
+  if (!j) return;
+  const clamped = clamp(angle, j.range[0], j.range[1]);
+  j.angle = clamped;
+  j.group.quaternion.setFromAxisAngle(j.axis, clamped);
 }
 
-function resetRigPose(joints) {
-  joints.pelvis.position.set(0, 0.94, 0);
-  joints.pelvis.rotation.set(0, 0, 0);
-  joints.waistYaw.rotation.set(0, 0, 0);
-  joints.torso.rotation.set(0, 0, 0);
-  joints.neck.rotation.set(0, 0, 0);
-  joints.head.rotation.set(0, 0, 0);
-  for (const s of ['L', 'R']) {
-    joints[`shoulder${s}`].rotation.set(0, 0, 0);
-    joints[`elbow${s}`].rotation.set(-0.22, 0, 0);
-    joints[`wrist${s}`].rotation.set(0, 0, 0);
-    joints[`hip${s}`].rotation.set(0, 0, 0);
-    joints[`knee${s}`].rotation.set(0, 0, 0);
-    joints[`ankle${s}`].rotation.set(0, 0, 0);
-    setHandGrip(joints, s, 0.15);
+function setRootPose(rig, x, y, z, roll = 0, pitch = 0, yaw = 0) {
+  if (!rig?.rootBody) return;
+  rig.rootBody.bodyGroup.position.set(x, y, z);
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, pitch, yaw, 'ZYX'));
+  rig.rootBody.bodyGroup.quaternion.copy(q);
+}
+
+function resetRigPose(robotId) {
+  const rig = loadedRigs[robotId];
+  if (!rig) return;
+  for (const name of Object.keys(rig.joints)) {
+    setJoint(rig, name, 0);
+  }
+  const baseZ = ROBOT_CONFIG[robotId].menagerie.baseZ;
+  setRootPose(rig, 0, 0, baseZ, 0, 0, 0);
+
+  if (robotId === 'atlas') {
+    // Unitree G1 official standing arm pose
+    setJoint(rig, 'left_shoulder_pitch_joint', 0.2);
+    setJoint(rig, 'left_shoulder_roll_joint', 0.2);
+    setJoint(rig, 'left_elbow_joint', 1.18);
+    setJoint(rig, 'right_shoulder_pitch_joint', 0.2);
+    setJoint(rig, 'right_shoulder_roll_joint', -0.2);
+    setJoint(rig, 'right_elbow_joint', 1.18);
+  } else if (robotId === 'figure') {
+    // Apptronik Apollo official standing keyframe pose
+    setJoint(rig, 'l_hip_ie', 0.08);
+    setJoint(rig, 'l_hip_aa', 0.10);
+    setJoint(rig, 'l_hip_fe', -0.477);
+    setJoint(rig, 'l_knee_fe', 1.033);
+    setJoint(rig, 'l_ankle_ie', -0.03);
+    setJoint(rig, 'l_ankle_pd', -0.58);
+    setJoint(rig, 'r_hip_ie', -0.08);
+    setJoint(rig, 'r_hip_aa', -0.10);
+    setJoint(rig, 'r_hip_fe', -0.477);
+    setJoint(rig, 'r_knee_fe', 1.033);
+    setJoint(rig, 'r_ankle_ie', 0.03);
+    setJoint(rig, 'r_ankle_pd', -0.58);
+    setJoint(rig, 'l_shoulder_aa', 0.20);
+    setJoint(rig, 'l_shoulder_fe', 0.10);
+    setJoint(rig, 'l_elbow_fe', -0.45);
+    setJoint(rig, 'r_shoulder_aa', -0.20);
+    setJoint(rig, 'r_shoulder_fe', 0.10);
+    setJoint(rig, 'r_elbow_fe', -0.45);
+  } else {
+    // Unitree H1 natural standing pose
+    setJoint(rig, 'left_hip_pitch', -0.14);
+    setJoint(rig, 'left_knee', 0.28);
+    setJoint(rig, 'left_ankle', -0.14);
+    setJoint(rig, 'right_hip_pitch', -0.14);
+    setJoint(rig, 'right_knee', 0.28);
+    setJoint(rig, 'right_ankle', -0.14);
+    setJoint(rig, 'left_shoulder_roll', 0.15);
+    setJoint(rig, 'right_shoulder_roll', -0.15);
+    setJoint(rig, 'left_elbow', 0.45);
+    setJoint(rig, 'right_elbow', 0.45);
   }
 }
 
 // =========================================================================
-// BUILD ALL 3 FLAGSHIP STUDIOS (Robots + Environment Props)
+// BUILD ALL 3 STUDIOS (Official Robots + Workstation Props)
 // =========================================================================
 const studios = {
   atlas: new THREE.Group(),
@@ -691,59 +793,52 @@ const studios = {
 };
 scene.add(studios.atlas, studios.figure, studios.optimus);
 
-const rigs = {
-  atlas: createHumanoidRig('atlas'),
-  figure: createHumanoidRig('figure'),
-  optimus: createHumanoidRig('optimus')
-};
-studios.atlas.add(rigs.atlas.root);
-studios.figure.add(rigs.figure.root);
-studios.optimus.add(rigs.optimus.root);
-
-// --- STUDIO 1 PROPS: Boston Dynamics Industrial Racks & Automotive Crate ---
+// --- STUDIO 1 PROPS: Unitree G1 Industrial Racks & Crate ---
 const rackMat = new THREE.MeshStandardMaterial({ color: 0x263244, roughness: 0.45, metalness: 0.72 });
 const rackTopMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.45 });
 
-function makeIndustrialStand(x, z, accentColor) {
+function makeIndustrialStand(x, z, accentColor, height = 0.62) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
-  const top = makeShadowMesh(new THREE.BoxGeometry(0.54, 0.04, 0.48), rackTopMat);
-  top.position.y = 0.72;
+  const top = makeShadowMesh(new THREE.BoxGeometry(0.46, 0.036, 0.42), rackTopMat);
+  top.position.y = height;
   g.add(top);
-  for (const lx of [-0.23, 0.23]) {
-    for (const lz of [-0.20, 0.20]) {
-      const leg = makeShadowMesh(new THREE.BoxGeometry(0.04, 0.72, 0.04), rackMat);
-      leg.position.set(lx, 0.36, lz);
+  for (const lx of [-0.19, 0.19]) {
+    for (const lz of [-0.17, 0.17]) {
+      const leg = makeShadowMesh(new THREE.BoxGeometry(0.036, height, 0.036), rackMat);
+      leg.position.set(lx, height / 2, lz);
       g.add(leg);
     }
   }
   const strip = new THREE.Mesh(
-    new THREE.BoxGeometry(0.50, 0.015, 0.015),
+    new THREE.BoxGeometry(0.42, 0.014, 0.014),
     new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 1.2 })
   );
-  strip.position.set(0, 0.74, 0.235);
+  strip.position.set(0, height + 0.018, 0.205);
   g.add(strip);
   return g;
 }
 
-const atlasLeftStand = makeIndustrialStand(-0.76, 0.32, 0x38bdf8);
-const atlasRightStand = makeIndustrialStand(0.76, 0.32, 0xa9ec70);
-studios.atlas.add(atlasLeftStand, atlasRightStand);
+const g1RackGroup = new THREE.Group();
+const atlasLeftStand = makeIndustrialStand(-0.56, 0.28, 0x38bdf8, 0.60);
+const atlasRightStand = makeIndustrialStand(0.56, 0.28, 0xa9ec70, 0.60);
+g1RackGroup.add(atlasLeftStand, atlasRightStand);
 
 const atlasBox = new THREE.Group();
 const boxBody = makeShadowMesh(
-  new THREE.BoxGeometry(0.32, 0.20, 0.24),
+  new THREE.BoxGeometry(0.24, 0.16, 0.20),
   new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.38, metalness: 0.22 })
 );
 const boxBand = makeShadowMesh(
-  new THREE.BoxGeometry(0.33, 0.035, 0.25),
+  new THREE.BoxGeometry(0.25, 0.028, 0.21),
   new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.3 })
 );
 atlasBox.add(boxBody, boxBand);
-atlasBox.position.set(-0.76, 0.84, 0.32);
-studios.atlas.add(atlasBox);
+atlasBox.position.set(-0.56, 0.70, 0.28);
+g1RackGroup.add(atlasBox);
+studios.atlas.add(g1RackGroup);
 
-// --- STUDIO 2 PROPS: Figure 02 Logistics Sorting Table & Parcels ---
+// --- STUDIO 2 PROPS: Apptronik Apollo Logistics Sorting Table & Parcels ---
 const figureTableGroup = new THREE.Group();
 studios.figure.add(figureTableGroup);
 
@@ -751,11 +846,11 @@ const figTableTop = makeShadowMesh(
   new THREE.BoxGeometry(1.48, 0.05, 0.64),
   new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.38 })
 );
-figTableTop.position.set(0, 0.80, 0.58);
+figTableTop.position.set(0, 0.80, 0.62);
 figureTableGroup.add(figTableTop);
 
 for (const lx of [-0.66, 0.66]) {
-  for (const lz of [0.32, 0.84]) {
+  for (const lz of [0.36, 0.88]) {
     const leg = makeShadowMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.80, 14), rackMat);
     leg.position.set(lx, 0.40, lz);
     figureTableGroup.add(leg);
@@ -779,25 +874,25 @@ function makeSortBin(x, z, colorHex) {
   return g;
 }
 
-const figBinA = makeSortBin(-0.50, 0.58, 0x38bdf8); // Left Bin A
-const figBinB = makeSortBin(0.50, 0.58, 0xa855f7);  // Right Bin B
+const figBinA = makeSortBin(-0.50, 0.62, 0x38bdf8);
+const figBinB = makeSortBin(0.50, 0.62, 0xa855f7);
 figureTableGroup.add(figBinA, figBinB);
 
 const figParcels = [
   {
     name: '紅色急件',
     mesh: makeShadowMesh(new THREE.BoxGeometry(0.11, 0.085, 0.11), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.15 })),
-    home: new THREE.Vector3(0.08, 0.87, 0.48)
+    home: new THREE.Vector3(0.08, 0.87, 0.52)
   },
   {
     name: '藍色醫療箱',
     mesh: makeShadowMesh(new THREE.BoxGeometry(0.12, 0.08, 0.10), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.32, metalness: 0.25 })),
-    home: new THREE.Vector3(-0.12, 0.87, 0.54)
+    home: new THREE.Vector3(-0.12, 0.87, 0.58)
   },
   {
     name: '琥珀零件筒',
     mesh: makeShadowMesh(new THREE.CylinderGeometry(0.048, 0.048, 0.11, 20), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.45 })),
-    home: new THREE.Vector3(0.02, 0.88, 0.68)
+    home: new THREE.Vector3(0.02, 0.88, 0.72)
   }
 ];
 for (const p of figParcels) {
@@ -805,7 +900,6 @@ for (const p of figParcels) {
   figureTableGroup.add(p.mesh);
 }
 
-// Figure 02 Semantic Target Ring (inside visionOverlayGroup)
 const figTargetRing = new THREE.Mesh(
   new THREE.RingGeometry(0.09, 0.115, 32),
   new THREE.MeshBasicMaterial({ color: 0xd8b4fe, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
@@ -813,7 +907,7 @@ const figTargetRing = new THREE.Mesh(
 figTargetRing.rotation.x = -Math.PI / 2;
 visionOverlayGroup.add(figTargetRing);
 
-// --- STUDIO 3 PROPS: Tesla Optimus 4680 Battery Sorting Tray & Occupancy Voxels ---
+// --- STUDIO 3 PROPS: Unitree H1 4680 Battery Sorting Tray & Occupancy Voxels ---
 const optimusTableGroup = new THREE.Group();
 studios.optimus.add(optimusTableGroup);
 
@@ -821,26 +915,24 @@ const optTableTop = makeShadowMesh(
   new THREE.BoxGeometry(1.32, 0.045, 0.58),
   new THREE.MeshStandardMaterial({ color: 0x18202c, roughness: 0.45, metalness: 0.42 })
 );
-optTableTop.position.set(0, 0.82, 0.54);
+optTableTop.position.set(0, 0.84, 0.56);
 optimusTableGroup.add(optTableTop);
 
 for (const lx of [-0.58, 0.58]) {
-  for (const lz of [0.30, 0.78]) {
-    const leg = makeShadowMesh(new THREE.CylinderGeometry(0.024, 0.024, 0.82, 14), rackMat);
-    leg.position.set(lx, 0.41, lz);
+  for (const lz of [0.32, 0.80]) {
+    const leg = makeShadowMesh(new THREE.CylinderGeometry(0.024, 0.024, 0.84, 14), rackMat);
+    leg.position.set(lx, 0.42, lz);
     optimusTableGroup.add(leg);
   }
 }
 
-// Precision 4680 Slot Tray on Right
 const batteryTray = makeShadowMesh(
   new THREE.BoxGeometry(0.38, 0.035, 0.28),
   new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 })
 );
-batteryTray.position.set(0.28, 0.86, 0.54);
+batteryTray.position.set(0.28, 0.88, 0.56);
 optimusTableGroup.add(batteryTray);
 
-// 4680 Cylindrical Battery Cells
 const cellMetalMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.18, metalness: 0.92 });
 const cellCapMat = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.7, roughness: 0.25 });
 
@@ -855,16 +947,16 @@ function make4680Cell() {
 
 const optCells = [];
 const cellStarts = [
-  new THREE.Vector3(-0.32, 0.885, 0.48),
-  new THREE.Vector3(-0.22, 0.885, 0.54),
-  new THREE.Vector3(-0.30, 0.885, 0.61),
-  new THREE.Vector3(-0.18, 0.885, 0.47)
+  new THREE.Vector3(-0.32, 0.905, 0.50),
+  new THREE.Vector3(-0.22, 0.905, 0.56),
+  new THREE.Vector3(-0.30, 0.905, 0.63),
+  new THREE.Vector3(-0.18, 0.905, 0.49)
 ];
 const cellSlots = [
-  new THREE.Vector3(0.20, 0.905, 0.48),
-  new THREE.Vector3(0.34, 0.905, 0.48),
-  new THREE.Vector3(0.20, 0.905, 0.60),
-  new THREE.Vector3(0.34, 0.905, 0.60)
+  new THREE.Vector3(0.20, 0.925, 0.50),
+  new THREE.Vector3(0.34, 0.925, 0.50),
+  new THREE.Vector3(0.20, 0.925, 0.62),
+  new THREE.Vector3(0.34, 0.925, 0.62)
 ];
 for (let i = 0; i < cellStarts.length; i++) {
   const cell = make4680Cell();
@@ -873,7 +965,6 @@ for (let i = 0; i < cellStarts.length; i++) {
   optCells.push({ mesh: cell, start: cellStarts[i], slot: cellSlots[i] });
 }
 
-// 3D Occupancy Network Voxel Overlay (for Optimus)
 const occupancyGroup = new THREE.Group();
 const voxelGeom = new THREE.BoxGeometry(0.055, 0.055, 0.055);
 const voxelMat = new THREE.MeshBasicMaterial({
@@ -886,20 +977,19 @@ const occupancyVoxels = [];
 for (let gx = -4; gx <= 4; gx++) {
   for (let gz = -2; gz <= 2; gz++) {
     const v = new THREE.Mesh(voxelGeom, voxelMat.clone());
-    v.position.set(gx * 0.11, 0.91 + ((gx + gz) % 2 === 0 ? 0.03 : 0), 0.54 + gz * 0.095);
+    v.position.set(gx * 0.11, 0.93 + ((gx + gz) % 2 === 0 ? 0.03 : 0), 0.56 + gz * 0.095);
     occupancyGroup.add(v);
     occupancyVoxels.push(v);
   }
 }
 visionOverlayGroup.add(occupancyGroup);
 
-// Multi-Cam / Stereo Vision Frustum Cones (shared in visionOverlayGroup)
 const frustumMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38 });
 const frustumGeom = new THREE.BufferGeometry().setFromPoints([
-  new THREE.Vector3(0, 1.56, 0.10), new THREE.Vector3(-0.55, 0.84, 0.78),
-  new THREE.Vector3(0, 1.56, 0.10), new THREE.Vector3(0.55, 0.84, 0.78),
-  new THREE.Vector3(0, 1.56, 0.10), new THREE.Vector3(-0.45, 0.84, 0.34),
-  new THREE.Vector3(0, 1.56, 0.10), new THREE.Vector3(0.45, 0.84, 0.34)
+  new THREE.Vector3(0, 1.56, 0.12), new THREE.Vector3(-0.55, 0.86, 0.82),
+  new THREE.Vector3(0, 1.56, 0.12), new THREE.Vector3(0.55, 0.86, 0.82),
+  new THREE.Vector3(0, 1.56, 0.12), new THREE.Vector3(-0.45, 0.86, 0.36),
+  new THREE.Vector3(0, 1.56, 0.12), new THREE.Vector3(0.45, 0.86, 0.36)
 ]);
 const visionFrustum = new THREE.LineSegments(frustumGeom, frustumMat);
 visionOverlayGroup.add(visionFrustum);
@@ -908,7 +998,7 @@ visionOverlayGroup.add(visionFrustum);
 // SIMULATION STATE & CONTROLS
 // =========================================================================
 let activeRobot = 'atlas';
-let activeTask = 'standup_360';
+let activeTask = 'dynamic_squat';
 let isRunning = true;
 let taskTime = 0;
 
@@ -916,15 +1006,12 @@ let showPhysics = true;
 let showVision = true;
 let showTraj = true;
 
-// Disturbance / Push physics state
 let disturbImpulse = 0;
 let disturbPhase = 0;
 
-// Helix Reassignment state
 let helixSwapped = false;
 let helixReassignFlash = 0;
 
-// Live Telemetry Snapshot (for DOM + Architecture Canvas)
 const telemetry = {
   torque: 62.0,
   angMom: 0.11,
@@ -970,6 +1057,24 @@ function renderTaskButtons() {
   }
 }
 
+function resetAllPropsAndRigs() {
+  for (const key of Object.keys(loadedRigs)) {
+    resetRigPose(key);
+  }
+  atlasBox.position.set(-0.56, 0.70, 0.28);
+  atlasBox.rotation.set(0, 0, 0);
+  for (const p of figParcels) {
+    p.mesh.position.copy(p.home);
+    p.mesh.rotation.set(0, 0, 0);
+  }
+  for (const c of optCells) {
+    c.mesh.position.copy(c.start);
+    c.mesh.rotation.set(0, 0, 0);
+  }
+  g1RackGroup.visible = activeTask === 'box_transfer';
+  optimusTableGroup.visible = true;
+}
+
 function selectRobot(robotId) {
   activeRobot = robotId;
   const cfg = ROBOT_CONFIG[robotId];
@@ -979,33 +1084,27 @@ function selectRobot(robotId) {
   helixSwapped = false;
   helixReassignFlash = 0;
 
-  // Toggle visibility of 3 studios
   studios.atlas.visible = robotId === 'atlas';
   studios.figure.visible = robotId === 'figure';
   studios.optimus.visible = robotId === 'optimus';
 
-  // Reset rigs & props
   resetAllPropsAndRigs();
 
-  // Update Studio Lighting & Plinth Glow
   accentRimLight.color.setHex(cfg.accentHex);
   plinthGlowMat.color.setHex(cfg.accentHex);
   plinthGlowMat.emissive.setHex(cfg.accentHex);
   zmpOuter.material.color.setHex(cfg.accentHex);
 
-  // Update Switcher Tabs
   document.querySelectorAll('.emb-btn').forEach(btn => {
     const isAct = btn.dataset.robot === robotId;
     btn.classList.toggle('is-active', isAct);
     btn.setAttribute('aria-selected', String(isAct));
   });
 
-  // Update Comparison Table Highlight
   document.querySelectorAll('.cmp-table tbody tr').forEach(tr => {
     tr.classList.toggle('is-active', tr.dataset.cmp === robotId);
   });
 
-  // Update Console UI
   consoleTitle.textContent = cfg.consoleTitle;
   modePill.textContent = cfg.pill;
   modePill.className = 'mode-pill' + (cfg.pillClass ? ` ${cfg.pillClass}` : '');
@@ -1025,23 +1124,28 @@ function selectRobot(robotId) {
   renderTaskButtons();
   selectTask(activeTask, false);
   animateCameraTo('iso');
-}
 
-function resetAllPropsAndRigs() {
-  for (const key of Object.keys(rigs)) {
-    resetRigPose(rigs[key].joints);
+  // Trigger or display cached official MuJoCo Menagerie model
+  const rig = loadedRigs[robotId];
+  if (rig && rig.ready) {
+    if (meshHud) {
+      meshHud.textContent = `${cfg.name} ✓ (${rig.totalMeshes} STL)`;
+      meshHud.style.color = '#a9ec70';
+    }
+  } else {
+    if (meshHud) {
+      meshHud.textContent = `載入 ${cfg.name} MJCF…`;
+      meshHud.style.color = '#fde047';
+    }
+    loadMenagerieRobot(robotId).catch(err => {
+      console.error(`[Menagerie] Load error for ${robotId}:`, err);
+      if (meshHud && activeRobot === robotId) {
+        meshHud.textContent = `${cfg.name} 載入失敗`;
+        meshHud.style.color = '#f87171';
+      }
+      setStatus(`載入 ${cfg.name} 失敗：${err.message}`);
+    });
   }
-  atlasBox.position.set(-0.76, 0.84, 0.32);
-  atlasBox.rotation.set(0, 0, 0);
-  for (const p of figParcels) {
-    p.mesh.position.copy(p.home);
-    p.mesh.rotation.set(0, 0, 0);
-  }
-  for (const c of optCells) {
-    c.mesh.position.copy(c.start);
-    c.mesh.rotation.set(0, 0, 0);
-  }
-  optimusTableGroup.visible = true;
 }
 
 function selectTask(taskId, triggerPushIfBalance = false) {
@@ -1058,6 +1162,9 @@ function selectTask(taskId, triggerPushIfBalance = false) {
     btn.classList.toggle('is-active', btn.dataset.task === taskId);
   });
 
+  if (activeRobot === 'atlas') {
+    g1RackGroup.visible = taskId === 'box_transfer';
+  }
   if (activeRobot === 'optimus') {
     optimusTableGroup.visible = taskId !== 'bipedal_walk';
   }
@@ -1067,9 +1174,9 @@ function selectTask(taskId, triggerPushIfBalance = false) {
   } else if (taskId === 'helix_reassign') {
     helixSwapped = true;
     helixReassignFlash = 1.0;
-    setStatus(`Helix System 2 (7 Hz) 即時改派：「${helixInput.value}」→ System 1 (200 Hz) 平滑切換軌跡。`);
+    setStatus(`Apptronik Apollo × Helix S2 (7 Hz) 即時改派：「${helixInput.value}」→ S1 (200 Hz) 平滑切換軌跡。`);
   } else {
-    setStatus(`${cfg.name} 執行中：${stageHud.textContent}`);
+    setStatus(`${cfg.name} · ${cfg.archName} 執行中：${stageHud.textContent}`);
   }
 }
 
@@ -1082,197 +1189,196 @@ function triggerPushDisturbance() {
 }
 
 // =========================================================================
-// PER-ROBOT PROCEDURAL KINEMATICS & TASK CHOREOGRAPHY
+// PER-ROBOT REAL-JOINT KINEMATICS (Official MuJoCo Menagerie Joints)
 // =========================================================================
-function updateAtlas(dt) {
-  const j = rigs.atlas.joints;
-  const t = taskTime;
 
-  if (activeTask === 'standup_360') {
-    // Iconic Electric Atlas 360° hip/knee/waist swivel stand-up cycle (7.5s loop)
-    const cycle = t % 7.5;
-    if (cycle < 1.0) {
-      // Folded low on floor
-      const u = smoothstep(cycle / 1.0);
-      j.pelvis.position.set(0, lerp(0.94, 0.34, u), 0);
-      j.pelvis.rotation.set(lerp(0, -1.25, u), 0, 0);
-      j.hipL.rotation.set(lerp(0, 1.45, u), 0, 0.25 * u);
-      j.hipR.rotation.set(lerp(0, 1.45, u), 0, -0.25 * u);
-      j.kneeL.rotation.set(lerp(0, -1.85, u), 0, 0);
-      j.kneeR.rotation.set(lerp(0, -1.85, u), 0, 0);
-      j.shoulderL.rotation.set(-0.9 * u, 0, 0.45 * u);
-      j.shoulderR.rotation.set(-0.9 * u, 0, -0.45 * u);
-      j.elbowL.rotation.set(-1.1 * u, 0, 0);
-      j.elbowR.rotation.set(-1.1 * u, 0, 0);
-      telemetry.torque = lerp(45, 118, u);
-      telemetry.angMom = 0.22;
-    } else if (cycle < 4.2) {
-      // 360° swivel rise + iconic ring head spin!
-      const u = smoothstep((cycle - 1.0) / 3.2);
-      j.pelvis.position.set(0, lerp(0.34, 0.94, u), 0);
-      j.pelvis.rotation.set(lerp(-1.25, 0, u), 0, 0);
-      j.waistYaw.rotation.y = u * Math.PI * 2.0; // Full 360° rotary waist!
-      j.neck.rotation.y = Math.sin(u * Math.PI) * Math.PI; // Head ring swivels independently
-      j.hipL.rotation.set(lerp(1.45, 0, u), 0, lerp(0.25, 0, u));
-      j.hipR.rotation.set(lerp(1.45, 0, u), 0, lerp(-0.25, 0, u));
-      j.kneeL.rotation.set(lerp(-1.85, 0, u), 0, 0);
-      j.kneeR.rotation.set(lerp(-1.85, 0, u), 0, 0);
-      j.shoulderL.rotation.set(lerp(-0.9, -0.1, u), 0, lerp(0.45, 0.14, u));
-      j.shoulderR.rotation.set(lerp(-0.9, -0.1, u), 0, lerp(-0.45, -0.14, u));
-      j.elbowL.rotation.set(lerp(-1.1, -0.25, u), 0, 0);
-      j.elbowR.rotation.set(lerp(-1.1, -0.25, u), 0, 0);
-      telemetry.torque = 148 + Math.sin(u * Math.PI) * 76;
-      telemetry.angMom = 0.45 + Math.sin(u * Math.PI) * 1.15;
-    } else {
-      // Confident athletic idle + head ring scan
-      const u = (cycle - 4.2) / 3.3;
-      j.pelvis.position.set(0, 0.94 + Math.sin(t * 2.4) * 0.012, 0);
-      j.pelvis.rotation.set(0, 0, 0);
-      j.waistYaw.rotation.y = Math.sin(u * Math.PI * 2) * 0.18;
-      j.neck.rotation.y = Math.sin(u * Math.PI * 2) * 0.55;
-      j.hipL.rotation.set(0, 0, 0);
-      j.hipR.rotation.set(0, 0, 0);
-      j.kneeL.rotation.set(0, 0, 0);
-      j.kneeR.rotation.set(0, 0, 0);
-      j.shoulderL.rotation.set(-0.1, 0, 0.12);
-      j.shoulderR.rotation.set(-0.1, 0, -0.12);
-      j.elbowL.rotation.set(-0.26, 0, 0);
-      j.elbowR.rotation.set(-0.26, 0, 0);
-      telemetry.torque = 54 + Math.sin(t * 3) * 8;
-      telemetry.angMom = 0.08;
-    }
-    atlasBox.position.set(-0.76, 0.84, 0.32);
-    updateArcLine(leftTrajLine, new THREE.Vector3(-0.35, 0.4, 0), new THREE.Vector3(-0.35, 1.35, 0.1), 0.18);
-    updateArcLine(rightTrajLine, new THREE.Vector3(0.35, 0.4, 0), new THREE.Vector3(0.35, 1.35, 0.1), 0.18);
+// 1. Unitree G1 (29-DoF) — Whole-Body MPC (Boston Dynamics Atlas Style)
+function updateUnitreeG1(dt) {
+  const rig = loadedRigs.atlas;
+  if (!rig) return;
+  const t = taskTime;
+  const baseZ = ROBOT_CONFIG.atlas.menagerie.baseZ;
+
+  if (activeTask === 'dynamic_squat') {
+    g1RackGroup.visible = false;
+    // Dynamic deep athletic squat + waist yaw + counter-balance arm raise (6.0s loop)
+    const cycle = t % 6.0;
+    const squat = cycle < 3.0
+      ? Math.sin(smoothstep(cycle / 3.0) * Math.PI)
+      : 0.22 + 0.16 * Math.sin(((cycle - 3.0) / 3.0) * Math.PI * 2);
+    const waistSweep = Math.sin(t * 1.15) * 0.42;
+
+    const hipP = -0.82 * squat;
+    const kneeP = 1.62 * squat;
+    const ankleP = -0.80 * squat;
+    const dropZ = 0.24 * squat;
+
+    setRootPose(rig, 0, 0, baseZ - dropZ, 0, 0.08 * squat, 0);
+    setJoint(rig, 'left_hip_pitch_joint', hipP);
+    setJoint(rig, 'right_hip_pitch_joint', hipP);
+    setJoint(rig, 'left_hip_roll_joint', 0.08 * squat);
+    setJoint(rig, 'right_hip_roll_joint', -0.08 * squat);
+    setJoint(rig, 'left_knee_joint', kneeP);
+    setJoint(rig, 'right_knee_joint', kneeP);
+    setJoint(rig, 'left_ankle_pitch_joint', ankleP);
+    setJoint(rig, 'right_ankle_pitch_joint', ankleP);
+    setJoint(rig, 'left_ankle_roll_joint', -0.08 * squat);
+    setJoint(rig, 'right_ankle_roll_joint', 0.08 * squat);
+
+    setJoint(rig, 'waist_yaw_joint', waistSweep);
+    setJoint(rig, 'waist_pitch_joint', 0.12 * squat);
+    setJoint(rig, 'waist_roll_joint', -waistSweep * 0.12);
+
+    // Arms counter-balance forward during squat
+    setJoint(rig, 'left_shoulder_pitch_joint', 0.22 - 1.25 * squat);
+    setJoint(rig, 'right_shoulder_pitch_joint', 0.22 - 1.25 * squat);
+    setJoint(rig, 'left_shoulder_roll_joint', 0.22 + 0.25 * squat);
+    setJoint(rig, 'right_shoulder_roll_joint', -0.22 - 0.25 * squat);
+    setJoint(rig, 'left_elbow_joint', 1.15 - 0.65 * squat);
+    setJoint(rig, 'right_elbow_joint', 1.15 - 0.65 * squat);
+
+    telemetry.torque = 62 + squat * 118 + Math.abs(waistSweep) * 24;
+    telemetry.angMom = 0.12 + squat * 0.68;
+    telemetry.zmpMargin = 95.5 - squat * 8.5;
+
+    updateArcLine(leftTrajLine, new THREE.Vector3(-0.28, 0.55, 0.08), new THREE.Vector3(-0.28, 1.05, 0.22), 0.14);
+    updateArcLine(rightTrajLine, new THREE.Vector3(0.28, 0.55, 0.08), new THREE.Vector3(0.28, 1.05, 0.22), 0.14);
   } else if (activeTask === 'box_transfer') {
-    // Whole-Body MPC Box Transfer using 180° rotary waist
+    g1RackGroup.visible = true;
     const cycle = t % 7.2;
-    const leftPos = new THREE.Vector3(-0.76, 0.84, 0.32);
-    const rightPos = new THREE.Vector3(0.76, 0.84, 0.32);
+    const leftPos = new THREE.Vector3(-0.56, 0.70, 0.28);
+    const rightPos = new THREE.Vector3(0.56, 0.70, 0.28);
 
     let waistAngle = 0;
-    let torsoBend = 0;
+    let squat = 0.18;
     let armReach = 0;
     let carrying = false;
     let boxTarget = leftPos.clone();
 
     if (cycle < 1.5) {
-      // Turn waist left & reach down to grip box
       const u = smoothstep(cycle / 1.5);
-      waistAngle = lerp(0, -1.08, u);
-      torsoBend = lerp(0, 0.32, u);
+      waistAngle = lerp(0, -1.02, u);
+      squat = lerp(0.15, 0.36, u);
       armReach = u;
       telemetry.torque = 82 + u * 55;
     } else if (cycle < 4.0) {
-      // Lift and rotate waist smoothly from left rack to right rack
       const u = smoothstep((cycle - 1.5) / 2.5);
-      waistAngle = lerp(-1.08, 1.08, u);
-      torsoBend = lerp(0.32, 0.08, Math.sin(u * Math.PI)) * 0.6 + 0.12;
+      waistAngle = lerp(-1.02, 1.02, u);
+      squat = 0.22 + 0.12 * (1 - Math.sin(u * Math.PI));
       armReach = 1.0;
       carrying = true;
-      telemetry.torque = 135 + Math.sin(u * Math.PI) * 48;
-      telemetry.angMom = 0.62 * Math.sin(u * Math.PI);
+      telemetry.torque = 138 + Math.sin(u * Math.PI) * 52;
+      telemetry.angMom = 0.64 * Math.sin(u * Math.PI);
     } else if (cycle < 5.2) {
-      // Place on right rack & release
       const u = smoothstep((cycle - 4.0) / 1.2);
-      waistAngle = 1.08;
-      torsoBend = lerp(0.28, 0.05, u);
+      waistAngle = 1.02;
+      squat = lerp(0.34, 0.16, u);
       armReach = lerp(1.0, 0.15, u);
       boxTarget.copy(rightPos);
       telemetry.torque = 74;
     } else {
-      // Return to center & reset crate for loop
       const u = smoothstep((cycle - 5.2) / 2.0);
-      waistAngle = lerp(1.08, 0, u);
-      torsoBend = 0.04;
+      waistAngle = lerp(1.02, 0, u);
+      squat = 0.15;
       armReach = 0.12;
       boxTarget.copy(u > 0.8 ? leftPos : rightPos);
       telemetry.torque = 58;
       telemetry.angMom = 0.12;
     }
 
-    j.pelvis.position.set(0, 0.92 - torsoBend * 0.14, 0);
-    j.waistYaw.rotation.y = waistAngle;
-    j.torso.rotation.x = torsoBend;
-    j.neck.rotation.y = -waistAngle * 0.12;
-    j.hipL.rotation.x = -torsoBend * 0.7;
-    j.hipR.rotation.x = -torsoBend * 0.7;
-    j.kneeL.rotation.x = torsoBend * 1.1;
-    j.kneeR.rotation.x = torsoBend * 1.1;
+    setRootPose(rig, 0, 0, baseZ - 0.16 * squat, 0, 0, 0);
+    setJoint(rig, 'left_hip_pitch_joint', -0.58 * squat);
+    setJoint(rig, 'right_hip_pitch_joint', -0.58 * squat);
+    setJoint(rig, 'left_knee_joint', 1.16 * squat);
+    setJoint(rig, 'right_knee_joint', 1.16 * squat);
+    setJoint(rig, 'left_ankle_pitch_joint', -0.58 * squat);
+    setJoint(rig, 'right_ankle_pitch_joint', -0.58 * squat);
 
-    j.shoulderL.rotation.set(-0.2 - armReach * 0.85, 0, 0.18 - armReach * 0.12);
-    j.shoulderR.rotation.set(-0.2 - armReach * 0.85, 0, -0.18 + armReach * 0.12);
-    j.elbowL.rotation.set(-0.35 - armReach * 0.35, 0, 0);
-    j.elbowR.rotation.set(-0.35 - armReach * 0.35, 0, 0);
-    setHandGrip(j, 'L', carrying ? 0.92 : 0.25);
-    setHandGrip(j, 'R', carrying ? 0.92 : 0.25);
+    // Note: in MuJoCo +Z yaw turns LEFT (+Y_mj = +X_three = right on screen); negate so -1.02 faces left rack (-X_three)
+    setJoint(rig, 'waist_yaw_joint', -waistAngle);
+    setJoint(rig, 'waist_pitch_joint', 0.22 * squat);
 
-    if (carrying) {
-      const mid = new THREE.Vector3();
+    setJoint(rig, 'left_shoulder_pitch_joint', 0.15 - armReach * 0.92);
+    setJoint(rig, 'right_shoulder_pitch_joint', 0.15 - armReach * 0.92);
+    setJoint(rig, 'left_shoulder_roll_joint', 0.22 - armReach * 0.14);
+    setJoint(rig, 'right_shoulder_roll_joint', -0.22 + armReach * 0.14);
+    setJoint(rig, 'left_elbow_joint', 1.15 - armReach * 0.55);
+    setJoint(rig, 'right_elbow_joint', 1.15 - armReach * 0.55);
+
+    if (carrying && rig.bodies.left_wrist_yaw_link && rig.bodies.right_wrist_yaw_link) {
       const pL = new THREE.Vector3();
       const pR = new THREE.Vector3();
-      j.socketL.getWorldPosition(pL);
-      j.socketR.getWorldPosition(pR);
-      mid.addVectors(pL, pR).multiplyScalar(0.5);
-      atlasBox.position.copy(mid);
-      atlasBox.rotation.set(0, waistAngle, 0);
+      rig.bodies.left_wrist_yaw_link.jointGroup.getWorldPosition(pL);
+      rig.bodies.right_wrist_yaw_link.jointGroup.getWorldPosition(pR);
+      atlasBox.position.addVectors(pL, pR).multiplyScalar(0.5);
+      atlasBox.position.y += 0.02;
+      atlasBox.rotation.set(0, -waistAngle, 0);
     } else {
       atlasBox.position.copy(boxTarget);
       atlasBox.rotation.set(0, 0, 0);
     }
-    updateArcLine(leftTrajLine, leftPos, rightPos, 0.34);
-    updateArcLine(rightTrajLine, leftPos.clone().add(new THREE.Vector3(0, 0.12, 0)), rightPos.clone().add(new THREE.Vector3(0, 0.12, 0)), 0.38);
+    updateArcLine(leftTrajLine, leftPos, rightPos, 0.30);
+    updateArcLine(rightTrajLine, leftPos.clone().add(new THREE.Vector3(0, 0.10, 0)), rightPos.clone().add(new THREE.Vector3(0, 0.10, 0)), 0.34);
   } else {
-    // Push recovery stance (periodically auto-pushes every 4.5s)
+    g1RackGroup.visible = false;
+    // Push recovery stance (auto-pushes every 4.5s)
     if (disturbImpulse <= 0.01 && Math.floor(t / 4.5) > Math.floor((t - dt) / 4.5)) {
       triggerPushDisturbance();
     }
-    j.pelvis.position.set(0, 0.92 + Math.sin(t * 2.5) * 0.01, 0);
-    j.hipL.rotation.set(-0.18, 0, 0.12);
-    j.hipR.rotation.set(-0.18, 0, -0.12);
-    j.kneeL.rotation.set(0.32, 0, 0);
-    j.kneeR.rotation.set(0.32, 0, 0);
-    j.shoulderL.rotation.set(-0.22, 0, 0.22);
-    j.shoulderR.rotation.set(-0.22, 0, -0.22);
-    j.elbowL.rotation.set(-0.48, 0, 0);
-    j.elbowR.rotation.set(-0.48, 0, 0);
+    const breathe = Math.sin(t * 2.5) * 0.012;
+    setRootPose(rig, 0, 0, baseZ - 0.06 + breathe, 0, 0, 0);
+    setJoint(rig, 'left_hip_pitch_joint', -0.28);
+    setJoint(rig, 'right_hip_pitch_joint', -0.28);
+    setJoint(rig, 'left_hip_roll_joint', 0.10);
+    setJoint(rig, 'right_hip_roll_joint', -0.10);
+    setJoint(rig, 'left_knee_joint', 0.56);
+    setJoint(rig, 'right_knee_joint', 0.56);
+    setJoint(rig, 'left_ankle_pitch_joint', -0.28);
+    setJoint(rig, 'right_ankle_pitch_joint', -0.28);
+    setJoint(rig, 'left_ankle_roll_joint', -0.10);
+    setJoint(rig, 'right_ankle_roll_joint', 0.10);
+    setJoint(rig, 'left_shoulder_pitch_joint', -0.25);
+    setJoint(rig, 'right_shoulder_pitch_joint', -0.25);
+    setJoint(rig, 'left_shoulder_roll_joint', 0.32);
+    setJoint(rig, 'right_shoulder_roll_joint', -0.32);
+    setJoint(rig, 'left_elbow_joint', 0.72);
+    setJoint(rig, 'right_elbow_joint', 0.72);
+
     telemetry.torque = 64 + Math.sin(t * 4) * 9;
     telemetry.angMom = 0.11;
-    updateArcLine(leftTrajLine, new THREE.Vector3(-0.3, 1.05, 0.1), new THREE.Vector3(-0.65, 1.28, 0.15), 0.15);
-    updateArcLine(rightTrajLine, new THREE.Vector3(0.3, 1.05, 0.1), new THREE.Vector3(0.65, 1.28, 0.15), 0.15);
+    updateArcLine(leftTrajLine, new THREE.Vector3(-0.28, 0.92, 0.08), new THREE.Vector3(-0.56, 1.12, 0.12), 0.14);
+    updateArcLine(rightTrajLine, new THREE.Vector3(0.28, 0.92, 0.08), new THREE.Vector3(0.56, 1.12, 0.12), 0.14);
   }
 }
 
-function updateFigure(dt) {
-  const j = rigs.figure.joints;
+// 2. Apptronik Apollo (32-DoF) — Dual-System VLA Logistics (Figure Helix Style)
+function updateApollo(dt) {
+  const rig = loadedRigs.figure;
+  if (!rig) return;
   const t = taskTime;
+  const baseZ = ROBOT_CONFIG.figure.menagerie.baseZ;
 
-  // Dual-frequency Helix: System 2 ticks at 7 Hz, System 1 runs continuously at 200 Hz
   telemetry.s2Pulse = Math.pow(Math.sin(t * 7.0 * Math.PI) * 0.5 + 0.5, 4);
   if (helixReassignFlash > 0) helixReassignFlash = Math.max(0, helixReassignFlash - dt * 1.4);
 
   const cycle = t % 6.8;
-  const binALoc = new THREE.Vector3(-0.50, 0.89, 0.58);
-  const binBLoc = new THREE.Vector3(0.50, 0.89, 0.58);
+  const binALoc = new THREE.Vector3(-0.50, 0.89, 0.62);
+  const binBLoc = new THREE.Vector3(0.50, 0.89, 0.62);
 
-  // Target assignments flip live when natural-language reassignment is active!
   const targetForRed = helixSwapped ? binBLoc : binALoc;
   const targetForBlue = helixSwapped ? binALoc : binBLoc;
 
-  // Bimanual coordinated choreography
-  let lReach = 0, lYaw = 0, lGrip = 0.2;
-  let rReach = 0, rYaw = 0, rGrip = 0.2;
+  let lReach = 0, lYaw = 0;
+  let rReach = 0, rYaw = 0;
   let activeParcelIdx = 0;
 
   if (cycle < 2.2) {
-    // Phase 1: Right hand picks Red Express, Left hand hovers over Blue Medical
     const u = smoothstep(cycle / 2.2);
     activeParcelIdx = 0;
     rReach = Math.sin(u * Math.PI);
-    rYaw = lerp(0.08, targetForRed.x > 0 ? -0.62 : 0.42, u);
-    rGrip = u > 0.22 && u < 0.85 ? 0.92 : 0.2;
-    lReach = 0.32 * Math.sin(u * Math.PI);
-    lYaw = 0.18;
+    rYaw = lerp(0.08, targetForRed.x > 0 ? -0.45 : 0.35, u);
+    lReach = 0.30 * Math.sin(u * Math.PI);
+    lYaw = 0.14;
 
     if (u > 0.25 && u < 0.85) {
       const m = smoothstep((u - 0.25) / 0.60);
@@ -1286,14 +1392,12 @@ function updateFigure(dt) {
     figParcels[1].mesh.position.copy(figParcels[1].home);
     figParcels[2].mesh.position.copy(figParcels[2].home);
   } else if (cycle < 4.5) {
-    // Phase 2: Left hand picks Blue Medical while Right hand reaches Amber Tech
     const u = smoothstep((cycle - 2.2) / 2.3);
     activeParcelIdx = 1;
     lReach = Math.sin(u * Math.PI);
-    lYaw = lerp(-0.12, targetForBlue.x < 0 ? 0.62 : -0.42, u);
-    lGrip = u > 0.22 && u < 0.85 ? 0.92 : 0.2;
-    rReach = 0.35 * Math.sin(u * Math.PI);
-    rYaw = -0.15;
+    lYaw = lerp(-0.10, targetForBlue.x < 0 ? 0.45 : -0.35, u);
+    rReach = 0.32 * Math.sin(u * Math.PI);
+    rYaw = -0.14;
 
     figParcels[0].mesh.position.copy(targetForRed);
     if (u > 0.25 && u < 0.85) {
@@ -1306,38 +1410,57 @@ function updateFigure(dt) {
       figParcels[1].mesh.position.copy(figParcels[1].home);
     }
   } else {
-    // Phase 3: Dual-hand handoff / Amber Tech sort + reset for next cycle
     const u = smoothstep((cycle - 4.5) / 2.3);
     activeParcelIdx = 2;
     rReach = Math.sin(u * Math.PI);
-    lReach = 0.45 * Math.sin(u * Math.PI);
-    rYaw = lerp(0, -0.58, u);
-    rGrip = u > 0.2 && u < 0.82 ? 0.9 : 0.2;
+    lReach = 0.42 * Math.sin(u * Math.PI);
+    rYaw = lerp(0, -0.42, u);
 
     if (u > 0.22 && u < 0.82) {
       const m = smoothstep((u - 0.22) / 0.60);
-      figParcels[2].mesh.position.lerpVectors(figParcels[2].home, binBLoc.clone().add(new THREE.Vector3(0.04, 0.04, 0.06)), m);
+      figParcels[2].mesh.position.lerpVectors(
+        figParcels[2].home,
+        binBLoc.clone().add(new THREE.Vector3(0.04, 0.04, 0.06)),
+        m
+      );
       figParcels[2].mesh.position.y += Math.sin(m * Math.PI) * 0.16;
     } else if (u > 0.92) {
       for (const p of figParcels) p.mesh.position.copy(p.home);
     }
   }
 
-  // Apply smooth Figure 02 upper-body posture
-  j.pelvis.position.set(0, 0.93 + Math.sin(t * 2.1) * 0.008, 0.02);
-  j.waistYaw.rotation.y = (rYaw + lYaw) * 0.25;
-  j.torso.rotation.x = 0.08 + (rReach + lReach) * 0.06;
-  j.neck.rotation.x = 0.34; // Looking down at sorting workstation
-  j.neck.rotation.y = (rYaw + lYaw) * 0.35;
+  // Keep Apollo's official standing lower body grounded
+  setRootPose(rig, 0, 0, baseZ + Math.sin(t * 2.1) * 0.006, 0, 0, 0);
+  setJoint(rig, 'l_hip_ie', 0.08);
+  setJoint(rig, 'l_hip_aa', 0.10);
+  setJoint(rig, 'l_hip_fe', -0.477);
+  setJoint(rig, 'l_knee_fe', 1.033);
+  setJoint(rig, 'l_ankle_ie', -0.03);
+  setJoint(rig, 'l_ankle_pd', -0.58);
+  setJoint(rig, 'r_hip_ie', -0.08);
+  setJoint(rig, 'r_hip_aa', -0.10);
+  setJoint(rig, 'r_hip_fe', -0.477);
+  setJoint(rig, 'r_knee_fe', 1.033);
+  setJoint(rig, 'r_ankle_ie', 0.03);
+  setJoint(rig, 'r_ankle_pd', -0.58);
 
-  j.shoulderL.rotation.set(-0.42 - lReach * 0.68, lYaw, 0.14);
-  j.elbowL.rotation.set(-0.62 - lReach * 0.38, 0, 0);
-  j.shoulderR.rotation.set(-0.42 - rReach * 0.68, rYaw, -0.14);
-  j.elbowR.rotation.set(-0.62 - rReach * 0.38, 0, 0);
-  setHandGrip(j, 'L', lGrip);
-  setHandGrip(j, 'R', rGrip);
+  // Upper-body VLA coordination (Apollo torso_yaw axis is [0 0 -1])
+  setJoint(rig, 'torso_yaw', -(rYaw + lYaw) * 0.35);
+  setJoint(rig, 'torso_pitch', 0.12 + (rReach + lReach) * 0.08);
+  setJoint(rig, 'neck_pitch', 0.32);
+  setJoint(rig, 'neck_yaw', (rYaw + lYaw) * 0.45);
 
-  // Update semantic target ring & dual-arm trajectory arcs
+  // Left & right arms reach smoothly over the sorting table
+  setJoint(rig, 'l_shoulder_fe', -0.45 - lReach * 0.65);
+  setJoint(rig, 'l_shoulder_aa', 0.22 + Math.max(0, lYaw) * 0.35);
+  setJoint(rig, 'l_shoulder_ie', lYaw * 0.45);
+  setJoint(rig, 'l_elbow_fe', -0.78 - lReach * 0.42);
+
+  setJoint(rig, 'r_shoulder_fe', -0.45 - rReach * 0.65);
+  setJoint(rig, 'r_shoulder_aa', -0.22 - Math.max(0, -rYaw) * 0.35);
+  setJoint(rig, 'r_shoulder_ie', rYaw * 0.45);
+  setJoint(rig, 'r_elbow_fe', -0.78 - rReach * 0.42);
+
   const activePos = figParcels[activeParcelIdx].mesh.position;
   figTargetRing.position.set(activePos.x, 0.832, activePos.z);
   const ringScale = 1 + 0.14 * Math.sin(t * 8);
@@ -1347,9 +1470,12 @@ function updateFigure(dt) {
   updateArcLine(leftTrajLine, figParcels[1].home, targetForBlue, 0.20);
 }
 
-function updateOptimus(dt) {
-  const j = rigs.optimus.joints;
+// 3. Unitree H1 (19-DoF) — End-to-End Vision NN (Tesla Optimus Style)
+function updateUnitreeH1(dt) {
+  const rig = loadedRigs.optimus;
+  if (!rig) return;
   const t = taskTime;
+  const baseZ = ROBOT_CONFIG.optimus.menagerie.baseZ;
 
   if (activeTask === 'battery_sort') {
     optimusTableGroup.visible = true;
@@ -1357,7 +1483,6 @@ function updateOptimus(dt) {
     const idx = Math.floor(cycle / 2.0) % optCells.length;
     const u = smoothstep((cycle % 2.0) / 2.0);
 
-    // Keep previously placed cells in their slots
     for (let i = 0; i < optCells.length; i++) {
       if (i < idx) {
         optCells[i].mesh.position.copy(optCells[i].slot);
@@ -1378,25 +1503,27 @@ function updateOptimus(dt) {
       activeCell.mesh.position.copy(activeCell.start);
     }
 
-    // Articulated Optimus upper body + 11-DoF dexterous hand precision
-    const pan = lerp(-0.42, 0.44, clamp((u - 0.2) / 0.62, 0, 1));
-    j.pelvis.position.set(0, 0.94 + Math.sin(t * 2.0) * 0.006, 0.0);
-    j.waistYaw.rotation.y = pan * 0.28;
-    j.torso.rotation.x = 0.11;
-    j.neck.rotation.x = 0.36;
-    j.neck.rotation.y = pan * 0.45;
+    const pan = lerp(-0.36, 0.36, clamp((u - 0.2) / 0.62, 0, 1));
+    setRootPose(rig, 0, 0, baseZ - 0.04 + Math.sin(t * 2.0) * 0.005, 0, 0.05, 0);
+    setJoint(rig, 'left_hip_pitch', -0.22);
+    setJoint(rig, 'right_hip_pitch', -0.22);
+    setJoint(rig, 'left_knee', 0.44);
+    setJoint(rig, 'right_knee', 0.44);
+    setJoint(rig, 'left_ankle', -0.22);
+    setJoint(rig, 'right_ankle', -0.22);
 
-    // Right arm performs precision pick-and-insert, Left arm stabilizes tray
-    j.shoulderR.rotation.set(-0.55 - Math.sin(u * Math.PI) * 0.52, -pan * 0.65, -0.10);
-    j.elbowR.rotation.set(-0.78 - Math.sin(u * Math.PI) * 0.28, 0, 0);
-    j.wristR.rotation.set(0.25, 0, 0);
-    setHandGrip(j, 'R', isLifting ? 0.88 : 0.18);
+    // Torso tracks active 4680 cell; right arm picks & inserts, left arm stabilizes tray
+    setJoint(rig, 'torso', -pan * 0.45);
+    setJoint(rig, 'right_shoulder_pitch', -0.58 - Math.sin(u * Math.PI) * 0.46);
+    setJoint(rig, 'right_shoulder_roll', -0.18 - pan * 0.25);
+    setJoint(rig, 'right_shoulder_yaw', -pan * 0.55);
+    setJoint(rig, 'right_elbow', 0.15 + Math.sin(u * Math.PI) * 0.25);
 
-    j.shoulderL.rotation.set(-0.48, 0.18, 0.14);
-    j.elbowL.rotation.set(-0.72, 0, 0);
-    setHandGrip(j, 'L', 0.32);
+    setJoint(rig, 'left_shoulder_pitch', -0.48);
+    setJoint(rig, 'left_shoulder_roll', 0.18);
+    setJoint(rig, 'left_shoulder_yaw', 0.22);
+    setJoint(rig, 'left_elbow', 0.28);
 
-    // Animate 3D Occupancy Network Voxels around active cell
     let activeCount = 0;
     for (const v of occupancyVoxels) {
       const d = v.position.distanceTo(activeCell.mesh.position);
@@ -1409,9 +1536,9 @@ function updateOptimus(dt) {
     telemetry.latencyMs = 9.4 + Math.sin(t * 6) * 0.5;
 
     updateArcLine(rightTrajLine, activeCell.start, activeCell.slot, 0.17);
-    updateArcLine(leftTrajLine, new THREE.Vector3(-0.24, 0.92, 0.45), new THREE.Vector3(-0.18, 0.96, 0.54), 0.08);
+    updateArcLine(leftTrajLine, new THREE.Vector3(-0.24, 0.94, 0.48), new THREE.Vector3(-0.18, 0.98, 0.56), 0.08);
   } else {
-    // Smooth Human-Like Bipedal Walking Gait
+    // Smooth Human-Like Bipedal Walking Gait on Unitree H1
     optimusTableGroup.visible = false;
     const freq = 3.2;
     const phase = t * freq;
@@ -1420,40 +1547,44 @@ function updateOptimus(dt) {
     const liftL = Math.max(0, Math.cos(phase));
     const liftR = Math.max(0, Math.cos(phase + Math.PI));
 
-    j.pelvis.position.set(Math.sin(phase) * 0.032, 0.93 + Math.abs(Math.sin(phase)) * 0.028, 0);
-    j.pelvis.rotation.set(0.04, Math.sin(phase) * 0.08, Math.sin(phase) * 0.045);
-    j.waistYaw.rotation.y = -Math.sin(phase) * 0.14;
-    j.torso.rotation.x = 0.05;
-    j.neck.rotation.set(0.05, Math.sin(phase * 0.5) * 0.12, 0);
+    setRootPose(
+      rig,
+      0,
+      Math.sin(phase) * 0.032,
+      baseZ - 0.05 + Math.abs(Math.sin(phase)) * 0.032,
+      Math.sin(phase) * 0.04,
+      0.04,
+      Math.sin(phase) * 0.06
+    );
+    setJoint(rig, 'torso', -Math.sin(phase) * 0.18);
 
-    // Natural hip/knee/ankle gait
-    j.hipL.rotation.set(-sL * 0.42, 0, 0.02);
-    j.kneeL.rotation.set(liftL * 0.68 + 0.08, 0, 0);
-    j.ankleL.rotation.set(-liftL * 0.25 + sL * 0.14, 0, 0);
+    setJoint(rig, 'left_hip_pitch', -sL * 0.42 - 0.12);
+    setJoint(rig, 'left_knee', liftL * 0.72 + 0.18);
+    setJoint(rig, 'left_ankle', -liftL * 0.26 + sL * 0.15 - 0.06);
 
-    j.hipR.rotation.set(-sR * 0.42, 0, -0.02);
-    j.kneeR.rotation.set(liftR * 0.68 + 0.08, 0, 0);
-    j.ankleR.rotation.set(-liftR * 0.25 + sR * 0.14, 0, 0);
+    setJoint(rig, 'right_hip_pitch', -sR * 0.42 - 0.12);
+    setJoint(rig, 'right_knee', liftR * 0.72 + 0.18);
+    setJoint(rig, 'right_ankle', -liftR * 0.26 + sR * 0.15 - 0.06);
 
-    // Natural counter-phase arm swing
-    j.shoulderL.rotation.set(-sR * 0.36, 0, 0.08);
-    j.elbowL.rotation.set(-0.28 - Math.max(0, sR) * 0.25, 0, 0);
-    j.shoulderR.rotation.set(-sL * 0.36, 0, -0.08);
-    j.elbowR.rotation.set(-0.28 - Math.max(0, sL) * 0.25, 0, 0);
-    setHandGrip(j, 'L', 0.25);
-    setHandGrip(j, 'R', 0.25);
+    // Counter-phase arm swing
+    setJoint(rig, 'left_shoulder_pitch', -sR * 0.42);
+    setJoint(rig, 'left_shoulder_roll', 0.14);
+    setJoint(rig, 'left_elbow', 0.55 - Math.max(0, sR) * 0.35);
+
+    setJoint(rig, 'right_shoulder_pitch', -sL * 0.42);
+    setJoint(rig, 'right_shoulder_roll', -0.14);
+    setJoint(rig, 'right_elbow', 0.55 - Math.max(0, sL) * 0.35);
 
     telemetry.voxelsActive = 36;
     telemetry.latencyMs = 9.9 + Math.sin(phase) * 0.4;
 
-    // Footstep trajectory arcs
-    updateArcLine(leftTrajLine, new THREE.Vector3(0.12, 0.04, -0.26), new THREE.Vector3(0.12, 0.04, 0.28), 0.11);
-    updateArcLine(rightTrajLine, new THREE.Vector3(-0.12, 0.04, 0.28), new THREE.Vector3(-0.12, 0.04, -0.26), 0.11);
+    updateArcLine(leftTrajLine, new THREE.Vector3(0.14, 0.04, -0.28), new THREE.Vector3(0.14, 0.04, 0.30), 0.12);
+    updateArcLine(rightTrajLine, new THREE.Vector3(-0.14, 0.04, 0.30), new THREE.Vector3(-0.14, 0.04, -0.28), 0.12);
   }
 }
 
 // =========================================================================
-// REACTIVE PUSH DISTURBANCE OVERLAY (Works on ALL 3 Humanoids!)
+// REACTIVE PUSH DISTURBANCE OVERLAY (Works on ALL 3 Official Humanoids!)
 // =========================================================================
 function applyDisturbanceRecovery(dt) {
   if (disturbImpulse <= 0.001) {
@@ -1467,17 +1598,30 @@ function applyDisturbanceRecovery(dt) {
   disturbImpulse = Math.exp(-disturbPhase * 2.15);
   const osc = Math.sin(disturbPhase * 9.5) * disturbImpulse;
 
-  const j = rigs[activeRobot].joints;
-  // Lateral sway + torso counter-lean + arm windmill angular momentum compensation
-  j.pelvis.position.x += osc * 0.14;
-  j.torso.rotation.z -= osc * 0.36;
-  j.shoulderL.rotation.z += Math.abs(osc) * 0.85;
-  j.shoulderR.rotation.z -= Math.abs(osc) * 0.85;
-  j.hipR.rotation.z -= Math.max(0, osc) * 0.28;
+  const rig = loadedRigs[activeRobot];
+  if (rig && rig.rootBody) {
+    // Lateral sway in MuJoCo Y axis (= Three.js X axis)
+    rig.rootBody.bodyGroup.position.y += osc * 0.14;
+    if (activeRobot === 'atlas') {
+      setJoint(rig, 'waist_roll_joint', -osc * 0.34);
+      setJoint(rig, 'left_shoulder_roll_joint', 0.32 + Math.abs(osc) * 0.78);
+      setJoint(rig, 'right_shoulder_roll_joint', -0.32 - Math.abs(osc) * 0.78);
+    } else if (activeRobot === 'figure') {
+      setJoint(rig, 'torso_roll', -osc * 0.18);
+      setJoint(rig, 'l_shoulder_aa', 0.22 + Math.abs(osc) * 0.65);
+      setJoint(rig, 'r_shoulder_aa', -0.22 - Math.abs(osc) * 0.65);
+    } else {
+      setJoint(rig, 'left_shoulder_roll', 0.18 + Math.abs(osc) * 0.75);
+      setJoint(rig, 'right_shoulder_roll', -0.18 - Math.abs(osc) * 0.75);
+      setJoint(rig, 'left_hip_roll', Math.max(0, osc) * 0.22);
+      setJoint(rig, 'right_hip_roll', -Math.max(0, -osc) * 0.22);
+    }
+  }
 
-  // Show red force arrow during initial impact
+  const rootWorld = new THREE.Vector3(0, 1.0, 0);
+  if (rig?.rootBody) rig.rootBody.bodyGroup.getWorldPosition(rootWorld);
   pushArrowGroup.visible = showPhysics && disturbPhase < 0.55;
-  pushArrowGroup.position.set(j.pelvis.position.x - 0.14, 1.24, 0.02);
+  pushArrowGroup.position.set(rootWorld.x - 0.16, rootWorld.y + 0.22, rootWorld.z + 0.02);
 
   telemetry.torque = Math.min(260, telemetry.torque + disturbImpulse * 140);
   telemetry.angMom = telemetry.angMom + disturbImpulse * 1.45;
@@ -1500,11 +1644,9 @@ function drawArchitectureCanvas(nowSec) {
   ctx.save();
   ctx.scale(dpr, dpr);
 
-  // Dark canvas backdrop
   ctx.fillStyle = '#070c14';
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle grid lines
   ctx.strokeStyle = 'rgba(148, 184, 209, 0.08)';
   ctx.lineWidth = 1;
   for (let gx = 24; gx < w; gx += 28) {
@@ -1563,11 +1705,10 @@ function drawArchitectureCanvas(nowSec) {
     drawFlow(x1 + bw, topY + bh / 2, x2, topY + bh / 2, '#38bdf8', 4.5, 3);
     drawFlow(x2 + bw, topY + bh / 2, x3, topY + bh / 2, '#a9ec70', 6.5, 4);
 
-    drawNode(x1, topY, bw, bh, 'STATE EST', 'IMU + Kinematics', '#38bdf8', 0.4);
+    drawNode(x1, topY, bw, bh, 'STATE EST', 'IMU + 29-DoF', '#38bdf8', 0.4);
     drawNode(x2, topY, bw, bh, 'WB-MPC', '500 Hz QP', '#38bdf8', 0.8 + disturbImpulse);
-    drawNode(x3, topY, bw, bh, 'ACTUATORS', '360° Electric', '#a9ec70', 0.5);
+    drawNode(x3, topY, bw, bh, 'UNITREE G1', 'Joint Torques', '#a9ec70', 0.5);
 
-    // Live Torque / Angular Momentum Waveform below
     const waveY = 74;
     const waveH = h - waveY - 14;
     ctx.fillStyle = 'rgba(14, 22, 34, 0.8)';
@@ -1591,15 +1732,13 @@ function drawArchitectureCanvas(nowSec) {
     ctx.stroke();
   } else if (activeRobot === 'figure') {
     const x1 = pad, x2 = pad * 2 + bw, x3 = pad * 3 + bw * 2;
-    // Slow 7 Hz S2 latent stream vs Fast 200 Hz S1 motor stream
     drawFlow(x1 + bw, topY + bh / 2, x2, topY + bh / 2, '#a855f7', 1.4, 2);
     drawFlow(x2 + bw, topY + bh / 2, x3, topY + bh / 2, '#38bdf8', 5.8, 4);
 
     drawNode(x1, topY, bw, bh, 'SYSTEM 2', '7 Hz VLM', '#a855f7', 0.35 + telemetry.s2Pulse * 0.85);
     drawNode(x2, topY, bw, bh, 'SYSTEM 1', '200 Hz Policy', '#38bdf8', 0.85);
-    drawNode(x3, topY, bw, bh, 'DUAL ARM', 'Bimanual VLA', '#a9ec70', 0.55);
+    drawNode(x3, topY, bw, bh, 'APOLLO', '32-DoF VLA', '#a9ec70', 0.55);
 
-    // Dual-frequency clock comparison bars
     const barY = 74;
     ctx.textAlign = 'left';
     ctx.font = '500 9.5px "JetBrains Mono", monospace';
@@ -1625,11 +1764,10 @@ function drawArchitectureCanvas(nowSec) {
     drawFlow(x1 + bw, topY + bh / 2, x2, topY + bh / 2, '#f43f5e', 3.4, 3);
     drawFlow(x2 + bw, topY + bh / 2, x3, topY + bh / 2, '#34d399', 4.6, 3);
 
-    drawNode(x1, topY, bw, bh, '8-CAM RGB', 'Occupancy 3D', '#f43f5e', 0.65);
+    drawNode(x1, topY, bw, bh, 'MULTI-CAM', 'Occupancy 3D', '#f43f5e', 0.65);
     drawNode(x2, topY, bw, bh, 'E2E POLICY', '100 Hz NN', '#f43f5e', 0.85);
-    drawNode(x3, topY, bw, bh, '28+11 DoF', 'Dexterous Hand', '#34d399', 0.6);
+    drawNode(x3, topY, bw, bh, 'UNITREE H1', '19-DoF Act', '#34d399', 0.6);
 
-    // Multi-Cam Occupancy Mini Voxel Grid Visualizer
     const gridY = 72;
     const gridH = h - gridY - 12;
     ctx.fillStyle = 'rgba(14, 22, 34, 0.84)';
@@ -1659,7 +1797,7 @@ function drawArchitectureCanvas(nowSec) {
 }
 
 // =========================================================================
-// DOM TELEMETRY UPDATER (Throttled for Crisp 12 Hz Readability)
+// DOM TELEMETRY UPDATER (Throttled to ~12 Hz)
 // =========================================================================
 let uiAccum = 0;
 function updateTelemetryUI(dt) {
@@ -1667,7 +1805,6 @@ function updateTelemetryUI(dt) {
   if (uiAccum < 0.085) return;
   uiAccum = 0;
 
-  // Push normalized metric into sparkline history
   const normVal = clamp(telemetry.torque / 220, 0.12, 0.95);
   telemetry.history.shift();
   telemetry.history.push(normVal);
@@ -1694,10 +1831,10 @@ function updateTelemetryUI(dt) {
   } else {
     mVals[0].textContent = `${telemetry.voxelsActive} Active`;
     mVals[1].textContent = `${telemetry.latencyMs.toFixed(1)} ms`;
-    mVals[2].textContent = activeTask === 'battery_sort' ? '4680 GRIP' : 'SWING';
+    mVals[2].textContent = activeTask === 'battery_sort' ? '4680 PICK' : 'BIPEDAL';
     mVals[3].textContent = '100 Hz';
     vtV1.textContent = `${telemetry.voxelsActive} VOX`;
-    vtV2.textContent = '11-DoF';
+    vtV2.textContent = '100 Hz';
   }
 }
 
@@ -1743,7 +1880,7 @@ if (helixSendBtn) {
     helixReassignFlash = 1.0;
     activeTask = 'helix_reassign';
     renderTaskButtons();
-    setStatus(`Helix System 2 (7 Hz) 接收新指令：「${helixInput.value}」→ 目標分揀區即時切換！`);
+    setStatus(`Apptronik Apollo × Helix S2 (7 Hz) 接收新指令：「${helixInput.value}」→ 目標分揀區即時切換！`);
   });
 }
 
@@ -1760,7 +1897,6 @@ $('toggle-traj').addEventListener('click', e => {
   e.currentTarget.classList.toggle('is-on', showTraj);
 });
 
-// Responsive ResizeObserver
 const stageEl = canvas.parentElement;
 function resizeRenderer() {
   const w = Math.max(300, stageEl.clientWidth);
@@ -1784,19 +1920,16 @@ function animate() {
 
   if (isRunning) taskTime += dt;
 
-  // Update active robot kinematics
   if (activeRobot === 'atlas') {
-    updateAtlas(dt);
+    updateUnitreeG1(dt);
   } else if (activeRobot === 'figure') {
-    updateFigure(dt);
+    updateApollo(dt);
   } else {
-    updateOptimus(dt);
+    updateUnitreeH1(dt);
   }
 
-  // Apply reactive external push disturbance if active
   applyDisturbanceRecovery(dt);
 
-  // Sync Overlays
   physicsOverlayGroup.visible = showPhysics;
   trajOverlayGroup.visible = showTraj;
   visionOverlayGroup.visible = showVision;
@@ -1805,9 +1938,11 @@ function animate() {
   occupancyGroup.visible = showVision && activeRobot === 'optimus' && activeTask === 'battery_sort';
   visionFrustum.visible = showVision && (activeRobot === 'figure' || activeRobot === 'optimus');
 
-  // Update ZMP & CoM Line to follow active robot pelvis
-  const pelvisPos = new THREE.Vector3();
-  rigs[activeRobot].joints.pelvis.getWorldPosition(pelvisPos);
+  const pelvisPos = new THREE.Vector3(0, ROBOT_CONFIG[activeRobot].menagerie.baseZ, 0);
+  const activeRig = loadedRigs[activeRobot];
+  if (activeRig?.rootBody) {
+    activeRig.rootBody.bodyGroup.getWorldPosition(pelvisPos);
+  }
   zmpOuter.position.x = pelvisPos.x * 0.35;
   zmpOuter.position.z = pelvisPos.z * 0.35;
   zmpDot.position.x = pelvisPos.x;
@@ -1817,7 +1952,6 @@ function animate() {
   comPosAttr.setXYZ(1, pelvisPos.x, 0.01, pelvisPos.z);
   comPosAttr.needsUpdate = true;
 
-  // Smooth Camera Preset Transition
   if (camAnim) {
     camAnim.t = Math.min(1, camAnim.t + dt * 2.4);
     const u = smoothstep(camAnim.t);
@@ -1829,11 +1963,10 @@ function animate() {
   orbit.update();
   renderer.render(scene, camera);
 
-  // Draw Live Architecture Canvas & Update Telemetry Readouts
   drawArchitectureCanvas(nowSec);
   updateTelemetryUI(dt);
 }
 
-// Initialize Studio 1 (Electric Atlas) and start render loop
+// Initialize Studio 1 (Unitree G1 Official Model + Whole-Body MPC) and start render loop
 selectRobot('atlas');
 animate();
