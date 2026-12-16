@@ -1392,7 +1392,15 @@ function setEmbodiment(embId, { keepPlan = false, showGate = false } = {}) {
     updatePipelineChips(-1, false);
     if (simHud) simHud.textContent = `READY · ${embId.toUpperCase()}`;
     if (stageHud) stageHud.textContent = 'IDLE · 等待指令';
-    const previewScenario = embId === 'go2' ? SCENARIOS.go2_avoid : embId === 'microduck' ? SCENARIOS.duck_greet : SCENARIOS.cube_to_blue;
+    const defaultScenarioKey = embId === 'go2' ? 'go2_avoid' : embId === 'microduck' ? 'duck_greet' : 'cube_to_blue';
+    const previewScenario = SCENARIOS[defaultScenarioKey];
+    if (promptInput && previewScenario) {
+      promptInput.value = previewScenario.prompt;
+    }
+    document.querySelectorAll('.scenario-chip').forEach(c => {
+      c.classList.toggle('is-active', c.dataset.scenario === defaultScenarioKey);
+    });
+    if (typeof renderSdkSnippet === 'function') renderSdkSnippet();
     currentToolCalls = buildToolCallsForPlan(previewScenario, latestDetections);
     renderToolCalls(-1, false);
   }
