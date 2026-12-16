@@ -1,4 +1,10 @@
 (() => {
+  if (!window.CAVEDU_I18N && !document.querySelector('script[src*="i18n.js"]')) {
+    const s = document.createElement('script');
+    s.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../i18n.js' : 'i18n.js';
+    document.head.append(s);
+  }
+
   const qs = new URLSearchParams(location.search);
   const isEmbed = qs.get('embed') === '1';
   if (isEmbed) {

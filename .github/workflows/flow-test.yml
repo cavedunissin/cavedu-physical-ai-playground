@@ -17,6 +17,7 @@ jobs:
       - run: node --check thermal.js
       - run: node --check engineering.js
       - run: node --check tech-info.js
+      - run: node --check i18n.js
       - run: node --check vla.js
       - run: node --check flow.js
       - run: node --check worldforge/engine.js

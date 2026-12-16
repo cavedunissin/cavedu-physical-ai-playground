@@ -1870,9 +1870,15 @@ canvas.addEventListener('pointercancel', endOrbDrag);
 // --- WASD + QE Mobile Base Nudge/Turn ---
 const keysDown = new Set();
 const baseState = { x: 0, z: 0, yaw: 0 };
+const baseVel = { vx: 0, vy: 0, wz: 0 };
 
 window.addEventListener('keydown', e => {
   if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+  if (e.code === 'Space' && hwConnected && !hwEstopped) {
+    e.preventDefault();
+    triggerHwEstop();
+    return;
+  }
   const k = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'q', 'e'].includes(k)) keysDown.add(k);
 });
@@ -1884,12 +1890,19 @@ function updateMobileBase(dt) {
   const spd = 0.22;
   const turnSpd = 0.75;
   let moved = false;
-  if (keysDown.has('w')) { baseState.z -= spd * dt; moved = true; }
-  if (keysDown.has('s')) { baseState.z += spd * dt; moved = true; }
-  if (keysDown.has('a')) { baseState.x -= spd * dt; moved = true; }
-  if (keysDown.has('d')) { baseState.x += spd * dt; moved = true; }
-  if (keysDown.has('q')) { baseState.yaw += turnSpd * dt; moved = true; }
-  if (keysDown.has('e')) { baseState.yaw -= turnSpd * dt; moved = true; }
+  let vx = 0;
+  let vy = 0;
+  let wz = 0;
+  if (keysDown.has('w')) { baseState.z -= spd * dt; vx += spd; moved = true; }
+  if (keysDown.has('s')) { baseState.z += spd * dt; vx -= spd; moved = true; }
+  if (keysDown.has('a')) { baseState.x -= spd * dt; vy += spd; moved = true; }
+  if (keysDown.has('d')) { baseState.x += spd * dt; vy -= spd; moved = true; }
+  if (keysDown.has('q')) { baseState.yaw += turnSpd * dt; wz += turnSpd; moved = true; }
+  if (keysDown.has('e')) { baseState.yaw -= turnSpd * dt; wz -= turnSpd; moved = true; }
+
+  baseVel.vx = vx;
+  baseVel.vy = vy;
+  baseVel.wz = wz;
 
   baseState.x = clamp(baseState.x, -0.14, 0.14);
   baseState.z = clamp(baseState.z, -0.06, 0.10);
@@ -1902,6 +1915,230 @@ function updateMobileBase(dt) {
     $('base-pose').textContent = `${(baseState.x * 100).toFixed(0)}cm, ${(baseState.z * 100).toFixed(0)}cm`;
   }
 }
+
+// --- Physical XLeRobot WebSocket Bridge (30 Hz Teleop + E-Stop) ---
+let hwWs = null;
+let hwTimer = null;
+let hwConnected = false;
+let hwEstopped = false;
+
+const round4 = v => Math.round(v * 10000) / 10000;
+
+function getArmJointArray(arm) {
+  const s = arm.state;
+  const j6 = 0.24 + s.grip * 0.82;
+  return [round4(s.j1), round4(s.j2), round4(s.j3), round4(s.j4), round4(s.j5), round4(j6)];
+}
+
+function updateHwUi(mode) {
+  const pill = $('hw-status');
+  const btnConn = $('hw-connect');
+  const btnEstop = $('hw-estop');
+  const urlInput = $('hw-url');
+
+  if (pill) {
+    pill.classList.remove('connected', 'estop');
+    if (mode === 'connected') {
+      pill.textContent = '已連線 · 30 Hz';
+      pill.classList.add('connected');
+    } else if (mode === 'estop') {
+      pill.textContent = '🛑 已急停';
+      pill.classList.add('estop');
+    } else if (mode === 'connecting') {
+      pill.textContent = '連線中…';
+    } else {
+      pill.textContent = '未連線 · 模擬模式';
+    }
+  }
+
+  if (btnConn) {
+    if (mode === 'connected' || mode === 'estop') {
+      btnConn.textContent = '中斷連線';
+    } else if (mode === 'connecting') {
+      btnConn.textContent = '取消連線';
+    } else {
+      btnConn.textContent = '連接真機';
+    }
+  }
+
+  if (btnEstop) {
+    if (mode === 'connected') {
+      btnEstop.disabled = false;
+      btnEstop.classList.remove('is-estopped');
+      btnEstop.textContent = '🛑 急停 E-STOP';
+    } else if (mode === 'estop') {
+      btnEstop.disabled = false;
+      btnEstop.classList.add('is-estopped');
+      btnEstop.textContent = '🔄 解除急停 Re-Arm';
+    } else {
+      btnEstop.disabled = true;
+      btnEstop.classList.remove('is-estopped');
+      btnEstop.textContent = '🛑 急停 E-STOP';
+    }
+  }
+
+  if (urlInput) {
+    urlInput.disabled = mode !== 'disconnected';
+  }
+}
+
+function stopHwStream() {
+  if (hwTimer !== null) {
+    clearInterval(hwTimer);
+    hwTimer = null;
+  }
+}
+
+function sendHwPacket(payload) {
+  if (!hwWs || hwWs.readyState !== WebSocket.OPEN) return;
+  try {
+    hwWs.send(JSON.stringify(payload));
+  } catch {
+    // Ignore transient send errors; onclose/onerror will reset state cleanly.
+  }
+}
+
+function startHwStream() {
+  stopHwStream();
+  hwTimer = setInterval(() => {
+    if (!hwWs || hwWs.readyState !== WebSocket.OPEN || hwEstopped) return;
+    sendHwPacket({
+      t: Number((Date.now() / 1000).toFixed(3)),
+      left_q: getArmJointArray(leftArm),
+      right_q: getArmJointArray(rightArm),
+      base_vel: [round4(baseVel.vx), round4(baseVel.vy), round4(baseVel.wz)],
+      enable: true
+    });
+  }, 33);
+}
+
+function triggerHwEstop() {
+  if (!hwConnected || hwEstopped) return;
+  hwEstopped = true;
+  sendHwPacket({
+    t: Number((Date.now() / 1000).toFixed(3)),
+    enable: false,
+    estop: true,
+    base_vel: [0, 0, 0]
+  });
+  updateHwUi('estop');
+  showToast('🛑 已觸發急停 E-STOP！雙臂鎖定中');
+  if ($('status')) {
+    $('status').textContent = '🛑 已發送急停指令，串流暫停（點「解除急停 Re-Arm」可安全緩啟動恢復）';
+  }
+}
+
+function rearmHwBridge() {
+  if (!hwConnected || !hwEstopped) return;
+  hwEstopped = false;
+  updateHwUi('connected');
+  showToast('🔄 已解除急停，啟動安全緩啟動');
+  if ($('status')) {
+    $('status').textContent = '已解除急停：真機端將以安全緩啟動恢復 30 Hz 追蹤';
+  }
+}
+
+function disconnectHwBridge(reasonMsg = null) {
+  stopHwStream();
+  const ws = hwWs;
+  hwWs = null;
+  hwConnected = false;
+  hwEstopped = false;
+  if (ws) {
+    try {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ enable: false, estop: false, base_vel: [0, 0, 0] }));
+      }
+      ws.onopen = null;
+      ws.onmessage = null;
+      ws.onerror = null;
+      ws.onclose = null;
+      ws.close();
+    } catch {
+      // Ignore close errors.
+    }
+  }
+  updateHwUi('disconnected');
+  if (reasonMsg && $('status')) {
+    $('status').textContent = reasonMsg;
+  }
+}
+
+function connectHwBridge() {
+  if (hwWs) {
+    disconnectHwBridge('已中斷實體 XLeRobot 橋接（切回純模擬模式）');
+    return;
+  }
+  const url = ($('hw-url')?.value || 'ws://localhost:8765').trim();
+  if (!/^wss?:\/\/.+/i.test(url)) {
+    if ($('status')) $('status').textContent = 'WebSocket URL 格式無效，請使用 ws:// 或 wss://';
+    return;
+  }
+
+  updateHwUi('connecting');
+  if ($('status')) $('status').textContent = `正在連線至實體 XLeRobot 橋接 (${url})…`;
+
+  let ws;
+  try {
+    ws = new WebSocket(url);
+  } catch (err) {
+    updateHwUi('disconnected');
+    if ($('status')) $('status').textContent = `無法建立 WebSocket 連線：${err?.message || err}`;
+    return;
+  }
+
+  hwWs = ws;
+  hwConnected = false;
+  hwEstopped = false;
+
+  ws.onopen = () => {
+    if (hwWs !== ws) return;
+    hwConnected = true;
+    hwEstopped = false;
+    updateHwUi('connected');
+    startHwStream();
+    showToast('🔌 已連線實體 XLeRobot 橋接 (30 Hz)');
+    if ($('status')) {
+      $('status').textContent = `已連線至 ${url} (30 Hz) · 按 Space 或點「急停 E-STOP」可立即鎖定`;
+    }
+  };
+
+  ws.onmessage = ev => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg && msg.estop === true && !hwEstopped) {
+        hwEstopped = true;
+        updateHwUi('estop');
+      }
+    } catch {
+      // Ignore non-JSON telemetry replies.
+    }
+  };
+
+  ws.onerror = () => {
+    if (hwWs !== ws) return;
+    disconnectHwBridge(`無法連線至 ${url}（請確認已啟動 scripts/xlerobot_ws_bridge.py）`);
+  };
+
+  ws.onclose = () => {
+    if (hwWs !== ws) return;
+    disconnectHwBridge('實體 XLeRobot 橋接已斷線（切回純模擬模式）');
+  };
+}
+
+$('hw-connect')?.addEventListener('click', connectHwBridge);
+$('hw-estop')?.addEventListener('click', () => {
+  if (!hwConnected) return;
+  if (hwEstopped) {
+    rearmHwBridge();
+  } else {
+    triggerHwEstop();
+  }
+});
+
+window.addEventListener('beforeunload', () => {
+  if (hwWs) disconnectHwBridge();
+});
 
 // --- Right Console Sliders & Buttons ---
 function syncSlidersFromTargets() {
