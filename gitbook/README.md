@@ -1,6 +1,6 @@
 # CAVEDU Physical AI Playground — GitBook 操作手冊
 
-本目錄為 **CAVEDU Physical AI Playground（共 40 個瀏覽器即時互動實驗）** 的 GitBook 專用教材結構，可直接透過 GitBook Git Sync 同步至 [https://cavedu.gitbook.io/cavedu](https://cavedu.gitbook.io/cavedu)，或單頁複製貼入既有課程章節。
+本目錄為 **CAVEDU Physical AI Playground（共 41 個瀏覽器即時互動實驗）** 的 GitBook 專用教材結構，可直接透過 GitBook Git Sync 同步至 [https://cavedu.gitbook.io/cavedu](https://cavedu.gitbook.io/cavedu)，或單頁複製貼入既有課程章節。
 
 ## 如何於 GitBook 中嵌入互動實驗
 
@@ -16,4 +16,4 @@
 
 - **互動首頁**：[https://cavedunissin.github.io/cavedu-physical-ai-playground/](https://cavedunissin.github.io/cavedu-physical-ai-playground/)
 - **CAVEDU GitBook**：[https://cavedu.gitbook.io/cavedu](https://cavedu.gitbook.io/cavedu)
-- **實驗總數**：40 個免安裝瀏覽器實驗
+- **實驗總數**：41 個免安裝瀏覽器實驗

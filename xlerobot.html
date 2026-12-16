@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>XLeRobot 雙臂第一人稱模擬器 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .xlerobot-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .xlerobot-header-row p {
+      margin-bottom: 0;
+    }
+    body.is-embed .xlerobot-header-row {
+      display: none !important;
+    }
+
+    /* Task switcher pill bar */
+    .task-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      margin-bottom: 12px;
+    }
+    .task-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: rgba(17, 27, 38, 0.82);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .task-pill:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(148, 184, 209, 0.45);
+      transform: none;
+    }
+    .task-pill.is-active {
+      color: #071009;
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(169, 236, 112, 0.28);
+    }
+
+    /* Main 3D Stage */
+    .xlerobot-stage {
+      height: 560px;
+      min-height: 420px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .xlerobot-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .xlerobot-stage #scene.dragging-orb {
+      cursor: move;
+    }
+    .xlerobot-stage #scene:active {
+      cursor: grabbing;
+    }
+
+    /* Egocentric Head-Cam Viewfinder Frame */
+    .ego-frame {
+      position: absolute;
+      inset: 10px;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.72;
+      transition: opacity 0.25s ease;
+    }
+    .ego-frame.is-hidden {
+      opacity: 0;
+    }
+    .ego-corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: rgba(56, 189, 248, 0.55);
+      border-style: solid;
+      border-width: 0;
+    }
+    .ego-corner.tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 4px; }
+    .ego-corner.tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 4px; }
+    .ego-corner.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 4px; }
+    .ego-corner.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 4px; }
+    .ego-crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      opacity: 0.24;
+    }
+    .ego-crosshair::before,
+    .ego-crosshair::after {
+      content: '';
+      position: absolute;
+      background: #38bdf8;
+    }
+    .ego-crosshair::before { left: 50%; top: 0; width: 1px; height: 100%; transform: translateX(-50%); }
+    .ego-crosshair::after { top: 50%; left: 0; height: 1px; width: 100%; transform: translateY(-50%); }
+
+    /* Top HUD */
+    .hud-top-left {
+      position: absolute;
+      left: 16px;
+      top: 16px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-pill.score-pill {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.4);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.85);
+    }
+    .hud-top-right {
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.08);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+
+    /* Bottom-left Arm Telemetry & Hints */
+    .hud-bottom-left {
+      position: absolute;
+      left: 16px;
+      bottom: 14px;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .arm-status-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .arm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(8, 14, 22, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      backdrop-filter: blur(8px);
+    }
+    .arm-pill.left { color: #38bdf8; border-color: rgba(56, 189, 248, 0.42); }
+    .arm-pill.right { color: #a9ec70; border-color: rgba(169, 236, 112, 0.42); }
+    .arm-pill.grasping {
+      background: rgba(169, 236, 112, 0.18);
+      box-shadow: 0 0 12px rgba(169, 236, 112, 0.25);
+    }
+    .arm-pill.left.grasping {
+      background: rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+    .scene-hint {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.68);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Toast celebration banner */
+    .stage-toast {
+      position: absolute;
+      left: 50%;
+      top: 64px;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 4;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #071009;
+      background: linear-gradient(90deg, #a9ec70, #38bdf8);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .stage-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Floating Mirrored Dual-Hand PiP HUD */
+    .cam-wrap {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      z-index: 4;
+      width: 248px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #081018;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+      line-height: 0;
+      transition: border-color 0.2s ease;
+    }
+    .cam-wrap[hidden] {
+      display: none;
+    }
+    .cam-wrap.tracking {
+      border-color: rgba(169, 236, 112, 0.65);
+    }
+    .cam-wrap video {
+      width: 100%;
+      height: auto;
+      transform: scaleX(-1);
+      display: block;
+    }
+    .cam-wrap canvas,
+    #hand-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      border-radius: 0;
+      pointer-events: none;
+    }
+    .cam-badge {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--fg);
+      background: rgba(7, 11, 16, 0.8);
+      border: 1px solid rgba(148, 184, 209, 0.28);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .cam-badge.active {
+      color: var(--accent);
+      border-color: rgba(169, 236, 112, 0.5);
+    }
+    .dual-grip-bars {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .grip-meter {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(7, 11, 16, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      overflow: hidden;
+    }
+    .grip-fill-l {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      transition: width 0.08s linear;
+    }
+    .grip-fill-r {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #65a30d, #a9ec70);
+      transition: width 0.08s linear;
+    }
+
+    /* Stage toolbar below viewport */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Right Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .mode-pill.hand {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.42);
+    }
+    .mode-pill.auto {
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.14);
+      border-color: rgba(250, 204, 21, 0.42);
+    }
+    .task-card {
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.62);
+      border: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .task-card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .task-card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+    .arm-section {
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--line);
+      margin-bottom: 10px;
+    }
+    .arm-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .arm-section.left .arm-section-head { color: #38bdf8; }
+    .arm-section.right .arm-section-head { color: #a9ec70; }
+    .arm-section label {
+      margin: 7px 0;
+      font-size: 12px;
+    }
+    .arm-section input[type="range"] {
+      margin-top: 3px;
+    }
+    .mini-btn {
+      padding: 3px 9px;
+      font-size: 11px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--fg);
+      border: 1px solid var(--line-strong);
+    }
+    .mini-btn:hover {
+      background: rgba(169, 236, 112, 0.16);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .wasd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line-strong);
+    }
+    .console-meta {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .console-meta p {
+      margin: 0 0 6px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 680px) {
+      .xlerobot-stage {
+        height: 410px;
+      }
+      .cam-wrap {
+        position: static;
+        width: 100%;
+        margin-top: 10px;
+      }
+      .hud-top-right {
+        top: auto;
+        bottom: 12px;
+        right: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="xlerobot-header-row">
+      <div>
+        <small>XLEROBOT · DUAL SO-101 · EGOCENTRIC TELEOP</small>
+        <h2>XLeRobot 第一人稱雙臂家務模擬器</h2>
+        <p>致敬開源雙臂移動家務機器人 XLeRobot：官方雙 SO-101 STL 實體網格＋頭部 RGB-D 第一人稱視角＋MediaPipe 雙手 21 點即時遙操作。</p>
+      </div>
+    </div>
+
+    <div class="task-bar" role="tablist" aria-label="互動雙臂任務切換">
+      <button type="button" class="task-pill is-active" data-task="fridge">🧊 冰箱拿飲料</button>
+      <button type="button" class="task-pill" data-task="drawer">🗄️ 拉開抽屜取物</button>
+      <button type="button" class="task-pill" data-task="wipe">🧽 擦拭桌面污漬</button>
+      <button type="button" class="task-pill" data-task="water">🪴 雙手澆花</button>
+      <button type="button" class="task-pill" data-task="fruit">🍓 採摘水果分類</button>
+      <button type="button" class="task-pill" data-task="drums">🥁 桌面雙手電子鼓</button>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="canvas-shell xlerobot-stage">
+          <canvas id="scene" width="840" height="560"></canvas>
+
+          <div id="ego-frame" class="ego-frame" aria-hidden="true">
+            <span class="ego-corner tl"></span>
+            <span class="ego-corner tr"></span>
+            <span class="ego-corner bl"></span>
+            <span class="ego-corner br"></span>
+            <span class="ego-crosshair"></span>
+          </div>
+
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">XLEROBOT HEAD-CAM · RGB-D · 60 FPS</span></span>
+            <span id="score-pill" class="hud-pill score-pill">DOOR CLOSED · 0 / 1</span>
+          </div>
+
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="pov">第一人稱 POV</button>
+            <button type="button" class="cam-preset" data-view="third">第三人稱側拍</button>
+            <button type="button" class="cam-preset" data-view="top">俯視工作台</button>
+            <button type="button" class="cam-preset" data-view="free">自由旋轉</button>
+          </div>
+
+          <div id="stage-toast" class="stage-toast" role="status" aria-live="polite"></div>
+
+          <div class="hud-bottom-left">
+            <div class="arm-status-row">
+              <span id="pill-l" class="arm-pill left">L ARM · OPEN · IDLE</span>
+              <span id="pill-r" class="arm-pill right">R ARM · OPEN · IDLE</span>
+            </div>
+            <span class="scene-hint">拖曳 L/R 光球控制雙臂 · Shift+拖曳調高度 · 雙擊光球開合夾爪 · WASD 移動底盤</span>
+          </div>
+
+          <div id="cam-wrap" class="cam-wrap" hidden>
+            <video id="video" muted playsinline></video>
+            <canvas id="hand-overlay" width="320" height="240"></canvas>
+            <span id="cam-badge" class="cam-badge">等待雙手進入畫面…</span>
+            <div class="dual-grip-bars">
+              <div class="grip-meter"><div id="grip-fill-l" class="grip-fill-l"></div></div>
+              <div class="grip-meter"><div id="grip-fill-r" class="grip-fill-r"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="camera">啟用雙手手勢控制</button>
+            <button id="stop" class="danger">關閉攝影機</button>
+            <button id="auto-demo" class="secondary">自動示範</button>
+            <button id="reset" class="ghost">重置</button>
+          </div>
+          <p id="status" role="status">正在載入官方 SO-101 雙臂 STL 模型…</p>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>雙臂遙操作控制台</h3>
+          <span id="mode-pill" class="mode-pill">3D 拖曳 / 滑桿</span>
+        </div>
+
+        <div class="task-card">
+          <div class="task-card-title">
+            <span id="task-title">🧊 冰箱拿飲料</span>
+            <span id="task-metric" style="font-family:var(--font-mono);color:var(--accent);font-size:12px;">0 / 1</span>
+          </div>
+          <p id="task-desc" class="task-card-desc">左臂抓住冰箱門把拉開門扉，右臂伸入冰箱夾出冰涼汽水罐並放上右側托盤！</p>
+        </div>
+
+        <div class="arm-section left">
+          <div class="arm-section-head">
+            <span>● Left SO-101 (左臂)</span>
+            <button type="button" id="toggle-grip-l" class="mini-btn">夾爪：張開</button>
+          </div>
+          <label>
+            <div class="slider-head"><span>左右 X</span><output id="lx-val">-0.18 m</output></div>
+            <input type="range" id="lx" min="-0.28" max="0.08" step="0.005" value="-0.18">
+          </label>
+          <label>
+            <div class="slider-head"><span>高度 Y</span><output id="ly-val">0.13 m</output></div>
+            <input type="range" id="ly" min="0.02" max="0.26" step="0.005" value="0.13">
+          </label>
+          <label>
+            <div class="slider-head"><span>前後 Z</span><output id="lz-val">0.05 m</output></div>
+            <input type="range" id="lz" min="-0.08" max="0.14" step="0.005" value="0.05">
+          </label>
+        </div>
+
+        <div class="arm-section right">
+          <div class="arm-section-head">
+            <span>● Right SO-101 (右臂)</span>
+            <button type="button" id="toggle-grip-r" class="mini-btn">夾爪：張開</button>
+          </div>
+          <label>
+            <div class="slider-head"><span>左右 X</span><output id="rx-val">+0.18 m</output></div>
+            <input type="range" id="rx" min="-0.08" max="0.28" step="0.005" value="0.18">
+          </label>
+          <label>
+            <div class="slider-head"><span>高度 Y</span><output id="ry-val">0.13 m</output></div>
+            <input type="range" id="ry" min="0.02" max="0.26" step="0.005" value="0.13">
+          </label>
+          <label>
+            <div class="slider-head"><span>前後 Z</span><output id="rz-val">0.05 m</output></div>
+            <input type="range" id="rz" min="-0.08" max="0.14" step="0.005" value="0.05">
+          </label>
+        </div>
+
+        <div class="wasd-row">
+          <span>移動底盤：<span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / <span class="kbd">Q</span><span class="kbd">E</span> 轉向</span>
+          <span id="base-pose" style="font-family:var(--font-mono);color:var(--cyan);">0, 0</span>
+        </div>
+
+        <div class="console-meta">
+          <p>雙手遙操作依鏡像畫面左右半區自動分配給左／右 SO-101 臂，掌心控制空間位置、拇指食指捏合控制夾爪開合。</p>
+          <p>
+            <a href="https://github.com/Vector-Wangel/XLeRobot" target="_blank" rel="noopener">XLeRobot (GitHub)</a> ·
+            <a href="https://vector-wangel.github.io/MuJoCo-GS-Web/" target="_blank" rel="noopener">XLeRobot MuJoCo-GS-Web</a> ·
+            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101" target="_blank" rel="noopener">SO-101 MuJoCo Menagerie</a> ·
+            <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker" target="_blank" rel="noopener">MediaPipe Hands</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="xlerobot.js"></script>
+  <script src="tech-info.js?v=5" data-lab="xlerobot"></script>
+</body>
+</html>

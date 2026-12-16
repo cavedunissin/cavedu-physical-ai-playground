@@ -376,6 +376,16 @@ const LABS = [
     desc: '四台官方真實 3D 機器人同台霓虹派對！內建 Web Audio 合成節拍器與現場麥克風 FFT 音樂同步，跟隨 BPM 即時點頭、踏步、揮爪與 3D 頻譜柱共舞——演講開場神物。',
     href: 'beat-party.html',
     badge: 'WELCOME · 節拍派對'
+  },
+  {
+    id: 'xlerobot',
+    name: 'XLeRobot 第一人稱雙手 SO-101 居家互動實驗室',
+    category: '第一人稱雙臂遙操作',
+    group: 'robotics',
+    tags: ['XLeRobot POV', 'MediaPipe 2-Hands', '6 Household Tasks'],
+    desc: '以 XLeRobot 頭部攝影機第一人稱視角操作兩支官方 SO-101 機械臂！支援 MediaPipe 雙手同時追蹤，挑戰開冰箱拿飲料、拉抽屜、擦桌面污漬、澆花、摘水果與雙手桌面電子鼓。',
+    href: 'xlerobot.html',
+    badge: 'NEW · XLeRobot POV'
   }
 ];
 
@@ -427,7 +437,8 @@ const CAVEDU_REFS = {
   leisaac: ['SO-101 虛實整合與 LeRobot 教學', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/'],
   world_models: ['World Models 與 Physical AI 教學', 'https://blog.cavedu.com/?s=Cosmos'],
   parallel_rl: ['Isaac Lab 平行強化學習教學', 'https://blog.cavedu.com/?s=Isaac+Lab'],
-  beat_party: ['CAVEDU 機器人互動展演教學', 'https://blog.cavedu.com/?s=robot']
+  beat_party: ['CAVEDU 機器人互動展演教學', 'https://blog.cavedu.com/?s=robot'],
+  xlerobot: ['SO-101 雙臂與居家機器人教學', 'https://blog.cavedu.com/?s=SO-101']
 };
 
 const NVIDIA_REFS = {
@@ -470,7 +481,8 @@ const NVIDIA_REFS = {
   leisaac: ['HuggingFace LeRobot EnvHub × LeIsaac', 'https://huggingface.co/docs/lerobot/en/envhub_leisaac'],
   world_models: ['NVIDIA Cosmos World Foundation Models', 'https://www.nvidia.com/en-us/ai/cosmos/'],
   parallel_rl: ['NVIDIA Isaac Lab Parallel RL', 'https://isaac-sim.github.io/IsaacLab/main/'],
-  beat_party: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie']
+  beat_party: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie'],
+  xlerobot: ['Vector-Wangel XLeRobot & MuJoCo-GS-Web', 'https://github.com/Vector-Wangel/XLeRobot']
 };
 
 function resourceLinks(id) {

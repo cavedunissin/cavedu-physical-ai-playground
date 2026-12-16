@@ -2,7 +2,7 @@
 
 * [CAVEDU Physical AI Playground 操作手冊](README.md)
 
-## 機器人與控制（18）
+## 機器人與控制（19）
 
 * [Interactive Lab #01：Physics & Collision](labs/lab01.md)
 * [機械手臂操作實驗](labs/arm.md)
@@ -22,6 +22,7 @@
 * [世界級人形機器人展示館（Unitree G1 × Apollo × H1）](labs/humanoid_arena.md)
 * [工業與協作機械手臂 3D 工作室（UR10e / KUKA / FR3 / ABB）](labs/industrial_arms.md)
 * [SO-101 × Go2 × MicroDuck × Allegro 機器人節拍派對](labs/beat_party.md)
+* [XLeRobot 第一人稱雙手 SO-101 居家互動實驗室](labs/xlerobot.md)
 
 ## 流體與熱傳 CFD（7）
 

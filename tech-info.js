@@ -60,6 +60,7 @@
     world_models: '潛在空間動態預測、動作條件影片生成、JEPA 表徵學習、想像規劃 (MPC)',
     parallel_rl: 'Three.js InstancedMesh (256 Envs)、PPO 平行強化學習概念、Reward Hacking 視覺化',
     beat_party: 'Three.js PBR、SO-101/Go2/MicroDuck/Allegro 官方模型、Web Audio 合成器、即時麥克風 FFT',
+    xlerobot: 'Three.js PBR、雙官方 SO-101 STL、MediaPipe 雙手 (numHands=2) 遙操作、第一人稱頭部視角',
     home: 'HTML、CSS、JavaScript、GitHub Pages'
   };
 
@@ -104,7 +105,8 @@
     leisaac: ['LeRobot Dataset v2 序列資料結構', '模擬遙操作錄製與自動回放驗證', '視覺領域隨機化 (光影／紋理) 強度', 'ACT / Diffusion / SmolVLA 策略跨場景評估', '低成本 SO-101 模擬與實體關節對齊', '資料集回合數與策略泛化曲線'],
     world_models: ['動作條件未來影格預測一致性', '長程展開 (Rollout) 下的物理誤差累積', '潛在空間規劃 vs 像素空間生成', '反事實動作推演 (Counterfactual Rollout)', '物體遮擋後的恆常性保持', '世界模型輔助策略評估與資料擴增'],
     parallel_rl: ['256 平行環境與樣本效率加速', 'Gen 1 到 Gen 200 的步態收斂過程', '耗能懲罰過高導致集體躺平省電 (Reward Hacking)', '跳躍獎勵過高導致彈簧腿原地刷分', '移除姿態懲罰後的側滾作弊行為', '獎勵權重平衡與健康 PPO 策略'],
-    beat_party: ['多形態機器人節拍同步編排', 'BPM 速度與關節反應延遲', 'Web Audio 合成節拍 vs 現場麥克風 FFT 頻譜', '四台官方開源模型同台渲染效能']
+    beat_party: ['多形態機器人節拍同步編排', 'BPM 速度與關節反應延遲', 'Web Audio 合成節拍 vs 現場麥克風 FFT 頻譜', '四台官方開源模型同台渲染效能'],
+    xlerobot: ['第一人稱頭部攝影機視角與雙臂工作空間', '雙手協作開冰箱門並取出飲料罐', '拉開抽屜與精準取物協調', '擦拭桌面污漬覆蓋率與軌跡規劃', '傾斜澆花壺角度與水滴粒子澆灌', '雙手敲擊桌面電子鼓節奏同步']
   };
 
   const names = {
@@ -148,7 +150,8 @@
     leisaac: 'LeIsaac 模擬與實機整合實驗室',
     world_models: '物理世界模型實驗室 (World Models)',
     parallel_rl: '256 隻小鴨 GPU 平行強化學習視覺牆',
-    beat_party: 'SO-101 × Go2 × MicroDuck × Allegro 機器人節拍派對'
+    beat_party: 'SO-101 × Go2 × MicroDuck × Allegro 機器人節拍派對',
+    xlerobot: 'XLeRobot 第一人稱雙手 SO-101 居家互動實驗室'
   };
 
   // 參數欄位設定：target 為頁面真實控制項
