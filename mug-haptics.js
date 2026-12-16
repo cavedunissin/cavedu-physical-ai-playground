@@ -97,6 +97,59 @@ scene.add(grid);
 const mugRoot = new THREE.Group();
 scene.add(mugRoot);
 
+// Contact / Hover / Grabbed Highlight Halo on tabletop + mug emissive helper
+const contactHaloMat = new THREE.MeshBasicMaterial({
+  color: 0x38bdf8,
+  transparent: true,
+  opacity: 0.0,
+  side: THREE.DoubleSide
+});
+const contactHalo = new THREE.Mesh(new THREE.RingGeometry(0.062, 0.076, 48), contactHaloMat);
+contactHalo.rotation.x = -Math.PI / 2;
+contactHalo.position.y = 0.002;
+scene.add(contactHalo);
+
+function applyMugHighlight(mode, pressure = 0) {
+  // mode: 'none' | 'hover' | 'contact' | 'grabbed'
+  mugRoot.traverse((n) => {
+    if (!n.isMesh || !n.material) return;
+    const mats = Array.isArray(n.material) ? n.material : [n.material];
+    mats.forEach((m) => {
+      if (!m.emissive) return;
+      if (mode === 'grabbed') {
+        m.emissive.setHex(0x10b981);
+        m.emissiveIntensity = 0.34;
+      } else if (mode === 'contact') {
+        m.emissive.setHex(pressure > 0.5 ? 0xef4444 : 0xf59e0b);
+        m.emissiveIntensity = 0.22 + pressure * 0.32;
+      } else if (mode === 'hover') {
+        m.emissive.setHex(0x38bdf8);
+        m.emissiveIntensity = 0.26;
+      } else {
+        m.emissive.setHex(0x000000);
+        m.emissiveIntensity = 0.0;
+      }
+    });
+  });
+
+  contactHalo.position.set(mugRoot.position.x, 0.0025, mugRoot.position.z);
+  if (mode === 'grabbed') {
+    contactHaloMat.color.setHex(0x34d399);
+    contactHaloMat.opacity = 0.85;
+    contactHalo.scale.setScalar(1.08);
+  } else if (mode === 'contact') {
+    contactHaloMat.color.setHex(pressure > 0.5 ? 0xef4444 : 0xf59e0b);
+    contactHaloMat.opacity = 0.78;
+    contactHalo.scale.setScalar(1.04 + pressure * 0.14);
+  } else if (mode === 'hover') {
+    contactHaloMat.color.setHex(0x38bdf8);
+    contactHaloMat.opacity = 0.65;
+    contactHalo.scale.setScalar(1.02);
+  } else {
+    contactHaloMat.opacity = 0.0;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Pseudo-Haptics Engine (Camera Shake + Pressure Halo + Ceramic Web Audio)
 // ---------------------------------------------------------------------------
@@ -418,11 +471,14 @@ const _cG = new THREE.Color(0x22c55e), _cA = new THREE.Color(0xf59e0b), _cR = ne
 function stepPhysics(dt) {
   const safeDt = Math.min(dt, 0.05);
 
-  // Pressure rings & hand telemetry
-  let maxPressure = 0, minPinch = null, activeZ = null;
+  // Pressure rings & hand telemetry + hover/contact detection
+  let maxPressure = 0, minPinch = null, activeZ = null, anyHandNear = false;
+  _center.set(0, mugHeight * 0.5, 0).applyQuaternion(mugRoot.quaternion).add(mugRoot.position);
+  const envelopeR = Math.max(mugRadius, mugHeight * 0.52) + 0.055;
   handsState.forEach((h, idx) => {
     const ring = pressureRings[idx];
     if (h.active) {
+      if (h.pinchPos.distanceTo(_center) <= envelopeR) anyHandNear = true;
       if (minPinch === null || h.pinchDist < minPinch) minPinch = h.pinchDist;
       if (activeZ === null) activeZ = h.estimatedZ;
       _invQ.copy(mugRoot.quaternion).invert();
@@ -548,10 +604,23 @@ function stepPhysics(dt) {
     }
   }
 
-  hudState.textContent = physState === 'GRABBED' ? 'GRABBED · 手部抓取中' : physState === 'AIRBORNE' ? 'AIRBORNE · 重力落下中' : 'IDLE · 等待抓取';
+  hudState.textContent = physState === 'GRABBED'
+    ? 'GRABBED · 已抓取高亮中'
+    : physState === 'AIRBORNE'
+      ? 'AIRBORNE · 重力落下中'
+      : maxPressure > 0.01
+        ? 'CONTACT · 接觸壓力感測中'
+        : anyHandNear || mouseHoveringMug
+          ? 'READY · 手部已進入抓取範圍'
+          : 'IDLE · 等待抓取';
   teleDepth.textContent = activeZ !== null ? `${activeZ.toFixed(2)} m` : '-- m';
   telePinch.textContent = minPinch !== null ? minPinch.toFixed(3) : '--';
   telePressure.textContent = `${Math.round(maxPressure * 100)}%`;
+
+  if (physState === 'GRABBED') applyMugHighlight('grabbed', maxPressure);
+  else if (maxPressure > 0.01) applyMugHighlight('contact', maxPressure);
+  else if (anyHandNear || mouseHoveringMug) applyMugHighlight('hover', 0);
+  else applyMugHighlight('none', 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -658,7 +727,37 @@ btnPhoto.onclick = () => { unlockAudio(); inputPhoto.value = ''; inputPhoto.clic
 inputPhoto.onchange = (e) => handlePhoto(e.target.files?.[0]);
 btnImport.onclick = () => { unlockAudio(); inputModel.value = ''; inputModel.click(); };
 inputModel.onchange = (e) => handleModel(e.target.files?.[0]);
-btnReset.onclick = () => { unlockAudio(); resetMug(); };
+btnReset.onclick = () => {
+  unlockAudio();
+  resetToInitialScene();
+};
+
+function resetToInitialScene() {
+  // 1. Restore default PBR ceramic mug (even if photo/GLB/USDZ was loaded)
+  setMugObject(createCeramicMug(), '內建 PBR 陶瓷杯');
+  // 2. Reset camera & orbit target
+  camera.position.set(0, 0.34, 0.56);
+  orbit.target.set(0, 0.08, 0);
+  orbit.update();
+  // 3. Reset sliders & physics parameters
+  weight = 0.55;
+  shakeIntensity = 1.0;
+  pinchThreshold = 0.065;
+  sliderWeight.value = '0.55';
+  valWeight.textContent = '0.55';
+  sliderShake.value = '1.00';
+  valShake.textContent = '1.00';
+  sliderPinch.value = '0.065';
+  valPinch.textContent = '0.065';
+  // 4. Clear shake, impacts, pressure rings, and highlights
+  shakeAmp = 0;
+  impactCount = 0;
+  if (teleImpacts) teleImpacts.textContent = '0';
+  pressureRings.forEach((r) => { r.group.visible = false; });
+  mouseHoveringMug = false;
+  applyMugHighlight('none', 0);
+  statusMsg.textContent = '已一鍵復原至初始場景與預設馬克杯';
+}
 btnDropTest.onclick = () => {
   unlockAudio();
   mugRoot.position.set(0, 0.28, 0);
@@ -674,7 +773,8 @@ viewportWrap.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.
 viewportWrap.addEventListener('dragleave', () => dropzone.classList.remove('show'));
 viewportWrap.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('show'); handleModel(e.dataTransfer?.files?.[0]); });
 
-// Shift + Left-Mouse Drag fallback
+// Shift + Left-Mouse Drag & Hover Highlight fallback
+let mouseHoveringMug = false;
 const raycaster = new THREE.Raycaster(), pNDC = new THREE.Vector2(), dragPlane = new THREE.Plane(), dragHit = new THREE.Vector3();
 canvas.addEventListener('pointerdown', (ev) => {
   unlockAudio();
@@ -697,11 +797,15 @@ canvas.addEventListener('pointerdown', (ev) => {
   }
 });
 window.addEventListener('pointermove', (ev) => {
-  if (!mouseGrab) return;
   const r = canvas.getBoundingClientRect();
   pNDC.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(pNDC, camera);
-  if (raycaster.ray.intersectPlane(dragPlane, dragHit)) mouseTarget.copy(dragHit);
+  if (mouseGrab) {
+    if (raycaster.ray.intersectPlane(dragPlane, dragHit)) mouseTarget.copy(dragHit);
+    return;
+  }
+  const hits = raycaster.intersectObject(mugRoot, true);
+  mouseHoveringMug = hits.length > 0;
 });
 window.addEventListener('pointerup', () => {
   if (mouseGrab) { mouseGrab = false; grabbingHandId = -1; physState = 'AIRBORNE'; orbit.enabled = true; }
