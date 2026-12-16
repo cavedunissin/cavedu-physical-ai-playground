@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const $ = id => document.getElementById(id);
 
@@ -182,64 +184,324 @@ const padMesh = new THREE.InstancedMesh(padGeo, padMat, COUNT);
 padMesh.receiveShadow = true;
 scene.add(padMesh);
 
-// Shared duck materials
-const duckYellowMat = new THREE.MeshStandardMaterial({
-  color: 0xfacc15,
-  roughness: 0.34,
-  metalness: 0.05
-});
-const duckWingMat = new THREE.MeshStandardMaterial({
-  color: 0xf59e0b,
-  roughness: 0.38,
-  metalness: 0.05
-});
-const duckOrangeMat = new THREE.MeshStandardMaterial({
-  color: 0xf97316,
-  roughness: 0.36,
-  metalness: 0.06
-});
-const duckEyeMat = new THREE.MeshStandardMaterial({
-  color: 0x0a0f18,
-  roughness: 0.12,
-  metalness: 0.2
-});
+// --- Official Pollen Robotics MicroDuck (Apache 2.0) Instanced Buckets ---
+const MICRODUCK_BASE = 'https://huggingface.co/spaces/pollen-robotics/microduck-simulator/resolve/main/app/public/robot/mjlab';
+const KINEMATICS_URL = `${MICRODUCK_BASE}/kinematics.json`;
+const GLB_URL = `${MICRODUCK_BASE}/microduck.glb`;
+const CREASE_ANGLE = Math.PI / 5; // 36 deg, matching official Pollen Robotics duck.js
+const NOMINAL_TRUNK_Y = 0.12; // meters in official kinematics.json
+const TARGET_TRUNK_Y = 0.27;  // scaled so feet soles sit cleanly on top of the 0.032 pad at yPos=0.30
+const DUCK_SCALE = TARGET_TRUNK_Y / NOMINAL_TRUNK_Y; // 2.25x
 
-// Duck part geometries
-const bodyGeo = new THREE.SphereGeometry(0.185, 14, 12);
-bodyGeo.scale(0.96, 0.82, 1.24);
+let duckReady = false;
+let duckLoadState = 'loading'; // 'loading' | 'official' | 'fallback'
 
-const headGeo = new THREE.SphereGeometry(0.132, 14, 12);
+const duckBuckets = {
+  torso: null,    // trunk_base + upper body shell + hip mounts
+  head: null,     // neck + head + beak/jaw + eyes + antennas
+  leftLeg: null,  // left hip + thigh + knee + shin + ankle + foot
+  rightLeg: null  // right hip + thigh + knee + shin + ankle + foot
+};
 
-const beakGeo = new THREE.BoxGeometry(0.105, 0.042, 0.115);
-
-const eyeGeo = new THREE.SphereGeometry(0.021, 8, 8);
-
-const wingGeo = new THREE.SphereGeometry(0.105, 10, 8);
-wingGeo.scale(0.32, 0.72, 1.18);
-
-const legGeo = new THREE.CylinderGeometry(0.026, 0.022, 0.18, 8);
-const footGeo = new THREE.BoxGeometry(0.088, 0.024, 0.13);
+const pivots = {
+  head: new THREE.Vector3(0, 0.16, 0.04),
+  leftHip: new THREE.Vector3(0.08, -0.04, 0),
+  rightHip: new THREE.Vector3(-0.08, -0.04, 0)
+};
 
 function makeInstanced(geo, mat, castShadow = false) {
   const m = new THREE.InstancedMesh(geo, mat, COUNT);
   m.castShadow = castShadow;
   m.receiveShadow = false;
+  m.frustumCulled = false;
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(m);
   return m;
 }
 
-const bodyMesh = makeInstanced(bodyGeo, duckYellowMat, true);
-const headMesh = makeInstanced(headGeo, duckYellowMat, true);
-const beakMesh = makeInstanced(beakGeo, duckOrangeMat, false);
-const eyeLMesh = makeInstanced(eyeGeo, duckEyeMat, false);
-const eyeRMesh = makeInstanced(eyeGeo, duckEyeMat, false);
-const wingLMesh = makeInstanced(wingGeo, duckWingMat, false);
-const wingRMesh = makeInstanced(wingGeo, duckWingMat, false);
-const legLMesh = makeInstanced(legGeo, duckOrangeMat, false);
-const legRMesh = makeInstanced(legGeo, duckOrangeMat, false);
-const footLMesh = makeInstanced(footGeo, duckOrangeMat, false);
-const footRMesh = makeInstanced(footGeo, duckOrangeMat, false);
+function bakeGeometryForBucket(sourceGeo, worldMatrix, pivotVec, rgba) {
+  let g = sourceGeo.clone();
+  if (g.index !== null) {
+    const nonIdx = g.toNonIndexed();
+    g.dispose();
+    g = nonIdx;
+  }
+  // Keep only position & normal so mergeGeometries never fails on mismatched attributes
+  for (const attrName of Object.keys(g.attributes)) {
+    if (attrName !== 'position' && attrName !== 'normal') {
+      g.deleteAttribute(attrName);
+    }
+  }
+  g.applyMatrix4(worldMatrix);
+  if (pivotVec) {
+    g.translate(-pivotVec.x, -pivotVec.y, -pivotVec.z);
+  }
+  if (!g.attributes.normal) {
+    g.computeVertexNormals();
+  }
+  const posCount = g.attributes.position.count;
+  const colors = new Float32Array(posCount * 3);
+  const r = rgba[0];
+  const gr = rgba[1];
+  const b = rgba[2];
+  for (let k = 0; k < posCount; k++) {
+    colors[k * 3] = r;
+    colors[k * 3 + 1] = gr;
+    colors[k * 3 + 2] = b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+function classifyMicroDuckBucket(bodyName, meshName, bodyMetaMap) {
+  const meshLower = String(meshName || '').toLowerCase();
+  if (/(head|neck|jaw|beak|noenoeil|eye|lens|antenna)/.test(meshLower)) {
+    return 'head';
+  }
+  let cur = bodyName;
+  while (cur && bodyMetaMap.has(cur)) {
+    const meta = bodyMetaMap.get(cur);
+    const bLower = meta.name.toLowerCase();
+    const jLower = (meta.jointName || '').toLowerCase();
+    if (/(head|neck|jaw|beak|antenna)/.test(bLower) || /(head|neck)/.test(jLower)) {
+      return 'head';
+    }
+    if (jLower.startsWith('left_') || (bLower.includes('left') && /(hip|leg|thigh|knee|shin|ankle|foot|sole)/.test(bLower))) {
+      return 'leftLeg';
+    }
+    if (jLower.startsWith('right_') || (bLower.includes('right') && /(hip|leg|thigh|knee|shin|ankle|foot|sole)/.test(bLower))) {
+      return 'rightLeg';
+    }
+    cur = meta.parent;
+  }
+  return 'torso';
+}
+
+function buildFallbackDuckBuckets() {
+  const mat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.36,
+    metalness: 0.08
+  });
+  const identity = new THREE.Matrix4();
+  const torsoBase = new THREE.SphereGeometry(0.185, 14, 12);
+  torsoBase.scale(0.96, 0.82, 1.24);
+  const headBase = new THREE.SphereGeometry(0.132, 14, 12);
+  const legBase = new THREE.CylinderGeometry(0.026, 0.022, 0.22, 8);
+  legBase.translate(0, -0.11, 0);
+
+  pivots.head.set(0, 0.185, 0.145);
+  pivots.leftHip.set(0.075, -0.08, 0.01);
+  pivots.rightHip.set(-0.075, -0.08, 0.01);
+
+  duckBuckets.torso = makeInstanced(bakeGeometryForBucket(torsoBase, identity, null, [0.96, 0.96, 0.96]), mat, true);
+  duckBuckets.head = makeInstanced(bakeGeometryForBucket(headBase, identity, null, [0.98, 0.80, 0.08]), mat, true);
+  duckBuckets.leftLeg = makeInstanced(bakeGeometryForBucket(legBase, identity, null, [0.97, 0.45, 0.09]), mat, false);
+  duckBuckets.rightLeg = makeInstanced(bakeGeometryForBucket(legBase, identity, null, [0.97, 0.45, 0.09]), mat, false);
+
+  torsoBase.dispose();
+  headBase.dispose();
+  legBase.dispose();
+  duckReady = true;
+  duckLoadState = 'fallback';
+}
+
+async function loadOfficialMicroDuckBuckets() {
+  try {
+    const [kinResp, gltf] = await Promise.all([
+      fetch(KINEMATICS_URL).then(r => {
+        if (!r.ok) throw new Error(`kinematics.json HTTP ${r.status}`);
+        return r.json();
+      }),
+      new GLTFLoader().loadAsync(GLB_URL)
+    ]);
+
+    // Index named geometries from microduck.glb with crisp creased normals
+    const geomByName = new Map();
+    const uniqueGeoms = new Set();
+    gltf.scene.traverse(o => {
+      if (!o.isMesh || !o.geometry) return;
+      const name = o.userData.meshFile || o.name || o.geometry.name;
+      if (!name || geomByName.has(name)) return;
+      const welded = o.geometry;
+      welded.deleteAttribute('normal');
+      const scaled = welded.clone();
+      scaled.scale(1000, 1000, 1000);
+      const display = toCreasedNormals(scaled, CREASE_ANGLE);
+      scaled.dispose();
+      display.scale(1e-3, 1e-3, 1e-3);
+      geomByName.set(name, display);
+      uniqueGeoms.add(display);
+      if (o.name && o.name !== name) geomByName.set(o.name, display);
+    });
+
+    // Reconstruct exact canonical upright MJCF hierarchy (+Z forward, +Y up, +X left)
+    const alignGroup = new THREE.Group();
+    alignGroup.rotation.y = -Math.PI / 2;
+    const placer = new THREE.Group();
+    const root = new THREE.Group();
+    root.rotation.x = -Math.PI / 2;
+    placer.add(root);
+    alignGroup.add(placer);
+
+    const bodies = new Map();
+    const bodyMeta = new Map();
+    const jointBodies = new Map();
+
+    for (const b of kinResp.bodies) {
+      const g = new THREE.Group();
+      g.name = b.name;
+      g.position.set(b.pos[0], b.pos[1], b.pos[2]);
+      g.quaternion.set(b.quat[1], b.quat[2], b.quat[3], b.quat[0]);
+      bodies.set(b.name, g);
+      bodyMeta.set(b.name, {
+        name: b.name,
+        parent: b.parent || null,
+        jointName: b.joint?.name || null
+      });
+      if (b.joint?.name) {
+        jointBodies.set(b.joint.name, g);
+      }
+    }
+
+    for (const b of kinResp.bodies) {
+      const g = bodies.get(b.name);
+      if (b.parent && bodies.has(b.parent)) {
+        bodies.get(b.parent).add(g);
+      } else {
+        root.add(g);
+      }
+    }
+
+    // Attach deduplicated official meshes
+    const seenGeoms = new Set();
+    const meshEntries = [];
+    const dummyMat = new THREE.MeshBasicMaterial();
+
+    for (const b of kinResp.bodies) {
+      const g = bodies.get(b.name);
+      if (!g) continue;
+      for (const geom of b.geoms) {
+        if (geom.type && geom.type !== 'mesh') continue;
+        if (!geom.mesh) continue;
+        const dupKey = `${b.name}|${geom.mesh}|${geom.pos}|${geom.quat}`;
+        if (seenGeoms.has(dupKey)) continue;
+        seenGeoms.add(dupKey);
+
+        const displayGeom = geomByName.get(geom.mesh);
+        if (!displayGeom) continue;
+
+        const rgba = geom.color
+          ? [geom.color[0], geom.color[1], geom.color[2], geom.color[3] ?? 1]
+          : [0.85, 0.85, 0.85, 1];
+        const mesh = new THREE.Mesh(displayGeom, dummyMat);
+        if (geom.pos) mesh.position.set(...geom.pos);
+        if (geom.quat) mesh.quaternion.set(geom.quat[1], geom.quat[2], geom.quat[3], geom.quat[0]);
+        g.add(mesh);
+
+        const bucket = classifyMicroDuckBucket(b.name, geom.mesh, bodyMeta);
+        meshEntries.push({ mesh, rgba, bucket });
+      }
+    }
+
+    // Ground the rig cleanly at y = 0, scale to arena duck size, and center pivot at trunk_base
+    alignGroup.updateWorldMatrix(true, true);
+    const neutralBox = new THREE.Box3().setFromObject(alignGroup);
+    const baseGroundY = Number.isFinite(neutralBox.min.y) ? -neutralBox.min.y : 0;
+    placer.position.y = baseGroundY;
+    alignGroup.scale.setScalar(DUCK_SCALE);
+    alignGroup.updateWorldMatrix(true, true);
+
+    const trunkBody = bodies.get('trunk_base');
+    const tmpPivot = new THREE.Vector3();
+    let trunkWorldY = TARGET_TRUNK_Y;
+    if (trunkBody) {
+      trunkBody.localToWorld(tmpPivot.set(0, 0, 0));
+      if (Number.isFinite(tmpPivot.y) && tmpPivot.y > 0.05) {
+        trunkWorldY = tmpPivot.y;
+      }
+    }
+    alignGroup.position.y = -trunkWorldY;
+    alignGroup.updateWorldMatrix(true, true);
+
+    // Extract exact articulation pivots in centered duck local space
+    const headJointBody =
+      jointBodies.get('neck_pitch') ||
+      jointBodies.get('head_pitch') ||
+      jointBodies.get('head_yaw') ||
+      bodies.get('head') ||
+      bodies.get('neck');
+    if (headJointBody) {
+      headJointBody.localToWorld(pivots.head.set(0, 0, 0));
+    }
+    const leftHipBody =
+      jointBodies.get('left_hip_pitch') ||
+      jointBodies.get('left_hip_roll') ||
+      jointBodies.get('left_hip_yaw');
+    if (leftHipBody) {
+      leftHipBody.localToWorld(pivots.leftHip.set(0, 0, 0));
+    }
+    const rightHipBody =
+      jointBodies.get('right_hip_pitch') ||
+      jointBodies.get('right_hip_roll') ||
+      jointBodies.get('right_hip_yaw');
+    if (rightHipBody) {
+      rightHipBody.localToWorld(pivots.rightHip.set(0, 0, 0));
+    }
+
+    // Bake & merge into 4 clean vertex-colored BufferGeometry buckets
+    const bucketLists = {
+      torso: [],
+      head: [],
+      leftLeg: [],
+      rightLeg: []
+    };
+    const bucketPivotMap = {
+      torso: null,
+      head: pivots.head,
+      leftLeg: pivots.leftHip,
+      rightLeg: pivots.rightHip
+    };
+
+    for (const entry of meshEntries) {
+      const baked = bakeGeometryForBucket(
+        entry.mesh.geometry,
+        entry.mesh.matrixWorld,
+        bucketPivotMap[entry.bucket],
+        entry.rgba
+      );
+      bucketLists[entry.bucket].push(baked);
+    }
+
+    const officialDuckMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.36,
+      metalness: 0.14
+    });
+
+    for (const key of ['torso', 'head', 'leftLeg', 'rightLeg']) {
+      const list = bucketLists[key];
+      if (!list.length) continue;
+      const merged = mergeGeometries(list, false);
+      for (const g of list) g.dispose();
+      if (!merged) continue;
+      const castShadow = key === 'torso' || key === 'head';
+      duckBuckets[key] = makeInstanced(merged, officialDuckMat, castShadow);
+    }
+
+    // Clean up temporary source geometries
+    dummyMat.dispose();
+    for (const g of uniqueGeoms) g.dispose();
+
+    duckReady = true;
+    duckLoadState = 'official';
+  } catch (err) {
+    console.warn('[Parallel RL] Failed to load official MicroDuck GLB, using fallback:', err);
+    buildFallbackDuckBuckets();
+  }
+}
+
+loadOfficialMicroDuckBuckets();
 
 // Per-duck simulation state (256 parallel envs)
 const ducks = [];
@@ -868,97 +1130,58 @@ function updateSimulation(dt) {
     else padColor.copy(colorRed);
     padMesh.setColorAt(i, padColor);
 
-    // --- Assemble articulated duck matrices ---
-    const wx = d.cellX + d.xOff;
-    const wy = d.yPos;
-    const wz = d.cellZ + d.zOff;
+    // --- Assemble articulated official MicroDuck instanced bucket matrices ---
+    if (duckReady) {
+      const wx = d.cellX + d.xOff;
+      const wy = d.yPos;
+      const wz = d.cellZ + d.zOff;
 
-    eBody.set(d.pitch, d.yaw, d.roll);
-    qBody.setFromEuler(eBody);
-    vPos.set(wx, wy, wz);
-    mBody.compose(vPos, qBody, vScale);
-    bodyMesh.setMatrixAt(i, mBody);
+      eBody.set(d.pitch, d.yaw, d.roll);
+      qBody.setFromEuler(eBody);
+      vPos.set(wx, wy, wz);
+      mBody.compose(vPos, qBody, vScale);
+      if (duckBuckets.torso) duckBuckets.torso.setMatrixAt(i, mBody);
 
-    // Head (with subtle bob)
-    eLocal.set(-d.pitch * 0.25 + headBob * 2.5, 0, -d.roll * 0.15);
-    qLocal.setFromEuler(eLocal);
-    vPos.set(0, 0.185 + headBob, 0.145);
-    mLocal.compose(vPos, qLocal, vScale);
-    mPart.multiplyMatrices(mBody, mLocal);
-    headMesh.setMatrixAt(i, mPart);
+      // Head / Neck / Beak bucket (stabilized with subtle walking bob)
+      if (duckBuckets.head) {
+        eLocal.set(-d.pitch * 0.25 + headBob * 2.5, Math.sin(tPhase * 0.5) * 0.08 * healthyShare, -d.roll * 0.16);
+        qLocal.setFromEuler(eLocal);
+        vPos.set(pivots.head.x, pivots.head.y + headBob, pivots.head.z);
+        mLocal.compose(vPos, qLocal, vScale);
+        mPart.multiplyMatrices(mBody, mLocal);
+        duckBuckets.head.setMatrixAt(i, mPart);
+      }
 
-    // Beak (child of head)
-    vPos.set(0, -0.015, 0.145);
-    qLocal.identity();
-    mLocal.compose(vPos, qLocal, vScale);
-    beakMesh.setMatrixAt(i, mLocal.premultiply(mPart));
+      // Left Leg + Foot bucket (pivots cleanly at left hip)
+      if (duckBuckets.leftLeg) {
+        eLocal.set(legSwingL, 0, 0);
+        qLocal.setFromEuler(eLocal);
+        vPos.copy(pivots.leftHip);
+        mLocal.compose(vPos, qLocal, vScale);
+        mPart.multiplyMatrices(mBody, mLocal);
+        duckBuckets.leftLeg.setMatrixAt(i, mPart);
+      }
 
-    // Left Eye (child of head)
-    vPos.set(0.068, 0.036, 0.105);
-    mLocal.compose(vPos, qLocal, vScale);
-    eyeLMesh.setMatrixAt(i, mLocal.premultiply(mPart));
-
-    // Right Eye (child of head)
-    vPos.set(-0.068, 0.036, 0.105);
-    mLocal.compose(vPos, qLocal, vScale);
-    eyeRMesh.setMatrixAt(i, mLocal.premultiply(mPart));
-
-    // Left Wing
-    eLocal.set(0, 0, wingFlapL);
-    qLocal.setFromEuler(eLocal);
-    vPos.set(0.18, 0.02, -0.01);
-    mLocal.compose(vPos, qLocal, vScale);
-    mPart.multiplyMatrices(mBody, mLocal);
-    wingLMesh.setMatrixAt(i, mPart);
-
-    // Right Wing
-    eLocal.set(0, 0, -wingFlapR);
-    qLocal.setFromEuler(eLocal);
-    vPos.set(-0.18, 0.02, -0.01);
-    mLocal.compose(vPos, qLocal, vScale);
-    mPart.multiplyMatrices(mBody, mLocal);
-    wingRMesh.setMatrixAt(i, mPart);
-
-    // Left Leg + Foot
-    eLocal.set(legSwingL, 0, 0);
-    qLocal.setFromEuler(eLocal);
-    vPos.set(0.075, -0.17, 0.01 + Math.sin(legSwingL) * 0.05);
-    mLocal.compose(vPos, qLocal, vScale);
-    mPart.multiplyMatrices(mBody, mLocal);
-    legLMesh.setMatrixAt(i, mPart);
-
-    vPos.set(0, -0.095, 0.038);
-    qLocal.identity();
-    mLocal.compose(vPos, qLocal, vScale);
-    footLMesh.setMatrixAt(i, mLocal.premultiply(mPart));
-
-    // Right Leg + Foot
-    eLocal.set(legSwingR, 0, 0);
-    qLocal.setFromEuler(eLocal);
-    vPos.set(-0.075, -0.17, 0.01 + Math.sin(legSwingR) * 0.05);
-    mLocal.compose(vPos, qLocal, vScale);
-    mPart.multiplyMatrices(mBody, mLocal);
-    legRMesh.setMatrixAt(i, mPart);
-
-    vPos.set(0, -0.095, 0.038);
-    qLocal.identity();
-    mLocal.compose(vPos, qLocal, vScale);
-    footRMesh.setMatrixAt(i, mLocal.premultiply(mPart));
+      // Right Leg + Foot bucket (pivots cleanly at right hip)
+      if (duckBuckets.rightLeg) {
+        eLocal.set(legSwingR, 0, 0);
+        qLocal.setFromEuler(eLocal);
+        vPos.copy(pivots.rightHip);
+        mLocal.compose(vPos, qLocal, vScale);
+        mPart.multiplyMatrices(mBody, mLocal);
+        duckBuckets.rightLeg.setMatrixAt(i, mPart);
+      }
+    }
   }
 
   // Flag GPU instance buffers for upload
   if (padMesh.instanceColor) padMesh.instanceColor.needsUpdate = true;
-  bodyMesh.instanceMatrix.needsUpdate = true;
-  headMesh.instanceMatrix.needsUpdate = true;
-  beakMesh.instanceMatrix.needsUpdate = true;
-  eyeLMesh.instanceMatrix.needsUpdate = true;
-  eyeRMesh.instanceMatrix.needsUpdate = true;
-  wingLMesh.instanceMatrix.needsUpdate = true;
-  wingRMesh.instanceMatrix.needsUpdate = true;
-  legLMesh.instanceMatrix.needsUpdate = true;
-  legRMesh.instanceMatrix.needsUpdate = true;
-  footLMesh.instanceMatrix.needsUpdate = true;
-  footRMesh.instanceMatrix.needsUpdate = true;
+  if (duckReady) {
+    if (duckBuckets.torso) duckBuckets.torso.instanceMatrix.needsUpdate = true;
+    if (duckBuckets.head) duckBuckets.head.instanceMatrix.needsUpdate = true;
+    if (duckBuckets.leftLeg) duckBuckets.leftLeg.instanceMatrix.needsUpdate = true;
+    if (duckBuckets.rightLeg) duckBuckets.rightLeg.instanceMatrix.needsUpdate = true;
+  }
 
   // Throttled DOM telemetry + chart update (~15 Hz)
   uiThrottle += dt;
@@ -976,14 +1199,16 @@ function updateSimulation(dt) {
     kpiVel.className = `kpi-val${policyInfo.mode === 'flop' || policyInfo.mode === 'pogo' ? ' amber' : ''}`;
 
     const simFps = Math.round(renderFps * COUNT).toLocaleString('en-US');
-    simHud.textContent = `256 ENVS · ISAAC LAB / MJX · ${simFps} SIM FPS`;
+    simHud.textContent = `256 MICRODUCKS · ISAAC LAB / MJX · ${simFps} SIM FPS`;
 
-    if (policyInfo.mode !== 'healthy') {
+    if (duckLoadState === 'loading') {
+      statusEl.textContent = '載入 Pollen Robotics 官方 MicroDuck 3D 模型並烘焙 256 隻 GPU 實例中…';
+    } else if (policyInfo.mode !== 'healthy') {
       statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · ⚠ 偵測到獎勵漏洞 (${policyInfo.label})`;
     } else if (autoTrain && generation < MAX_GEN) {
       statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · PPO 平行演化中… 存活率 ${survivalPct.toFixed(0)}%`;
     } else if (generation >= MAX_GEN) {
-      statusEl.textContent = `Gen 200 / 200 · 策略收斂！256 隻小鴨同步快走中`;
+      statusEl.textContent = `Gen 200 / 200 · 策略收斂！256 隻官方 MicroDuck 同步快走中`;
     } else {
       statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · 存活率 ${survivalPct.toFixed(0)}% · 可拖曳滑桿或啟動演化`;
     }

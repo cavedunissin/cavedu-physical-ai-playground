@@ -26,6 +26,7 @@ const distractorHud = $('distractor-hud');
 const statusEl = $('status');
 
 const runBtn = $('run');
+const randomizeBtn = $('randomize-scene');
 const distractorBtn = $('toggle-distractor');
 const resetBtn = $('reset');
 
@@ -73,6 +74,7 @@ const state = {
   pylonX: 0.215,
   pylonZ: 0.03,
   pylonHeightScale: 1.0,
+  cemPulseTime: 0,
   scores: {
     A: { phys: 74, coll: 88, goal: 14 },
     B: { phys: 97, coll: 4,  goal: 96 },
@@ -219,8 +221,18 @@ plinthGroup.add(studioRim);
 // =========================================================================
 // Workbench Props: Orange Cube, Glowing Target Zone, Movable Obstacle Pylon
 // =========================================================================
-const CUBE_HOME = new THREE.Vector3(0.22, 0, -0.09);
-const TARGET_POS = new THREE.Vector3(0.19, 0, 0.15);
+const DEFAULT_CUBE_POS = new THREE.Vector3(0.22, 0, -0.09);
+const DEFAULT_TARGET_POS = new THREE.Vector3(0.19, 0, 0.15);
+const CUBE_HOME = DEFAULT_CUBE_POS.clone();
+const TARGET_POS = DEFAULT_TARGET_POS.clone();
+
+const hitMat = new THREE.MeshBasicMaterial({
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  colorWrite: false
+});
+const dragTargets = [];
 
 // 1. Orange Cube
 const cubeSize = 0.040;
@@ -237,7 +249,11 @@ const cubeTrim = new THREE.LineSegments(
   new THREE.LineBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.58 })
 );
 cubeTrim.position.y = cubeSize / 2;
-orangeCube.add(cubeMesh, cubeTrim);
+const cubeHit = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 10), hitMat);
+cubeHit.position.y = cubeSize / 2;
+cubeHit.userData.dragKey = 'cube';
+dragTargets.push(cubeHit);
+orangeCube.add(cubeMesh, cubeTrim, cubeHit);
 orangeCube.position.copy(CUBE_HOME);
 scene.add(orangeCube);
 
@@ -276,7 +292,12 @@ const tzInnerRing = new THREE.Mesh(new THREE.RingGeometry(0.022, 0.026, 36), tzI
 tzInnerRing.rotation.x = -Math.PI / 2;
 tzInnerRing.position.y = 0.0052;
 
-targetZone.add(tzDisc, tzOuterRing, tzInnerRing);
+const tzHit = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.032, 18), hitMat);
+tzHit.position.y = 0.016;
+tzHit.userData.dragKey = 'target';
+dragTargets.push(tzHit);
+
+targetZone.add(tzDisc, tzOuterRing, tzInnerRing, tzHit);
 targetZone.position.copy(TARGET_POS);
 scene.add(targetZone);
 
@@ -322,9 +343,40 @@ const pylonWarnRing = new THREE.Mesh(new THREE.RingGeometry(0.042, 0.049, 36), p
 pylonWarnRing.rotation.x = -Math.PI / 2;
 pylonWarnRing.position.y = 0.0018;
 
-obstaclePylon.add(pylonBase, pylonBody, pylonStripe, pylonBeacon, pylonWarnRing);
+const pylonHit = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.058, 0.185, 18), hitMat);
+pylonHit.position.y = 0.092;
+pylonHit.userData.dragKey = 'pylon';
+dragTargets.push(pylonHit);
+
+obstaclePylon.add(pylonBase, pylonBody, pylonStripe, pylonBeacon, pylonWarnRing, pylonHit);
 obstaclePylon.position.set(state.pylonX, 0, state.pylonZ);
 scene.add(obstaclePylon);
+
+// 4. Glowing Drag / Hover Highlight Ring on Tabletop
+const dragRingGroup = new THREE.Group();
+dragRingGroup.visible = false;
+const dragRingInnerMat = new THREE.MeshBasicMaterial({
+  color: 0x38bdf8,
+  transparent: true,
+  opacity: 0.92,
+  side: THREE.DoubleSide
+});
+const dragRingInner = new THREE.Mesh(new THREE.RingGeometry(0.054, 0.068, 48), dragRingInnerMat);
+dragRingInner.rotation.x = -Math.PI / 2;
+dragRingInner.position.y = 0.0034;
+
+const dragRingHaloMat = new THREE.MeshBasicMaterial({
+  color: 0x38bdf8,
+  transparent: true,
+  opacity: 0.34,
+  side: THREE.DoubleSide
+});
+const dragRingHalo = new THREE.Mesh(new THREE.RingGeometry(0.068, 0.094, 48), dragRingHaloMat);
+dragRingHalo.rotation.x = -Math.PI / 2;
+dragRingHalo.position.y = 0.0028;
+
+dragRingGroup.add(dragRingInner, dragRingHalo);
+scene.add(dragRingGroup);
 
 // =========================================================================
 // Distractor Floating Clutter Group (V-JEPA 2 Stress Test)
@@ -616,23 +668,76 @@ function disposeGroupChildren(grp) {
   }
 }
 
-function computeCosmosScores() {
+function computeTrajectoryGeometry() {
+  const start = new THREE.Vector3(CUBE_HOME.x, 0.045, CUBE_HOME.z);
+  const end = new THREE.Vector3(TARGET_POS.x, 0.045, TARGET_POS.z);
+  const dx = end.x - start.x;
+  const dz = end.z - start.z;
+  const segLen = Math.max(0.06, Math.hypot(dx, dz));
+  const midX = (start.x + end.x) * 0.5;
+  const midZ = (start.z + end.z) * 0.5;
+
+  // Outward perpendicular normal (pointing away from fixed SO-101 base at origin)
+  let nx = dz / segLen;
+  let nz = -dx / segLen;
+  if (nx * midX + nz * midZ < 0) {
+    nx = -nx;
+    nz = -nz;
+  }
+
+  // Project obstacle pylon onto straight segment start -> end
+  const px = state.pylonX;
+  const pz = state.pylonZ;
+  const projT = clamp(((px - start.x) * dx + (pz - start.z) * dz) / (segLen * segLen), 0, 1);
+  const closestX = start.x + projT * dx;
+  const closestZ = start.z + projT * dz;
+  const distToStraight = Math.hypot(px - closestX, pz - closestZ);
+
   const pylonTopY = 0.165 * state.pylonHeightScale;
-  const zDist = Math.abs(state.pylonZ - 0.03);
+  const arcPeakY = Math.max(0.245, pylonTopY + 0.085);
 
-  // At default (pylonZ=0.03, pylonHeightScale=1.0), exact canonical scores: A=88% coll, B=96% goal, C=84% goal
-  const collA = clamp(Math.round(88 - zDist * 420 + (state.pylonHeightScale - 1.0) * 24), 22, 97);
-  const physA = clamp(Math.round(74 - (collA - 88) * 0.35), 48, 86);
-  const goalA = clamp(Math.round(102 - collA), 6, 78);
+  const cDetour = 0.115;
+  const cMidX = midX + nx * cDetour;
+  const cMidZ = midZ + nz * cDetour;
+  const cQ1X = lerp(start.x, end.x, 0.25) + nx * (cDetour * 0.72);
+  const cQ1Z = lerp(start.z, end.z, 0.25) + nz * (cDetour * 0.72);
+  const cQ3X = lerp(start.x, end.x, 0.75) + nx * (cDetour * 0.72);
+  const cQ3Z = lerp(start.z, end.z, 0.75) + nz * (cDetour * 0.72);
 
-  const clearanceB = 0.255 - pylonTopY;
-  const collB = clamp(Math.round(4 + Math.max(0, 0.08 - clearanceB) * 140), 2, 18);
-  const physB = clamp(Math.round(97 - Math.max(0, state.pylonHeightScale - 1.0) * 6), 90, 99);
-  const goalB = clamp(Math.round(96 - (collB - 4) * 0.6), 86, 98);
+  const distToC = Math.min(
+    Math.hypot(px - cMidX, pz - cMidZ),
+    Math.hypot(px - cQ1X, pz - cQ1Z),
+    Math.hypot(px - cQ3X, pz - cQ3Z)
+  );
 
-  const collC = clamp(Math.round(19 + Math.max(0, state.pylonZ - 0.03) * 120), 10, 38);
-  const physC = clamp(Math.round(89 - Math.abs(state.pylonZ - 0.03) * 35), 78, 93);
-  const goalC = clamp(Math.round(84 - (collC - 19) * 0.5), 68, 90);
+  return {
+    start, end, segLen, midX, midZ, nx, nz,
+    projT, closestX, closestZ, distToStraight,
+    pylonTopY, arcPeakY,
+    cMidX, cMidZ, cQ1X, cQ1Z, cQ3X, cQ3Z, distToC
+  };
+}
+
+function computeCosmosScores(geom) {
+  const g = geom || computeTrajectoryGeometry();
+  const inCorridor = g.projT > 0.06 && g.projT < 0.94 ? 1.0 : 0.45;
+  const blockA = inCorridor * Math.exp(-Math.pow(g.distToStraight / 0.068, 2));
+
+  // Canonical defaults at initial layout: A(coll 88%, phys 74%, goal 14%), B(coll 4%, phys 97%, goal 96%), C(coll 19%, phys 89%, goal 84%)
+  const collA = clamp(Math.round(8 + blockA * (82 + (state.pylonHeightScale - 1.0) * 24)), 5, 97);
+  const physA = clamp(Math.round(92 - collA * 0.205), 48, 94);
+  const goalA = clamp(Math.round(102 - collA), 6, 95);
+
+  const clearanceB = g.arcPeakY - g.pylonTopY;
+  const overPylonFactor = Math.exp(-Math.pow(g.distToStraight / 0.11, 2));
+  const collB = clamp(Math.round(4 + overPylonFactor * Math.max(0, 0.085 - clearanceB) * 140), 2, 18);
+  const physB = clamp(Math.round(97 - Math.max(0, state.pylonHeightScale - 1.0) * 6 - Math.max(0, g.segLen - 0.30) * 18), 86, 99);
+  const goalB = clamp(Math.round(96 - (collB - 4) * 0.6), 84, 98);
+
+  const blockC = Math.exp(-Math.pow(g.distToC / 0.072, 2));
+  const collC = clamp(Math.round(10 + blockC * 78), 8, 92);
+  const physC = clamp(Math.round(93 - collC * 0.21), 54, 94);
+  const goalC = clamp(Math.round(94 - collC * 0.52), 12, 92);
 
   state.scores.A = { phys: physA, coll: collA, goal: goalA };
   state.scores.B = { phys: physB, coll: collB, goal: goalB };
@@ -668,20 +773,21 @@ function updateScorecardDOM() {
 }
 
 function rebuildTrajectories() {
-  computeCosmosScores();
+  const g = computeTrajectoryGeometry();
+  computeCosmosScores(g);
   updateScorecardDOM();
 
-  const start = new THREE.Vector3(CUBE_HOME.x, 0.045, CUBE_HOME.z);
-  const end = new THREE.Vector3(TARGET_POS.x, 0.045, TARGET_POS.z);
-  const arcPeakY = Math.max(0.245, 0.165 * state.pylonHeightScale + 0.085);
+  const { start, end, midX, midZ, arcPeakY, closestX, closestZ, cMidX, cMidZ, cQ1X, cQ1Z, cQ3X, cQ3Z } = g;
+  const aMidX = lerp(midX, closestX, 0.55);
+  const aMidZ = lerp(midZ, closestZ, 0.55);
 
   const specs = {
     A: {
       pts: [
         start,
-        new THREE.Vector3(0.215, 0.085, -0.02),
-        new THREE.Vector3(state.pylonX, 0.095, state.pylonZ),
-        new THREE.Vector3(0.20, 0.082, 0.09),
+        new THREE.Vector3(lerp(start.x, aMidX, 0.52), 0.085, lerp(start.z, aMidZ, 0.52)),
+        new THREE.Vector3(aMidX, 0.095, aMidZ),
+        new THREE.Vector3(lerp(aMidX, end.x, 0.48), 0.082, lerp(aMidZ, end.z, 0.48)),
         end
       ],
       color: 0xf87171,
@@ -690,14 +796,14 @@ function rebuildTrajectories() {
       tubeR: 0.0028,
       tubeOpacity: 0.28,
       labelText: `Future A: 直衝 ${state.scores.A.coll}% 碰撞`,
-      labelPos: new THREE.Vector3(state.pylonX - 0.01, 0.115, state.pylonZ - 0.01)
+      labelPos: new THREE.Vector3(aMidX - 0.01, 0.125, aMidZ - 0.01)
     },
     B: {
       pts: [
         start,
-        new THREE.Vector3(0.205, arcPeakY * 0.72, -0.03),
-        new THREE.Vector3(0.195, arcPeakY, state.pylonZ),
-        new THREE.Vector3(0.19, arcPeakY * 0.72, 0.095),
+        new THREE.Vector3(lerp(start.x, midX, 0.55), arcPeakY * 0.72, lerp(start.z, midZ, 0.55)),
+        new THREE.Vector3(midX, arcPeakY, midZ),
+        new THREE.Vector3(lerp(midX, end.x, 0.45), arcPeakY * 0.72, lerp(midZ, end.z, 0.45)),
         end
       ],
       color: 0xa9ec70,
@@ -706,14 +812,14 @@ function rebuildTrajectories() {
       tubeR: 0.0046,
       tubeOpacity: 0.82,
       labelText: `Future B: 高弧安全 ${state.scores.B.goal}%`,
-      labelPos: new THREE.Vector3(0.195, arcPeakY + 0.045, state.pylonZ)
+      labelPos: new THREE.Vector3(midX, arcPeakY + 0.045, midZ)
     },
     C: {
       pts: [
         start,
-        new THREE.Vector3(0.285, 0.10, -0.03),
-        new THREE.Vector3(0.325, 0.12, state.pylonZ),
-        new THREE.Vector3(0.275, 0.10, 0.10),
+        new THREE.Vector3(cQ1X, 0.10, cQ1Z),
+        new THREE.Vector3(cMidX, 0.12, cMidZ),
+        new THREE.Vector3(cQ3X, 0.10, cQ3Z),
         end
       ],
       color: 0x38bdf8,
@@ -722,7 +828,7 @@ function rebuildTrajectories() {
       tubeR: 0.0030,
       tubeOpacity: 0.34,
       labelText: `Future C: 側繞 ${state.scores.C.goal}%`,
-      labelPos: new THREE.Vector3(0.33, 0.165, state.pylonZ)
+      labelPos: new THREE.Vector3(cMidX, 0.165, cMidZ)
     }
   };
 
@@ -766,13 +872,14 @@ function rebuildTrajectories() {
     rv.pulse = pulse;
     rv.group.add(pulse);
 
-    // Impact warning ring for Future A
+    // Impact warning ring for Future A (shown when collision risk is significant)
     if (key === 'A') {
       const impact = new THREE.Mesh(
         new THREE.RingGeometry(0.016, 0.026, 24),
         new THREE.MeshBasicMaterial({ color: 0xf87171, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
       );
-      impact.position.set(state.pylonX, 0.095, state.pylonZ);
+      impact.position.set(closestX, 0.095, closestZ);
+      impact.visible = state.scores.A.coll >= 40;
       impact.lookAt(camera.position);
       rv.impact = impact;
       rv.group.add(impact);
@@ -826,20 +933,36 @@ function updateCosmosHighlight() {
 }
 
 // =========================================================================
-// SO-101 High-Arc Pick-and-Place Keyframes (clears movable obstacle pylon)
+// SO-101 High-Arc Pick-and-Place Keyframes (adapts dynamically to dragged cube/target/pylon)
 // =========================================================================
+function solveTableReachJoints(x, z, hoverOffset = 0) {
+  const pan = clamp(-Math.atan2(z, x), -1.85, 1.85);
+  const r = clamp(Math.hypot(x, z), 0.13, 0.33);
+  const dr = r - 0.24;
+  const shoulderLift = clamp(0.56 + dr * 2.1 - hoverOffset * 0.42, -0.35, 1.15);
+  const elbowFlex = clamp(-0.04 - dr * 2.7 + hoverOffset * 0.28, -0.65, 0.98);
+  const wristFlex = clamp(0.86 + dr * 0.60 - hoverOffset * 0.12, 0.30, 1.35);
+  return [pan, shoulderLift, elbowFlex, wristFlex];
+}
+
 function getSO101ExecutionKeyframes() {
-  const liftBoost = clamp((state.pylonHeightScale - 1.0) * 0.26, -0.1, 0.12);
+  const liftBoost = clamp((state.pylonHeightScale - 1.0) * 0.26, -0.1, 0.14);
+  const [pickPan, pickSh, pickEl, pickWr] = solveTableReachJoints(CUBE_HOME.x, CUBE_HOME.z, 0);
+  const [prePan, preSh, preEl, preWr] = solveTableReachJoints(CUBE_HOME.x, CUBE_HOME.z, 0.9);
+  const [placePan, placeSh, placeEl, placeWr] = solveTableReachJoints(TARGET_POS.x, TARGET_POS.z, 0.15);
+  const midPan = (pickPan + placePan) * 0.5;
+  const retreatPan = lerp(placePan, 0, 0.35);
+
   return [
-    { t: 0.00, q: [ 0.00, -0.25,  0.45,  0.55, 0.0, 0.95], grip: false },
-    { t: 0.18, q: [ 0.42,  0.18,  0.22,  0.75, 0.0, 0.95], grip: false },
-    { t: 0.34, q: [ 0.42,  0.58, -0.05,  0.88, 0.0, 0.95], grip: false },
-    { t: 0.44, q: [ 0.42,  0.58, -0.05,  0.88, 0.0, 0.20], grip: true  },
+    { t: 0.00, q: [ 0.00,    -0.25,               0.45,    0.55,    0.0, 0.95], grip: false },
+    { t: 0.18, q: [ prePan,   preSh,              preEl,   preWr,   0.0, 0.95], grip: false },
+    { t: 0.34, q: [ pickPan,  pickSh,             pickEl,  pickWr,  0.0, 0.95], grip: false },
+    { t: 0.44, q: [ pickPan,  pickSh,             pickEl,  pickWr,  0.0, 0.20], grip: true  },
     // High safe arc clearing the obstacle pylon (Future B / AC-JEPA optimal)
-    { t: 0.62, q: [-0.08, -0.22 - liftBoost, 0.20, 0.68, 0.0, 0.20], grip: true  },
-    { t: 0.80, q: [-0.66,  0.46,  0.02,  0.85, 0.0, 0.20], grip: true  },
-    { t: 0.90, q: [-0.66,  0.46,  0.02,  0.85, 0.0, 0.95], grip: false },
-    { t: 1.00, q: [-0.40, -0.18,  0.40,  0.58, 0.0, 0.95], grip: false }
+    { t: 0.62, q: [ midPan,  -0.22 - liftBoost,   0.20,    0.68,    0.0, 0.20], grip: true  },
+    { t: 0.80, q: [ placePan, placeSh,            placeEl, placeWr, 0.0, 0.20], grip: true  },
+    { t: 0.90, q: [ placePan, placeSh,            placeEl, placeWr, 0.0, 0.95], grip: false },
+    { t: 1.00, q: [ retreatPan, -0.18,            0.40,    0.58,    0.0, 0.95], grip: false }
   ];
 }
 
@@ -904,9 +1027,17 @@ function drawLatentCanvas(now) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }
 
-  // Key latent coordinates
-  const z0 = { x: w * 0.14, y: h * 0.66 };
-  const zGoal = { x: w * 0.81, y: h * 0.34 };
+  // Map tabletop XZ positions into 2D PCA latent space so dragging updates the energy landscape live
+  function mapToLatent(x3, z3) {
+    return {
+      x: clamp(w * (0.50 + (z3 / 0.30) * 0.36), w * 0.12, w * 0.88),
+      y: clamp(h * (0.56 - ((x3 - 0.18) / 0.22) * 0.30), h * 0.20, h * 0.80)
+    };
+  }
+  const z0 = mapToLatent(CUBE_HOME.x, CUBE_HOME.z);
+  const zGoal = mapToLatent(TARGET_POS.x, TARGET_POS.z);
+  const zObs = mapToLatent(state.pylonX, state.pylonZ);
+  const latentSpan = Math.hypot(zGoal.x - z0.x, zGoal.y - z0.y);
 
   // Energy Landscape Contours centered at z_goal: E(z) = ||z - z_goal||
   const maxR = Math.min(w, h) * 0.72;
@@ -922,13 +1053,32 @@ function drawLatentCanvas(now) {
     ctx.stroke();
   }
 
-  // CEM convergence factor (0 -> 1 during CEM phase, or gently pulsing when idle)
+  // High-energy Obstacle Barrier Contours at z_obs
+  const obsRadius = (26 + state.pylonHeightScale * 14);
+  for (let i = 3; i >= 1; i--) {
+    const r = (i / 3) * obsRadius;
+    ctx.beginPath();
+    ctx.arc(zObs.x, zObs.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(245, 158, 11, ${(0.06 + (4 - i) * 0.05).toFixed(3)})`;
+    ctx.fill();
+    ctx.strokeStyle = i === 1 ? 'rgba(248, 113, 113, 0.55)' : 'rgba(245, 158, 11, 0.26)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = '600 10.5px "JetBrains Mono", monospace';
+  ctx.fillText('z_obs', zObs.x - 16, zObs.y + obsRadius + 12);
+
+  // CEM convergence factor (0 -> 1 during CEM phase, re-converges after drag/randomize, or pulses gently)
   const tSec = now * 0.001;
+  const sinceLayout = state.cemPulseTime ? (now - state.cemPulseTime) / 1000 : 99;
   let cemProgress = 0.25;
   if (state.running) {
     if (state.phase === 0) cemProgress = 0.12;
     else if (state.phase === 1) cemProgress = clamp((state.runProgress - 0.14) / 0.28, 0, 1);
     else cemProgress = 1.0;
+  } else if (sinceLayout < 1.35) {
+    cemProgress = clamp(sinceLayout / 1.15, 0.08, 1.0);
   } else {
     cemProgress = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * 0.9));
   }
@@ -937,6 +1087,25 @@ function drawLatentCanvas(now) {
   if (cemIterReadout) {
     cemIterReadout.textContent = `CEM Iter: ${cemIter} / 24`;
   }
+
+  // Compute obstacle-avoiding control point for AC-JEPA optimal trajectory
+  const midLx = (z0.x + zGoal.x) * 0.5;
+  const midLy = (z0.y + zGoal.y) * 0.5;
+  const dlx = zGoal.x - z0.x;
+  const dly = zGoal.y - z0.y;
+  const dLen = Math.max(1, Math.hypot(dlx, dly));
+  let pnx = -dly / dLen;
+  let pny = dlx / dLen;
+  // Bend away from z_obs
+  const obsSide = (zObs.x - midLx) * pnx + (zObs.y - midLy) * pny;
+  if (obsSide > 0) {
+    pnx = -pnx;
+    pny = -pny;
+  }
+  const obsProximity = Math.exp(-Math.pow(Math.hypot(zObs.x - midLx, zObs.y - midLy) / 95, 2));
+  const bendMag = 28 + obsProximity * 44;
+  const optCtrlX = clamp(midLx + pnx * bendMag, 28, w - 28);
+  const optCtrlY = clamp(midLy + pny * bendMag, 24, h - 24);
 
   // 1) Pixel-Space Predictor (explodes under distractors!)
   const pixelChaos = state.distractorOn ? 1.0 : 0.12;
@@ -1012,7 +1181,7 @@ function drawLatentCanvas(now) {
   ctx.shadowBlur = 10;
   ctx.beginPath();
   ctx.moveTo(z0.x, z0.y);
-  ctx.quadraticCurveTo(w * 0.46, h * 0.26, zGoal.x, zGoal.y);
+  ctx.quadraticCurveTo(optCtrlX, optCtrlY, zGoal.x, zGoal.y);
   ctx.stroke();
   ctx.restore();
 
@@ -1021,8 +1190,8 @@ function drawLatentCanvas(now) {
     ? clamp((state.runProgress - 0.50) / 0.50, 0, 1)
     : cemProgress;
   const inv = 1 - dotU;
-  const dx = inv * inv * z0.x + 2 * inv * dotU * (w * 0.46) + dotU * dotU * zGoal.x;
-  const dy = inv * inv * z0.y + 2 * inv * dotU * (h * 0.26) + dotU * dotU * zGoal.y;
+  const dx = inv * inv * z0.x + 2 * inv * dotU * optCtrlX + dotU * dotU * zGoal.x;
+  const dy = inv * inv * z0.y + 2 * inv * dotU * optCtrlY + dotU * dotU * zGoal.y;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(dx, dy, 5, 0, Math.PI * 2);
@@ -1063,10 +1232,14 @@ function drawLatentCanvas(now) {
   );
 
   // Live MSE & JEPA Energy Telemetry Updates
+  const distFactor = clamp(latentSpan / (w * 0.55), 0.6, 1.35);
+  const obsEnergyBias = obsProximity * 0.022;
   const pixelMse = state.distractorOn
     ? 4.65 + Math.sin(tSec * 7.3) * 0.78 + Math.cos(tSec * 11.1) * 0.42
     : 0.082 + Math.sin(tSec * 2.1) * 0.012;
-  const jepaEnergy = lerp(0.42, 0.058, smoothstep(cemProgress)) + (state.distractorOn ? 0.014 : 0) + Math.sin(tSec * 3.1) * 0.005;
+  const jepaEnergy = lerp(0.42 * distFactor, 0.056 + obsEnergyBias, smoothstep(cemProgress))
+    + (state.distractorOn ? 0.014 : 0)
+    + Math.sin(tSec * 3.1) * 0.005;
 
   if (pixelMseVal) pixelMseVal.textContent = pixelMse.toFixed(3);
   if (pixelMseBar) pixelMseBar.style.width = `${clamp((pixelMse / 6.0) * 100, 6, 100).toFixed(0)}%`;
@@ -1246,6 +1419,105 @@ function startRun() {
   }
 }
 
+function clampToWorkspace(vec, minBaseR = 0.13, maxBaseR = 0.325) {
+  let r = Math.hypot(vec.x, vec.z);
+  let theta = r > 1e-4 ? Math.atan2(vec.z, vec.x) : 0;
+  r = clamp(r, minBaseR, maxBaseR);
+  theta = clamp(theta, -1.55, 1.55);
+  vec.set(Math.cos(theta) * r, 0, Math.sin(theta) * r);
+  return vec;
+}
+
+function triggerLiveReplan(statusMsg) {
+  state.cemPulseTime = performance.now();
+  rebuildTrajectories();
+  updateCosmosHighlight();
+  if (mPolicy && state.mode === 'cosmos') {
+    mPolicy.textContent = `Future B (${state.scores.B.goal}%)`;
+  }
+  drawLatentCanvas(performance.now());
+  if (statusMsg && statusEl) {
+    statusEl.textContent = statusMsg;
+  }
+}
+
+function randomizeScene() {
+  state.running = false;
+  state.runProgress = 0;
+  state.phase = -1;
+  state.focusedFuture = null;
+  if (simDot) simDot.classList.remove('running');
+  document.querySelectorAll('.future-card').forEach(c => c.classList.remove('is-focused'));
+  document.querySelectorAll('.pylon-presets .mini-btn').forEach(b => b.classList.remove('is-active'));
+
+  // Keep SO-101 base fixed at (0, 0, 0); sample non-overlapping reachable placements around it
+  const randRange = (a, b) => a + Math.random() * (b - a);
+  const samplePolar = (minR, maxR, minA, maxA) => {
+    const r = randRange(minR, maxR);
+    const a = randRange(minA, maxA);
+    return clampToWorkspace(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), minR, maxR);
+  };
+
+  let cubePos = samplePolar(0.17, 0.30, -1.35, 1.35);
+  let targetPos = samplePolar(0.17, 0.30, -1.35, 1.35);
+  for (let tries = 0; tries < 40; tries++) {
+    if (cubePos.distanceTo(targetPos) >= 0.17) break;
+    targetPos = samplePolar(0.17, 0.30, -1.35, 1.35);
+  }
+
+  let pylonPos = null;
+  for (let tries = 0; tries < 50; tries++) {
+    let cand;
+    if (tries < 30 && Math.random() < 0.72) {
+      // Bias obstacle near corridor between cube and target for rich Cosmos / JEPA planning
+      const t = randRange(0.28, 0.72);
+      const jitterX = randRange(-0.045, 0.045);
+      const jitterZ = randRange(-0.045, 0.045);
+      cand = new THREE.Vector3(
+        lerp(cubePos.x, targetPos.x, t) + jitterX,
+        0,
+        lerp(cubePos.z, targetPos.z, t) + jitterZ
+      );
+      clampToWorkspace(cand, 0.14, 0.31);
+    } else {
+      cand = samplePolar(0.145, 0.30, -1.35, 1.35);
+    }
+    if (cand.distanceTo(cubePos) >= 0.092 && cand.distanceTo(targetPos) >= 0.105) {
+      pylonPos = cand;
+      break;
+    }
+  }
+  if (!pylonPos) {
+    pylonPos = clampToWorkspace(new THREE.Vector3((cubePos.x + targetPos.x) * 0.5, 0, (cubePos.z + targetPos.z) * 0.5), 0.14, 0.31);
+  }
+
+  CUBE_HOME.copy(cubePos);
+  TARGET_POS.copy(targetPos);
+  orangeCube.position.copy(CUBE_HOME);
+  targetZone.position.copy(TARGET_POS);
+
+  state.pylonX = pylonPos.x;
+  state.pylonZ = pylonPos.z;
+  state.pylonHeightScale = Math.round(randRange(0.75, 1.25) * 20) / 20;
+
+  obstaclePylon.position.set(state.pylonX, 0, state.pylonZ);
+  obstaclePylon.scale.set(1, state.pylonHeightScale, 1);
+
+  if (pylonZSlider) pylonZSlider.value = String(clamp(state.pylonZ, -0.28, 0.28));
+  if (pylonZVal) pylonZVal.textContent = `${state.pylonZ >= 0 ? '+' : ''}${state.pylonZ.toFixed(2)} m`;
+  if (pylonHSlider) pylonHSlider.value = String(state.pylonHeightScale);
+  if (pylonHVal) pylonHVal.textContent = `${state.pylonHeightScale.toFixed(2)}×`;
+
+  so101State.q = SO101_READY_Q.slice();
+  if (so101State.loaded) applySO101Joints(so101State.q);
+  for (const key of ['A', 'B', 'C']) {
+    if (rolloutVisuals[key].pulse) rolloutVisuals[key].pulse.visible = false;
+  }
+
+  renderPhaseUI(-1);
+  triggerLiveReplan('🎲 已隨機配置方塊、目標區與障礙柱（SO-101 基座固定）· 軌跡與潛在能量已即時重算');
+}
+
 function resetScene() {
   state.running = false;
   state.runProgress = 0;
@@ -1254,6 +1526,9 @@ function resetScene() {
   state.pylonX = 0.215;
   state.pylonZ = 0.03;
   state.pylonHeightScale = 1.0;
+
+  CUBE_HOME.copy(DEFAULT_CUBE_POS);
+  TARGET_POS.copy(DEFAULT_TARGET_POS);
 
   if (pylonZSlider) pylonZSlider.value = '0.03';
   if (pylonZVal) pylonZVal.textContent = '+0.03 m';
@@ -1264,12 +1539,12 @@ function resetScene() {
   obstaclePylon.scale.set(1, 1, 1);
 
   orangeCube.position.copy(CUBE_HOME);
+  targetZone.position.copy(TARGET_POS);
   so101State.q = SO101_READY_Q.slice();
   if (so101State.loaded) applySO101Joints(so101State.q);
 
   toggleDistractor(false);
-  rebuildTrajectories();
-  updateCosmosHighlight();
+  triggerLiveReplan();
   renderPhaseUI(-1);
 
   document.querySelectorAll('.pylon-presets .mini-btn').forEach(b => {
@@ -1279,7 +1554,7 @@ function resetScene() {
   if (simDot) simDot.classList.remove('running');
   animateCameraTo('iso');
 
-  if (statusEl) statusEl.textContent = '場景已重置：橘色方塊、障礙柱與 SO-101 均已歸位';
+  if (statusEl) statusEl.textContent = '場景已重置：橘色方塊、目標區、障礙柱與 SO-101 均已歸位';
 }
 
 function animateCameraTo(viewKey) {
@@ -1309,19 +1584,186 @@ document.querySelectorAll('.cam-preset').forEach(btn => {
 });
 
 if (runBtn) runBtn.addEventListener('click', startRun);
+if (randomizeBtn) randomizeBtn.addEventListener('click', randomizeScene);
 if (distractorBtn) distractorBtn.addEventListener('click', () => toggleDistractor());
 if (resetBtn) resetBtn.addEventListener('click', resetScene);
+
+// =========================================================================
+// Direct 3D Tabletop Drag-and-Drop (Cube, Target Zone, Obstacle Pylon)
+// =========================================================================
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+const tabletopPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const planeHit = new THREE.Vector3();
+const dragOffset = new THREE.Vector3();
+
+const DRAG_META = {
+  cube:   { label: '橘色目標方塊', color: 0xfb923c, minR: 0.13,  maxR: 0.325, ringScale: 0.85 },
+  target: { label: '目標放置區',   color: 0xa9ec70, minR: 0.145, maxR: 0.32,  ringScale: 1.18 },
+  pylon:  { label: '可移動障礙柱', color: 0xfbbf24, minR: 0.135, maxR: 0.325, ringScale: 1.0  }
+};
+
+const dragState = {
+  activeKey: null,
+  hoverKey: null,
+  pointerId: null
+};
+
+function getDragObjectPos(key) {
+  if (key === 'cube') return orangeCube.position;
+  if (key === 'target') return targetZone.position;
+  if (key === 'pylon') return obstaclePylon.position;
+  return null;
+}
+
+function updateDragRingVisual(key, isDragging) {
+  if (!key) {
+    dragRingGroup.visible = false;
+    return;
+  }
+  const meta = DRAG_META[key];
+  const pos = getDragObjectPos(key);
+  if (!meta || !pos) {
+    dragRingGroup.visible = false;
+    return;
+  }
+  dragRingGroup.visible = true;
+  dragRingGroup.position.set(pos.x, 0, pos.z);
+  dragRingGroup.scale.setScalar(meta.ringScale);
+  dragRingInnerMat.color.setHex(meta.color);
+  dragRingHaloMat.color.setHex(meta.color);
+  dragRingInnerMat.opacity = isDragging ? 0.95 : 0.45;
+  dragRingHaloMat.opacity = isDragging ? 0.38 : 0.16;
+}
+
+function setPointerFromEvent(e) {
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+function pickDraggable(e) {
+  setPointerFromEvent(e);
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(dragTargets, false);
+  return hits.length > 0 ? hits[0].object.userData.dragKey : null;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  const key = pickDraggable(e);
+  if (!key) return;
+
+  // Cancel any active animation so user drag never fights execution
+  if (state.running) {
+    state.running = false;
+    state.phase = -1;
+    if (simDot) simDot.classList.remove('running');
+    for (const k of ['A', 'B', 'C']) {
+      if (rolloutVisuals[k].pulse) rolloutVisuals[k].pulse.visible = false;
+    }
+    so101State.q = SO101_READY_Q.slice();
+    if (so101State.loaded) applySO101Joints(so101State.q);
+    renderPhaseUI(-1);
+  }
+
+  dragState.activeKey = key;
+  dragState.hoverKey = key;
+  dragState.pointerId = e.pointerId;
+  orbit.enabled = false;
+  camAnim = null;
+  canvas.style.cursor = 'grabbing';
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+  const objPos = getDragObjectPos(key);
+  if (objPos && raycaster.ray.intersectPlane(tabletopPlane, planeHit)) {
+    dragOffset.set(objPos.x - planeHit.x, 0, objPos.z - planeHit.z);
+  } else {
+    dragOffset.set(0, 0, 0);
+  }
+  updateDragRingVisual(key, true);
+  if (statusEl) {
+    statusEl.textContent = `拖曳中：${DRAG_META[key].label}（即時重算 AC-JEPA 能量地形與 Cosmos 3 條平行未來）`;
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (dragState.activeKey) {
+    setPointerFromEvent(e);
+    raycaster.setFromCamera(pointerNDC, camera);
+    if (!raycaster.ray.intersectPlane(tabletopPlane, planeHit)) return;
+
+    const key = dragState.activeKey;
+    const meta = DRAG_META[key];
+    const nextPos = new THREE.Vector3(planeHit.x + dragOffset.x, 0, planeHit.z + dragOffset.z);
+    clampToWorkspace(nextPos, meta.minR, meta.maxR);
+
+    if (key === 'cube') {
+      CUBE_HOME.copy(nextPos);
+      orangeCube.position.copy(nextPos);
+    } else if (key === 'target') {
+      TARGET_POS.copy(nextPos);
+      targetZone.position.copy(nextPos);
+    } else if (key === 'pylon') {
+      state.pylonX = nextPos.x;
+      state.pylonZ = nextPos.z;
+      obstaclePylon.position.set(state.pylonX, 0, state.pylonZ);
+      if (pylonZSlider) pylonZSlider.value = String(clamp(state.pylonZ, -0.28, 0.28));
+      if (pylonZVal) pylonZVal.textContent = `${state.pylonZ >= 0 ? '+' : ''}${state.pylonZ.toFixed(2)} m`;
+      document.querySelectorAll('.pylon-presets .mini-btn').forEach(b => b.classList.remove('is-active'));
+    }
+
+    updateDragRingVisual(key, true);
+    triggerLiveReplan();
+    return;
+  }
+
+  // Hover highlight when not dragging
+  const hoverKey = pickDraggable(e);
+  if (hoverKey !== dragState.hoverKey) {
+    dragState.hoverKey = hoverKey;
+    updateDragRingVisual(hoverKey, false);
+    canvas.style.cursor = hoverKey ? 'grab' : '';
+  }
+});
+
+function endDrag(e) {
+  if (!dragState.activeKey) return;
+  const releasedKey = dragState.activeKey;
+  dragState.activeKey = null;
+  if (dragState.pointerId !== null) {
+    try { canvas.releasePointerCapture(dragState.pointerId); } catch (_) {}
+    dragState.pointerId = null;
+  }
+  orbit.enabled = true;
+  const hoverKey = e ? pickDraggable(e) : null;
+  dragState.hoverKey = hoverKey;
+  updateDragRingVisual(hoverKey, false);
+  canvas.style.cursor = hoverKey ? 'grab' : '';
+  if (statusEl) {
+    statusEl.textContent = `已更新「${DRAG_META[releasedKey].label}」位置 · 按「執行」測試新配置的世界模型規劃`;
+  }
+}
+
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('pointerleave', () => {
+  if (!dragState.activeKey) {
+    dragState.hoverKey = null;
+    updateDragRingVisual(null, false);
+    canvas.style.cursor = '';
+  }
+});
 
 // Movable Obstacle Pylon Controls
 function syncPylonFromState() {
   obstaclePylon.position.set(state.pylonX, 0, state.pylonZ);
   obstaclePylon.scale.set(1, state.pylonHeightScale, 1);
-  if (pylonZSlider) pylonZSlider.value = String(state.pylonZ);
+  if (pylonZSlider) pylonZSlider.value = String(clamp(state.pylonZ, -0.28, 0.28));
   if (pylonZVal) pylonZVal.textContent = `${state.pylonZ >= 0 ? '+' : ''}${state.pylonZ.toFixed(2)} m`;
   if (pylonHSlider) pylonHSlider.value = String(state.pylonHeightScale);
   if (pylonHVal) pylonHVal.textContent = `${state.pylonHeightScale.toFixed(2)}×`;
-  rebuildTrajectories();
-  updateCosmosHighlight();
+  triggerLiveReplan();
 }
 
 if (pylonZSlider) {
@@ -1405,11 +1847,17 @@ function tick(now) {
     if (camAnim.t >= 1) camAnim = null;
   }
 
-  // Subtle target zone & pylon beacon pulse
+  // Subtle target zone, pylon beacon & active drag ring pulse
   const pulse = 0.5 + 0.5 * Math.sin(tSec * 3.6);
   tzOuterRingMat.opacity = 0.65 + 0.30 * pulse;
   tzInnerRing.scale.setScalar(0.92 + 0.14 * pulse);
   pylonBeaconMat.emissiveIntensity = 0.6 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * 6.0));
+  if (dragRingGroup.visible && dragState.activeKey) {
+    const baseS = DRAG_META[dragState.activeKey].ringScale;
+    const dragPulse = 0.5 + 0.5 * Math.sin(tSec * 8.5);
+    dragRingGroup.scale.setScalar(baseS * (0.96 + 0.10 * dragPulse));
+    dragRingHaloMat.opacity = 0.28 + 0.26 * dragPulse;
+  }
 
   // Keep Future A impact ring facing camera
   if (rolloutVisuals.A.impact) {

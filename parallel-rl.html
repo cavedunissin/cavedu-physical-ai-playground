@@ -411,7 +411,7 @@
       <div>
         <small>ISAAC LAB / MJX · MASSIVE PARALLEL RL + REWARD HACKING</small>
         <h2>256 隻小鴨 GPU 平行強化學習視覺牆</h2>
-        <p>透過 Three.js <code>InstancedMesh</code> 在單一 16×16 競技場同步驅動 256 隻多關節雙足小鴨；即時觀察 PPO 策略從 Gen 1 跌倒演化至 Gen 200 齊步快走，並親手觸發經典 <b>Reward Hacking（獎勵漏洞）</b> 翻車奇觀。</p>
+        <p>透過 Three.js <code>InstancedMesh</code> 載入官方 <b>Pollen Robotics MicroDuck（<code>microduck.glb</code>）</b> 3D 機構，在單一 16×16 競技場以 60 FPS 同步驅動 256 隻多關節雙足小鴨；即時觀察 PPO 策略從 Gen 1 跌倒演化至 Gen 200 齊步快走，並親手觸發經典 <b>Reward Hacking（獎勵漏洞）</b> 翻車奇觀。</p>
       </div>
     </div>
 
@@ -420,7 +420,7 @@
         <div class="canvas-shell rl-stage">
           <canvas id="scene" width="800" height="540"></canvas>
           <div class="hud-top-left">
-            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">256 ENVS · ISAAC LAB / MJX · 15,360 SIM FPS</span></span>
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">256 MICRODUCKS · ISAAC LAB / MJX · 15,360 SIM FPS</span></span>
             <span id="hack-badge" class="hack-badge" hidden>⚠ REWARD HACKING DETECTED!</span>
           </div>
           <div class="hud-top-right" role="group" aria-label="攝影機視角">
@@ -530,6 +530,14 @@
         <div id="hack-explain" class="hack-explain">
           <strong>政策診斷：健康雙足步態學習中</strong>
           前進、直立與低耗能權重均衡。隨著世代推進，256 隻小鴨會從隨機跌倒收斂成高存活率的同步快走。
+        </div>
+
+        <div class="console-meta" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.55;color:var(--muted);">
+          <p style="margin:0 0 6px;">3D 模型採用 <a href="https://pollen-robotics.com/microduck/" target="_blank" rel="noopener noreferrer">Pollen Robotics MicroDuck</a> 官方開源機構（<a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" target="_blank" rel="noopener noreferrer">microduck-simulator</a>，Apache 2.0 授權），經 <code>mergeGeometries</code> 分桶烘焙後由 GPU <code>InstancedMesh</code> 平行驅動 256 隻。</p>
+          <p style="margin:0;">
+            <a href="https://pollen-robotics.com/microduck/" target="_blank" rel="noopener noreferrer">Pollen Robotics MicroDuck</a> ·
+            <a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" target="_blank" rel="noopener noreferrer">官方模擬器（Apache 2.0）</a>
+          </p>
         </div>
       </aside>
     </div>

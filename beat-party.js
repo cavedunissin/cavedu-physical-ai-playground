@@ -46,26 +46,11 @@ const GO2_MESH_FILES = [
   'foot'
 ];
 
-// --- Per-URL Asset Caches (Zero Duplicate Fetches) ---
-const jsonCache = new Map();
+// --- Per-URL Asset Caches (Zero Duplicate Fetches for STL/XML) ---
 const textCache = new Map();
-const gltfCache = new Map();
-const objCache = new Map();
 const stlCache = new Map();
 
-const gltfLoader = new GLTFLoader();
-const objLoader = new OBJLoader();
 const stlLoader = new STLLoader();
-
-function fetchJsonCached(url) {
-  if (!jsonCache.has(url)) {
-    jsonCache.set(url, fetch(url).then(r => {
-      if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
-      return r.json();
-    }));
-  }
-  return jsonCache.get(url);
-}
 
 function fetchTextCached(url) {
   if (!textCache.has(url)) {
@@ -75,20 +60,6 @@ function fetchTextCached(url) {
     }));
   }
   return textCache.get(url);
-}
-
-function loadGltfCached(url) {
-  if (!gltfCache.has(url)) {
-    gltfCache.set(url, gltfLoader.loadAsync(url));
-  }
-  return gltfCache.get(url);
-}
-
-function loadObjCached(url) {
-  if (!objCache.has(url)) {
-    objCache.set(url, objLoader.loadAsync(url));
-  }
-  return objCache.get(url);
 }
 
 function loadStlCached(url) {
@@ -154,7 +125,8 @@ const state = {
   peaks16: new Float32Array(16),
   bands24: new Float32Array(24),
   loadedCount: 0,
-  failedCount: 0
+  failedCount: 0,
+  loadErrors: []
 };
 
 // --- Camera Presets ---
@@ -517,6 +489,80 @@ const particleMat = new THREE.PointsMaterial({
 const stageParticles = new THREE.Points(particleGeo, particleMat);
 scene.add(stageParticles);
 
+// --- Pulsing Holographic Loading Rings (Zero Blocky Fallback Boxes) ---
+const activeHoloLoaders = new Set();
+
+function createHoloLoadingRing(parent, radius, baseY, colorHex) {
+  const group = new THREE.Group();
+  group.position.y = baseY;
+
+  const outerMat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.0055, 12, 64), outerMat);
+  outerRing.rotation.x = Math.PI / 2;
+  group.add(outerRing);
+
+  const innerMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.6,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const innerArc = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.72, 0.0038, 10, 48, Math.PI * 1.35), innerMat);
+  innerArc.rotation.x = Math.PI / 2;
+  innerArc.position.y = 0.025;
+  group.add(innerArc);
+
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 0.14,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.65, radius * 0.92, 0.18, 32, 1, true), beamMat);
+  beam.position.y = 0.09;
+  group.add(beam);
+
+  parent.add(group);
+  const loaderObj = { group, parent, outerRing, outerMat, innerArc, innerMat, beam, beamMat, disposed: false };
+  activeHoloLoaders.add(loaderObj);
+  return loaderObj;
+}
+
+function disposeHoloLoader(loaderObj) {
+  if (!loaderObj || loaderObj.disposed) return;
+  loaderObj.disposed = true;
+  activeHoloLoaders.delete(loaderObj);
+  loaderObj.parent.remove(loaderObj.group);
+  loaderObj.group.traverse(o => {
+    if (o.isMesh) {
+      o.geometry?.dispose();
+      o.material?.dispose();
+    }
+  });
+}
+
+function animateHoloLoaders(nowSec, bass) {
+  for (const h of activeHoloLoaders) {
+    const pulse = 0.5 + 0.5 * Math.sin(nowSec * 5.2);
+    h.outerRing.rotation.z = nowSec * 1.4;
+    h.innerArc.rotation.z = -nowSec * 2.8;
+    h.innerArc.position.y = 0.025 + Math.sin(nowSec * 3.6) * 0.018;
+    const s = 0.94 + pulse * 0.10 + bass * 0.08;
+    h.outerRing.scale.setScalar(s);
+    h.outerMat.opacity = 0.55 + pulse * 0.4;
+    h.beamMat.opacity = 0.08 + pulse * 0.12 + bass * 0.08;
+  }
+}
+
 // --- Helper for Roster Badges ---
 function setRobotStatus(id, label, ready = false) {
   const tag = $(`tag-${id}`);
@@ -527,13 +573,24 @@ function setRobotStatus(id, label, ready = false) {
 
 function updateOverallLoadStatus() {
   if (!statusEl) return;
+  if (state.loadErrors.length > 0 && state.loadedCount + state.failedCount === 4) {
+    statusEl.textContent = `已載入 ${state.loadedCount}/4 官方模型 · 錯誤：${state.loadErrors.join('；')}`;
+    return;
+  }
   if (state.loadedCount === 4) {
     statusEl.textContent = '4/4 官方開源機器人模型全數就緒！按下「▶ 啟動節拍派對」或「🎤 麥克風音樂同步」引爆全場';
-  } else if (state.loadedCount + state.failedCount === 4) {
-    statusEl.textContent = `已載入 ${state.loadedCount}/4 官方模型（其餘使用即時代理模型），舞台互動正常運作中`;
+  } else if (state.loadErrors.length > 0) {
+    statusEl.textContent = `並行載入中 (${state.loadedCount}/4) · ${state.loadErrors[state.loadErrors.length - 1]}`;
   } else {
     statusEl.textContent = `並行載入官方開源模型中…（已就緒 ${state.loadedCount}/4，舞台已即時律動）`;
   }
+}
+
+function reportLoadError(robotName, detail) {
+  const msg = `${robotName} 載入失敗：${detail}`;
+  state.loadErrors.push(msg);
+  console.error(`[BeatParty] ${msg}`);
+  updateOverallLoadStatus();
 }
 
 // =========================================================================
@@ -562,44 +619,34 @@ duckModelHolder.position.set(0, -DUCK_NOMINAL_Y, 0);
 duckModelHolder.rotation.y = -Math.PI / 2; // MJCF +X forward -> World +Z forward
 duckPoseGroup.add(duckModelHolder);
 
-// Clean procedural fallback duck while official GLB loads
-const duckFallback = new THREE.Group();
-const duckFallbackHead = new THREE.Group();
-const duckFallbackBeak = new THREE.Group();
-{
-  const matBody = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.08 });
-  const matOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35, metalness: 0.06 });
-  const matDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.4 });
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.072, 0.062), matBody);
-  torso.position.set(0, 0.115, 0);
-  torso.castShadow = true;
-  duckFallback.add(torso);
-
-  for (const sz of [-0.022, 0.022]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.078, 12), matDark);
-    leg.position.set(0, 0.042, sz);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.010, 0.030), matOrange);
-    foot.position.set(0.008, 0.005, sz);
-    duckFallback.add(leg, foot);
-  }
-
-  duckFallbackHead.position.set(0.005, 0.168, 0);
-  const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.048, 0.054), matBody);
-  headBox.castShadow = true;
-  const upperBeak = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.012, 0.032), matOrange);
-  upperBeak.position.set(0.036, 0.002, 0);
-  duckFallbackBeak.position.set(0.020, -0.008, 0);
-  const lowerBeak = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.009, 0.028), matOrange);
-  lowerBeak.position.set(0.014, 0, 0);
-  duckFallbackBeak.add(lowerBeak);
-  duckFallbackHead.add(headBox, upperBeak, duckFallbackBeak);
-  duckFallback.add(duckFallbackHead);
-  duckModelHolder.add(duckFallback);
-}
+// Holographic loading ring on MicroDuck pedestal until official GLB arrives
+const duckHoloLoader = createHoloLoadingRing(duckStageRoot, 0.125, 0.012, 0xa9ec70);
 
 const duckState = { loaded: false, rig: null };
 const _duckQuat = new THREE.Quaternion();
 const _duckJawAxis = new THREE.Vector3();
+
+function duckMaterialPropsForMesh(meshName, rgba) {
+  const lower = meshName.toLowerCase();
+  const color = [rgba[0], rgba[1], rgba[2]];
+  const opacity = rgba[3] ?? 1;
+  if (lower.includes('bearing')) {
+    return { color, roughness: 0.22, metalness: 0.85, opacity };
+  }
+  if (lower.includes('xl330')) {
+    return { color, roughness: 0.42, metalness: 0.24, opacity };
+  }
+  if (lower.includes('lens') || lower.includes('noenoeil')) {
+    return { color, roughness: 0.08, metalness: 0.25, opacity };
+  }
+  if (lower.includes('sole')) {
+    return { color, roughness: 0.82, metalness: 0.02, opacity };
+  }
+  if (lower.includes('pcb') || lower.includes('elec_') || lower.includes('speaker')) {
+    return { color, roughness: 0.48, metalness: 0.35, opacity };
+  }
+  return { color, roughness: 0.34, metalness: 0.06, opacity };
+}
 
 function setDuckJoint(rig, name, angle) {
   if (!rig) return;
@@ -648,12 +695,24 @@ function solveDuckLegIK(side, strideForward, liftUp, crouchM, lateralOffset, tor
 }
 
 async function loadMicroDuck() {
+  const KINEMATICS_URL = `${MICRODUCK_BASE}/kinematics.json`;
+  const GLB_URL = `${MICRODUCK_BASE}/microduck.glb`;
   try {
+    // Exact proven loader from microduck.js (dedicated GLTFLoader + fetch kinematics.json)
     const [kinResp, gltf] = await Promise.all([
-      fetchJsonCached(`${MICRODUCK_BASE}/kinematics.json`),
-      loadGltfCached(`${MICRODUCK_BASE}/microduck.glb`)
+      fetch(KINEMATICS_URL).then(r => {
+        if (!r.ok) throw new Error(`kinematics.json HTTP ${r.status}`);
+        return r.json();
+      }),
+      new GLTFLoader().loadAsync(GLB_URL, evt => {
+        if (evt && evt.lengthComputable && evt.total > 0) {
+          const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+          setRobotStatus('duck', `載入 ${pct}%`, false);
+        }
+      })
     ]);
 
+    // Index named geometries from microduck.glb and rebuild creased normals
     const geomByName = new Map();
     gltf.scene.traverse(o => {
       if (!o.isMesh || !o.geometry) return;
@@ -669,8 +728,11 @@ async function loadMicroDuck() {
       if (o.name && o.name !== name) geomByName.set(o.name, display);
     });
 
+    // Build MJCF body hierarchy (exact match to microduck.js)
     const placer = new THREE.Group();
+    placer.name = 'duck_placer';
     const root = new THREE.Group();
+    root.name = 'duck_root';
     root.rotation.x = -Math.PI / 2;
     placer.add(root);
 
@@ -684,11 +746,13 @@ async function loadMicroDuck() {
       g.quaternion.set(b.quat[1], b.quat[2], b.quat[3], b.quat[0]);
       bodies.set(b.name, g);
     }
+
     for (const b of kinResp.bodies) {
       const g = bodies.get(b.name);
       if (b.parent && bodies.has(b.parent)) bodies.get(b.parent).add(g);
       else root.add(g);
     }
+
     for (const b of kinResp.bodies) {
       if (!b.joint || (b.joint.type && b.joint.type !== 'hinge')) continue;
       const g = bodies.get(b.name);
@@ -700,37 +764,39 @@ async function loadMicroDuck() {
       });
     }
 
+    // Attach meshes with deduplication and cached PBR materials
     const matCache = new Map();
-    const getMat = (meshName, rgba) => {
-      const lower = meshName.toLowerCase();
-      const roughness = lower.includes('bearing') ? 0.22 : lower.includes('lens') ? 0.08 : lower.includes('sole') ? 0.82 : 0.36;
-      const metalness = lower.includes('bearing') ? 0.85 : lower.includes('xl330') ? 0.24 : 0.08;
-      const key = `${rgba.join(',')}|${roughness}|${metalness}`;
+    const getMat = spec => {
+      const key = `${spec.color.join(',')}|${spec.roughness}|${spec.metalness}|${spec.opacity}`;
       if (matCache.has(key)) return matCache.get(key);
       const m = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(rgba[0], rgba[1], rgba[2]),
-        roughness,
-        metalness,
-        transparent: (rgba[3] ?? 1) < 1,
-        opacity: rgba[3] ?? 1
+        color: new THREE.Color(...spec.color),
+        roughness: spec.roughness,
+        metalness: spec.metalness,
+        transparent: spec.opacity < 1,
+        opacity: spec.opacity
       });
       matCache.set(key, m);
       return m;
     };
 
-    const seen = new Set();
+    const seenGeoms = new Set();
     for (const b of kinResp.bodies) {
       const g = bodies.get(b.name);
       if (!g) continue;
       for (const geom of b.geoms) {
-        if ((geom.type && geom.type !== 'mesh') || !geom.mesh) continue;
+        if (geom.type && geom.type !== 'mesh') continue;
+        if (!geom.mesh) continue;
         const dupKey = `${b.name}|${geom.mesh}|${geom.pos}|${geom.quat}`;
-        if (seen.has(dupKey)) continue;
-        seen.add(dupKey);
+        if (seenGeoms.has(dupKey)) continue;
+        seenGeoms.add(dupKey);
         const displayGeom = geomByName.get(geom.mesh);
         if (!displayGeom) continue;
-        const rgba = geom.color ? [geom.color[0], geom.color[1], geom.color[2], geom.color[3] ?? 1] : [0.85, 0.85, 0.85, 1];
-        const mesh = new THREE.Mesh(displayGeom, getMat(geom.mesh, rgba));
+        const rgba = geom.color
+          ? [geom.color[0], geom.color[1], geom.color[2], geom.color[3] ?? 1]
+          : [0.85, 0.85, 0.85, 1];
+        const spec = duckMaterialPropsForMesh(geom.mesh, rgba);
+        const mesh = new THREE.Mesh(displayGeom, getMat(spec));
         mesh.userData.meshName = geom.mesh;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -742,7 +808,7 @@ async function loadMicroDuck() {
 
     const rig = { placer, root, bodies, joints, jawPivot: null };
 
-    // Setup beak jaw hinge
+    // Setup beak jaw hinge while placer is still untransformed (robot forward = +X)
     const jawMeshes = [];
     root.traverse(o => { if (o.isMesh && DUCK_JAW_NAMES.has(o.userData.meshName)) jawMeshes.push(o); });
     if (jawMeshes.length) {
@@ -755,6 +821,7 @@ async function loadMicroDuck() {
       const hingeL = body.worldToLocal(hingeW.clone());
       const axisL = axisW.applyQuaternion(bodyQuatInv).normalize();
       const pivot = new THREE.Group();
+      pivot.name = 'jaw_pivot';
       pivot.position.copy(hingeL);
       pivot.userData.jawAxis = axisL.toArray();
       body.add(pivot);
@@ -765,14 +832,14 @@ async function loadMicroDuck() {
       rig.jawPivot = pivot;
     }
 
-    // Ground feet cleanly at y = 0 in modelHolder
+    // Ground feet cleanly at y = 0 in modelHolder (top of pedestal)
     placer.updateWorldMatrix(true, true);
     const box = new THREE.Box3().setFromObject(placer);
     if (Number.isFinite(box.min.y)) {
       placer.position.y = -box.min.y;
     }
 
-    duckModelHolder.remove(duckFallback);
+    disposeHoloLoader(duckHoloLoader);
     duckModelHolder.add(placer);
     duckState.rig = rig;
     duckState.loaded = true;
@@ -780,14 +847,14 @@ async function loadMicroDuck() {
     setRobotStatus('duck', 'OFFICIAL GLB', true);
     updateOverallLoadStatus();
   } catch (err) {
-    console.warn('[MicroDuck] fallback active:', err);
     state.failedCount++;
-    setRobotStatus('duck', 'PROXY LIVE', false);
-    updateOverallLoadStatus();
+    setRobotStatus('duck', '載入失敗', false);
+    reportLoadError('Pollen MicroDuck', err?.message || '無法連線取得官方 GLB');
   }
 }
 
 function animateMicroDuck(beatPhase, bass, mid, treble, energyScale) {
+  if (!duckState.rig) return;
   const bRad = beatPhase * Math.PI * 2;
   const halfRad = beatPhase * Math.PI;
   const bounce = Math.abs(Math.sin(bRad)) * (0.011 + bass * 0.014) * energyScale;
@@ -800,27 +867,21 @@ function animateMicroDuck(beatPhase, bass, mid, treble, energyScale) {
 
   const jawOpen = clamp(state.snarePulse * 0.95 + treble * 0.65 + Math.max(0, Math.sin(bRad * 2)) * 0.25, 0, 1) * energyScale;
 
-  if (duckState.rig) {
-    const liftL = Math.max(0, Math.sin(halfRad)) * 0.016 * energyScale;
-    const liftR = Math.max(0, -Math.sin(halfRad)) * 0.016 * energyScale;
-    solveDuckLegIK(1, 0, liftL, bounce, -sway, pitch, roll);
-    solveDuckLegIK(-1, 0, liftR, bounce, -sway, pitch, roll);
+  const liftL = Math.max(0, Math.sin(halfRad)) * 0.016 * energyScale;
+  const liftR = Math.max(0, -Math.sin(halfRad)) * 0.016 * energyScale;
+  solveDuckLegIK(1, 0, liftL, bounce, -sway, pitch, roll);
+  solveDuckLegIK(-1, 0, liftR, bounce, -sway, pitch, roll);
 
-    const neckP = (0.06 + Math.sin(bRad) * 0.26 + state.kickPulse * 0.14) * energyScale;
-    const headP = (Math.sin(bRad - 0.35) * 0.28) * energyScale;
-    const headY = Math.sin(halfRad * 0.5) * 0.32 * energyScale;
-    const headR = -roll * 1.15;
+  const neckP = (0.06 + Math.sin(bRad) * 0.26 + state.kickPulse * 0.14) * energyScale;
+  const headP = (Math.sin(bRad - 0.35) * 0.28) * energyScale;
+  const headY = Math.sin(halfRad * 0.5) * 0.32 * energyScale;
+  const headR = -roll * 1.15;
 
-    setDuckJoint(duckState.rig, 'neck_pitch', neckP);
-    setDuckJoint(duckState.rig, 'head_pitch', headP);
-    setDuckJoint(duckState.rig, 'head_yaw', headY);
-    setDuckJoint(duckState.rig, 'head_roll', headR);
-    setDuckJaw(duckState.rig, jawOpen);
-  } else {
-    duckFallbackHead.rotation.z = -Math.sin(bRad) * 0.25 * energyScale;
-    duckFallbackHead.rotation.y = Math.sin(halfRad * 0.5) * 0.28 * energyScale;
-    duckFallbackBeak.rotation.z = -jawOpen * 0.45;
-  }
+  setDuckJoint(duckState.rig, 'neck_pitch', neckP);
+  setDuckJoint(duckState.rig, 'head_pitch', headP);
+  setDuckJoint(duckState.rig, 'head_yaw', headY);
+  setDuckJoint(duckState.rig, 'head_roll', headR);
+  setDuckJaw(duckState.rig, jawOpen);
 }
 
 // =========================================================================
@@ -855,7 +916,17 @@ const GO2_LEG_SPECS = [
   { id: 'rr', hipX: -GO2_HIP_X, hipY: -GO2_HIP_Y, sideY: -1, hipQuat: [2.14617e-9, 4.63268e-5, 4.63268e-5, -1], thighMeshes: ['thigh_mirror_0', 'thigh_mirror_1'], calfMeshes: ['calf_mirror_0', 'calf_mirror_1'], thighRange: [-0.5236, 4.5379], offset: 0.0 }
 ];
 
-const go2FallbackMeshes = [];
+// Holographic loading ring on Unitree Go2 pedestal until official OBJs arrive
+const go2HoloLoader = createHoloLoadingRing(go2StageRoot, 0.28, 0.018, 0x38bdf8);
+
+const GO2_MATERIALS = {
+  metal: new THREE.MeshStandardMaterial({ color: 0xdce6ea, roughness: 0.25, metalness: 0.78 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.32, metalness: 0.12 }),
+  gray:  new THREE.MeshStandardMaterial({ color: 0x9aa4b4, roughness: 0.36, metalness: 0.55 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x161c24, roughness: 0.46, metalness: 0.28 }),
+  foot:  new THREE.MeshStandardMaterial({ color: 0x10141a, roughness: 0.82, metalness: 0.08 })
+};
+
 const go2Legs = GO2_LEG_SPECS.map(spec => {
   const hipGroup = new THREE.Group();
   hipGroup.position.set(spec.hipX, spec.hipY, 0);
@@ -878,37 +949,8 @@ const go2Legs = GO2_LEG_SPECS.map(spec => {
   footVisual.position.set(0, 0, -GO2_L2);
   calfGroup.add(footVisual);
 
-  // Clean procedural fallback limb segments
-  const fbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.65 });
-  const fbThigh = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.032, GO2_L1), fbMat);
-  fbThigh.position.z = -GO2_L1 / 2;
-  fbThigh.castShadow = true;
-  thighGroup.add(fbThigh);
-
-  const fbCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.011, GO2_L2, 12), fbMat);
-  fbCalf.rotation.x = Math.PI / 2;
-  fbCalf.position.z = -GO2_L2 / 2;
-  fbCalf.castShadow = true;
-  calfGroup.add(fbCalf);
-
-  const fbFoot = new THREE.Mesh(new THREE.SphereGeometry(GO2_FOOT_R, 12, 10), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 }));
-  footVisual.add(fbFoot);
-
-  go2FallbackMeshes.push([thighGroup, fbThigh], [calfGroup, fbCalf], [footVisual, fbFoot]);
-
   return { ...spec, hipGroup, hipVisual, thighGroup, calfGroup, footVisual };
 });
-
-// Fallback torso
-{
-  const fbBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.16, 0.10),
-    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.34, metalness: 0.22 })
-  );
-  fbBody.castShadow = true;
-  go2BaseVisual.add(fbBody);
-  go2FallbackMeshes.push([go2BaseVisual, fbBody]);
-}
 
 function solveGo2LegIK(dx, dy, dz, sideY, thighRange) {
   const s = sideY * GO2_L_HIP;
@@ -930,7 +972,7 @@ function solveGo2LegIK(dx, dy, dz, sideY, thighRange) {
   return { qHip, qThigh, qKnee };
 }
 
-function instantiateObjMesh(template, material) {
+function instantiateObjMesh(template, material, castShadow = true) {
   const clone = template.clone(true);
   clone.traverse(child => {
     if (child.isMesh) {
@@ -938,59 +980,73 @@ function instantiateObjMesh(template, material) {
         child.geometry.computeVertexNormals();
       }
       child.material = material;
-      child.castShadow = true;
-      child.receiveShadow = true;
+      child.castShadow = castShadow;
+      child.receiveShadow = false;
     }
   });
   return clone;
 }
 
+// Exact progressive attachment from quadruped.js (attaches each of 16 OBJs on arrival)
+function attachGo2Mesh(name, template) {
+  if (name === 'base_0') { go2BaseVisual.add(instantiateObjMesh(template, GO2_MATERIALS.black, true)); return; }
+  if (name === 'base_1') { go2BaseVisual.add(instantiateObjMesh(template, GO2_MATERIALS.black, false)); return; }
+  if (name === 'base_2') { go2BaseVisual.add(instantiateObjMesh(template, GO2_MATERIALS.black, false)); return; }
+  if (name === 'base_3') { go2BaseVisual.add(instantiateObjMesh(template, GO2_MATERIALS.white, true)); return; }
+  if (name === 'base_4') { go2BaseVisual.add(instantiateObjMesh(template, GO2_MATERIALS.gray, false)); return; }
+
+  for (const leg of go2Legs) {
+    if (name === 'hip_0') leg.hipVisual.add(instantiateObjMesh(template, GO2_MATERIALS.metal, false));
+    else if (name === 'hip_1') leg.hipVisual.add(instantiateObjMesh(template, GO2_MATERIALS.gray, false));
+    else if (name === leg.thighMeshes[0]) leg.thighGroup.add(instantiateObjMesh(template, GO2_MATERIALS.metal, true));
+    else if (name === leg.thighMeshes[1]) leg.thighGroup.add(instantiateObjMesh(template, GO2_MATERIALS.gray, false));
+    else if (name === leg.calfMeshes[0]) leg.calfGroup.add(instantiateObjMesh(template, GO2_MATERIALS.gray, true));
+    else if (name === leg.calfMeshes[1]) leg.calfGroup.add(instantiateObjMesh(template, GO2_MATERIALS.black, false));
+    else if (name === 'foot') leg.footVisual.add(instantiateObjMesh(template, GO2_MATERIALS.foot, true));
+  }
+}
+
 async function loadGo2() {
-  const mats = {
-    metal: new THREE.MeshStandardMaterial({ color: 0xdce6ea, roughness: 0.25, metalness: 0.78 }),
-    white: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.32, metalness: 0.12 }),
-    gray:  new THREE.MeshStandardMaterial({ color: 0x9aa4b4, roughness: 0.36, metalness: 0.55 }),
-    black: new THREE.MeshStandardMaterial({ color: 0x161c24, roughness: 0.46, metalness: 0.28 }),
-    foot:  new THREE.MeshStandardMaterial({ color: 0x10141a, roughness: 0.82, metalness: 0.08 })
-  };
+  const loader = new OBJLoader();
+  const total = GO2_MESH_FILES.length;
+  let loaded = 0;
+  let failed = 0;
+  let lastErr = null;
 
-  try {
-    const entries = await Promise.all(
-      GO2_MESH_FILES.map(async name => [name, await loadObjCached(`${GO2_ASSET_BASE}${name}.obj`)])
-    );
-    const meshes = Object.fromEntries(entries);
+  // Fetch all 16 OBJ files in parallel, parse & attach each immediately on arrival (quadruped.js pattern)
+  await Promise.all(
+    GO2_MESH_FILES.map(async name => {
+      try {
+        const res = await fetch(`${GO2_ASSET_BASE}${name}.obj`);
+        if (!res.ok) throw new Error(`${name}.obj HTTP ${res.status}`);
+        const text = await res.text();
+        const template = loader.parse(text);
+        attachGo2Mesh(name, template);
+        disposeHoloLoader(go2HoloLoader);
+        loaded++;
+        if (loaded < total) {
+          setRobotStatus('go2', `載入 ${loaded}/${total}`, false);
+        }
+      } catch (err) {
+        failed++;
+        lastErr = err;
+        console.error(`[Go2] Failed to load ${name}.obj:`, err);
+      }
+    })
+  );
 
-    // Clear fallback meshes
-    for (const [parent, mesh] of go2FallbackMeshes) {
-      parent.remove(mesh);
-      if (mesh.geometry) mesh.geometry.dispose();
-    }
-    go2FallbackMeshes.length = 0;
-
-    go2BaseVisual.add(instantiateObjMesh(meshes.base_0, mats.black));
-    go2BaseVisual.add(instantiateObjMesh(meshes.base_1, mats.black));
-    go2BaseVisual.add(instantiateObjMesh(meshes.base_2, mats.black));
-    go2BaseVisual.add(instantiateObjMesh(meshes.base_3, mats.white));
-    go2BaseVisual.add(instantiateObjMesh(meshes.base_4, mats.gray));
-
-    for (const leg of go2Legs) {
-      leg.hipVisual.add(instantiateObjMesh(meshes.hip_0, mats.metal));
-      leg.hipVisual.add(instantiateObjMesh(meshes.hip_1, mats.gray));
-      leg.thighGroup.add(instantiateObjMesh(meshes[leg.thighMeshes[0]], mats.metal));
-      leg.thighGroup.add(instantiateObjMesh(meshes[leg.thighMeshes[1]], mats.gray));
-      leg.calfGroup.add(instantiateObjMesh(meshes[leg.calfMeshes[0]], mats.gray));
-      leg.calfGroup.add(instantiateObjMesh(meshes[leg.calfMeshes[1]], mats.black));
-      leg.footVisual.add(instantiateObjMesh(meshes.foot, mats.foot));
-    }
-
+  if (loaded === total) {
     state.loadedCount++;
     setRobotStatus('go2', 'OFFICIAL OBJ', true);
     updateOverallLoadStatus();
-  } catch (err) {
-    console.warn('[Go2] fallback active:', err);
+  } else if (loaded > 0) {
+    state.loadedCount++;
+    setRobotStatus('go2', `OBJ ${loaded}/${total}`, true);
+    reportLoadError('Unitree Go2', `${failed} 個網格失敗 (${lastErr?.message || 'network'})`);
+  } else {
     state.failedCount++;
-    setRobotStatus('go2', 'PROXY LIVE', false);
-    updateOverallLoadStatus();
+    setRobotStatus('go2', '載入失敗', false);
+    reportLoadError('Unitree Go2', lastErr?.message || '無法連線取得官方 OBJ');
   }
 }
 
@@ -1043,50 +1099,8 @@ const so101State = {
   jointOrder: ['shoulder_pan', 'shoulder_lift', 'elbow_flex', 'wrist_flex', 'wrist_roll', 'gripper']
 };
 
-// Procedural fallback SO-101 arm while STLs load
-const so101Fallback = new THREE.Group();
-const so101FbPan = new THREE.Group();
-const so101FbLift = new THREE.Group();
-const so101FbElbow = new THREE.Group();
-const so101FbJaw = new THREE.Group();
-{
-  const matY = new THREE.MeshStandardMaterial({ color: 0xf5c831, roughness: 0.36, metalness: 0.08 });
-  const matD = new THREE.MeshStandardMaterial({ color: 0x202731, roughness: 0.36, metalness: 0.52 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 0.048, 24), matY);
-  base.position.y = 0.024;
-  base.castShadow = true;
-  so101Fallback.add(base);
-
-  so101FbPan.position.y = 0.052;
-  const turret = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.048, 0.052), matD);
-  turret.position.y = 0.024;
-  so101FbPan.add(turret);
-
-  so101FbLift.position.y = 0.046;
-  const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.13, 0.032), matY);
-  upperArm.position.y = 0.065;
-  upperArm.castShadow = true;
-  so101FbLift.add(upperArm);
-
-  so101FbElbow.position.y = 0.13;
-  const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.11, 0.026), matY);
-  forearm.position.y = 0.055;
-  forearm.castShadow = true;
-  so101FbElbow.add(forearm);
-
-  so101FbJaw.position.y = 0.115;
-  const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.045, 0.016), matD);
-  jawL.position.set(-0.016, 0.022, 0);
-  const jawR = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.045, 0.016), matD);
-  jawR.position.set(0.016, 0.022, 0);
-  so101FbJaw.add(jawL, jawR);
-  so101FbElbow.add(so101FbJaw);
-
-  so101FbLift.add(so101FbElbow);
-  so101FbPan.add(so101FbLift);
-  so101Fallback.add(so101FbPan);
-  so101StageRoot.add(so101Fallback);
-}
+// Holographic loading ring on SO-101 pedestal until official STLs arrive
+const so101HoloLoader = createHoloLoadingRing(so101StageRoot, 0.15, 0.012, 0xf59e0b);
 
 function parseVec(str, def) {
   if (!str) return def.slice();
@@ -1195,22 +1209,22 @@ async function loadSO101() {
       mjRoot.position.y = -box.min.y;
     }
 
-    so101StageRoot.remove(so101Fallback);
+    disposeHoloLoader(so101HoloLoader);
     so101StageRoot.add(mjRoot);
     so101State.loaded = true;
     state.loadedCount++;
     setRobotStatus('so101', 'OFFICIAL STL', true);
     updateOverallLoadStatus();
   } catch (err) {
-    console.warn('[SO-101] fallback active:', err);
     state.failedCount++;
-    setRobotStatus('so101', 'PROXY LIVE', false);
-    updateOverallLoadStatus();
+    setRobotStatus('so101', '載入失敗', false);
+    reportLoadError('SO-101', err?.message || '無法連線取得官方 STL');
   }
 }
 
 const _soQuat = new THREE.Quaternion();
 function animateSO101(beatPhase, bass, mid, treble, energyScale) {
+  if (!so101State.loaded) return;
   const bRad = beatPhase * Math.PI * 2;
   const halfRad = beatPhase * Math.PI;
   const pan = Math.sin(halfRad * 0.5) * (0.65 + mid * 0.35) * energyScale;
@@ -1220,20 +1234,13 @@ function animateSO101(beatPhase, bass, mid, treble, energyScale) {
   const wristRoll = Math.sin(halfRad) * (0.85 + treble * 0.55) * energyScale;
   const gripSnap = clamp(0.15 + Math.max(0, Math.sin(bRad)) * 0.95 + state.snarePulse * 0.55, 0.05, 1.35);
 
-  if (so101State.loaded) {
-    const qArr = [pan, lift, elbow, wristFlex, wristRoll, gripSnap];
-    for (let i = 0; i < so101State.jointOrder.length; i++) {
-      const j = so101State.joints.get(so101State.jointOrder[i]);
-      if (!j) continue;
-      const a = clamp(qArr[i], j.range[0], j.range[1]);
-      _soQuat.setFromAxisAngle(j.axis, a);
-      j.group.quaternion.copy(j.baseQuat).multiply(_soQuat);
-    }
-  } else {
-    so101FbPan.rotation.y = pan;
-    so101FbLift.rotation.z = lift;
-    so101FbElbow.rotation.z = elbow;
-    so101FbJaw.scale.x = 0.7 + gripSnap * 0.55;
+  const qArr = [pan, lift, elbow, wristFlex, wristRoll, gripSnap];
+  for (let i = 0; i < so101State.jointOrder.length; i++) {
+    const j = so101State.joints.get(so101State.jointOrder[i]);
+    if (!j) continue;
+    const a = clamp(qArr[i], j.range[0], j.range[1]);
+    _soQuat.setFromAxisAngle(j.axis, a);
+    j.group.quaternion.copy(j.baseQuat).multiply(_soQuat);
   }
 }
 
@@ -1338,31 +1345,18 @@ const ALLEGRO_FINGER_SPECS = [
   }
 ];
 
-const allegroMeshTasks = [];
-function attachAllegroMesh(parent, filename, material, offset = null, fallbackSize = null) {
-  let placeholder = null;
-  if (fallbackSize) {
-    placeholder = new THREE.Mesh(
-      new THREE.BoxGeometry(fallbackSize[0], fallbackSize[1], fallbackSize[2]),
-      material
-    );
-    placeholder.castShadow = true;
-    placeholder.receiveShadow = true;
-    if (fallbackSize[3]) placeholder.position.set(...fallbackSize[3]);
-    parent.add(placeholder);
-  }
+// Holographic loading ring on Allegro DJ pedestal until official STLs arrive
+const allegroHoloLoader = createHoloLoadingRing(allegroStageRoot, 0.095, 0.075, 0xec4899);
 
+const allegroMeshTasks = [];
+function attachAllegroMesh(parent, filename, material, offset = null) {
   const task = loadStlCached(ALLEGRO_MESH_BASE + filename).then(geo => {
     const mesh = new THREE.Mesh(geo, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     if (offset) mesh.position.set(offset[0], offset[1], offset[2]);
     parent.add(mesh);
-    if (placeholder) {
-      parent.remove(placeholder);
-      placeholder.geometry.dispose();
-      placeholder = null;
-    }
+    disposeHoloLoader(allegroHoloLoader);
     return true;
   });
   allegroMeshTasks.push(task);
@@ -1370,7 +1364,7 @@ function attachAllegroMesh(parent, filename, material, offset = null, fallbackSi
 }
 
 // Palm
-attachAllegroMesh(allegroPalm, 'base_link.stl', matAnodizedBlack, null, [0.038, 0.105, 0.092, [-0.009, 0, -0.047]]);
+attachAllegroMesh(allegroPalm, 'base_link.stl', matAnodizedBlack);
 
 // 4 articulated fingers (16-DOF)
 const allegroFingers = ALLEGRO_FINGER_SPECS.map(spec => {
@@ -1394,12 +1388,11 @@ const allegroFingers = ALLEGRO_FINGER_SPECS.map(spec => {
     jointPivots.push(rotGroup);
     axisVecs.push(new THREE.Vector3(...jd.axis).normalize());
 
-    const lenGuess = Math.max(0.016, Math.hypot(...jd.nextPos));
-    attachAllegroMesh(rotGroup, jd.mesh, jd.mat, null, [0.017, 0.020, lenGuess * 0.85, [0, 0, lenGuess * 0.45]]);
+    attachAllegroMesh(rotGroup, jd.mesh, jd.mat);
     parentNode = rotGroup;
   }
 
-  attachAllegroMesh(parentNode, spec.tipMesh, matSiliconeTip, spec.tipOffset, [0.018, 0.018, 0.018, spec.tipOffset]);
+  attachAllegroMesh(parentNode, spec.tipMesh, matSiliconeTip, spec.tipOffset);
   return { id: spec.id, jointPivots, axisVecs, currentQ: [0, 0.2, 0.2, 0.2] };
 });
 
@@ -1409,11 +1402,12 @@ async function loadAllegro() {
   if (ok >= 6) {
     state.loadedCount++;
     setRobotStatus('allegro', 'OFFICIAL STL', true);
+    updateOverallLoadStatus();
   } else {
     state.failedCount++;
-    setRobotStatus('allegro', 'PROXY LIVE', false);
+    setRobotStatus('allegro', '載入失敗', false);
+    reportLoadError('Wonik Allegro', `僅載入 ${ok}/${results.length} 個 STL`);
   }
-  updateOverallLoadStatus();
 }
 
 // Target finger poses for Peace ✌️, Rock 🤘, Open/Wave, and Finger Tap
@@ -2159,8 +2153,9 @@ function animate(now) {
   // Subtle motion in standby, full hype energy when synth or mic is live
   const energyScale = (state.synthPlaying || state.micActive) ? 1.0 : 0.58;
 
-  // Animate concert stage & all 4 robots in tight beat sync
+  // Animate concert stage, holographic loaders & all 4 robots in tight beat sync
   animateStageEffects(dt, nowSec, energyScale);
+  animateHoloLoaders(nowSec, state.bassEnergy);
   animateMicroDuck(state.beatPhase, state.bassEnergy, state.midEnergy, state.trebleEnergy, energyScale);
   animateGo2(state.beatPhase, state.bassEnergy, state.midEnergy, energyScale);
   animateSO101(state.beatPhase, state.bassEnergy, state.midEnergy, state.trebleEnergy, energyScale);

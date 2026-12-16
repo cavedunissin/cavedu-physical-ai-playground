@@ -749,13 +749,14 @@
             <button type="button" class="cam-preset" data-view="top">俯視</button>
           </div>
 
-          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <span class="scene-hint">拖曳方塊／目標區／障礙柱移動 · 左鍵旋轉視角 · 滾輪縮放</span>
           <span id="distractor-hud" class="distractor-hud" hidden>⚡ 背景干擾開啟 · STROBE + CLUTTER + NOISE</span>
         </div>
 
         <div class="stage-toolbar">
           <div class="controls">
             <button type="button" id="run">▶ 執行世界模型規劃</button>
+            <button type="button" id="randomize-scene" class="secondary">🎲 隨機配置場景</button>
             <button type="button" id="toggle-distractor" class="secondary">開啟背景干擾：燈光閃爍＋雜物＋雜訊</button>
             <button type="button" id="reset" class="ghost">重置場景</button>
           </div>
@@ -885,7 +886,7 @@
 
         <label>
           <span class="slider-head"><span>障礙柱 Z 軸偏移</span><output id="pylon-z-val">+0.03 m</output></span>
-          <input type="range" id="pylon-z" min="-0.06" max="0.10" step="0.005" value="0.03">
+          <input type="range" id="pylon-z" min="-0.28" max="0.28" step="0.005" value="0.03">
         </label>
         <label>
           <span class="slider-head"><span>障礙柱高度縮放</span><output id="pylon-h-val">1.00×</output></span>
