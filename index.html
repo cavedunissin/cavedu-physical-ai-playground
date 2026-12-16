@@ -31,27 +31,55 @@
       <a href="#labs">全部實驗</a>
       <a href="#tracks">學習路線</a>
       <a href="https://blog.cavedu.com/" target="_blank" rel="noopener">技術部落格 ↗</a>
-      <span class="nav-pill">24 LABS · IN-BROWSER</span>
+      <span class="nav-pill" id="nav-lab-count">40 LABS · IN-BROWSER</span>
     </nav>
   </header>
 
   <main>
+    <!-- Welcome Banner: 4-Robot Beat Party Concert Stage -->
+    <section class="welcome-party-banner" aria-label="機器人節拍派對歡迎橫幅">
+      <div class="wpb-glow" aria-hidden="true"></div>
+      <div class="wpb-left">
+        <div class="wpb-kicker-row">
+          <span class="wpb-live-dot"></span>
+          <span class="wpb-kicker">WELCOME SHOWCASE · LIVE BEAT SYNC</span>
+          <div class="wpb-eq" id="wpb-eq" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+        <h2 class="wpb-title">SO-101 × Go2 × MicroDuck × Allegro 機器人節拍派對</h2>
+        <p class="wpb-desc">四台官方真實 3D 機器人同台共舞！支援內建 Web Audio 合成節拍與現場麥克風音樂 FFT 即時律動——演講、展場與課堂開場 5 秒直接炸場。</p>
+        <div class="wpb-chips">
+          <span>SO-101 STL</span>
+          <span>Unitree Go2 OBJ</span>
+          <span>Pollen MicroDuck GLB</span>
+          <span>Wonik Allegro Hand</span>
+          <span>🎤 麥克風音樂同步</span>
+        </div>
+      </div>
+      <div class="wpb-actions">
+        <a class="btn wpb-cta" href="beat-party.html">🎵 進入 3D 節拍派對舞台 ↗</a>
+        <a class="btn secondary" href="parallel-rl.html">⚡ 256 隻小鴨平行 RL</a>
+        <a class="btn ghost" href="world-models.html">🔮 V-JEPA 2 × Cosmos</a>
+      </div>
+    </section>
+
     <!-- Hero -->
     <section class="hero-section">
       <div class="hero-copy">
         <span class="eyebrow">Open Education · Robotics · Physics · WebGPU</span>
         <h1>讓人工智慧<br><em>走進物理世界。</em></h1>
         <p class="hero-lead">
-          二十四個免安裝、免 API Key 的瀏覽器互動實驗。從平面逆向運動學、VLA 視覺語言動作、MuJoCo 機械臂動力學、柔體夾取，到格子波茲曼流體力學與 WebGPU 三維熱傳，動手調參、即時觀察物理規律。
+          四十個免安裝、免 API Key 的瀏覽器互動實驗。涵蓋官方 3D 機器人（SO-101、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics、V-JEPA 2 × Cosmos 世界模型、256 隻小鴨平行 RL 與流體熱傳模擬。
         </p>
         <div class="hero-actions">
-          <a class="btn" href="photo-cfd.html">體驗旗艦實驗：Photo-to-CFD ↗</a>
-          <a class="btn secondary" href="soft-grasping.html">柔體夾取實驗室 ↗</a>
-          <a class="btn ghost" href="#labs">瀏覽全部 24 個實驗 ↓</a>
+          <a class="btn" href="gemini-robotics.html">體驗 Gemini Robotics 展示廳 ↗</a>
+          <a class="btn secondary" href="so101.html">SO-101 MuJoCo 手勢控制 ↗</a>
+          <a class="btn ghost" href="#labs">瀏覽全部 40 個實驗 ↓</a>
         </div>
         <div class="hero-metrics">
           <div class="hero-stat">
-            <strong>24</strong>
+            <strong id="hero-lab-count">40</strong>
             <span>互動教學實驗</span>
           </div>
           <div class="hero-stat">

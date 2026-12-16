@@ -52,6 +52,9 @@ STANDALONE_PAGES = [
     ("industrial-arms.html", "#scene"),
     ("simready-pipeline.html", "#drop-test"),
     ("leisaac-hub.html", "#run"),
+    ("world-models.html", "#run"),
+    ("parallel-rl.html", "#run"),
+    ("beat-party.html", "#play-beat"),
     ("worldforge/index.html", "#generate"),
 ]
 

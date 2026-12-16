@@ -346,6 +346,36 @@ const LABS = [
     desc: '搭載官方 SO-101 3D STL 與 Front/Wrist 即時雙鏡頭：切換 3 種 LeIsaac 任務與 4 種策略（ACT / Diffusion / SmolVLA / GR00T N1.5），一鍵執行 10 回合基準評估與複製 lerobot-eval 指令。',
     href: 'leisaac-hub.html',
     badge: 'NEW · LeIsaac EnvHub'
+  },
+  {
+    id: 'world_models',
+    name: 'World Models 工作室（Meta V-JEPA 2 × NVIDIA Cosmos）',
+    category: '世界模型與規劃',
+    group: 'perception',
+    tags: ['V-JEPA 2', 'NVIDIA Cosmos', 'Latent CEM'],
+    desc: '同台對比兩大世界模型架構：開啟背景雜訊干擾比較 V-JEPA 2 潛在空間 CEM 能量收斂 vs 像素預測崩潰，並體驗 NVIDIA Cosmos 3 條平行宇宙未來預演與評分。',
+    href: 'world-models.html',
+    badge: 'NEW · V-JEPA × Cosmos'
+  },
+  {
+    id: 'parallel_rl',
+    name: '256 隻小鴨 GPU 平行強化學習視覺牆（Reward Hacking）',
+    category: '大規模平行強化學習',
+    group: 'perception',
+    tags: ['256 Envs', 'Isaac Lab / MJX', 'Reward Hacking'],
+    desc: '單一畫布同時運行 256 隻平行訓練小鴨：觀察從 Gen 1 集體亂摔演化到 Gen 200 齊步衝刺，並即時調爆獎勵權重親眼目擊集體躺平省電、彈簧腿狂跳等 Reward Hacking 名場面。',
+    href: 'parallel-rl.html',
+    badge: 'NEW · 256 Parallel RL'
+  },
+  {
+    id: 'beat_party',
+    name: 'SO-101 × Go2 × MicroDuck × Allegro 機器人節拍派對',
+    category: '跨形態互動展演',
+    group: 'robotics',
+    tags: ['4 Real Robots', 'Web Audio Synth', 'Mic FFT Sync'],
+    desc: '四台官方真實 3D 機器人同台霓虹派對！內建 Web Audio 合成節拍器與現場麥克風 FFT 音樂同步，跟隨 BPM 即時點頭、踏步、揮爪與 3D 頻譜柱共舞——演講開場神物。',
+    href: 'beat-party.html',
+    badge: 'WELCOME · 節拍派對'
   }
 ];
 
@@ -394,7 +424,10 @@ const CAVEDU_REFS = {
   humanoid_arena: ['人形機器人與具身 AI 教學', 'https://blog.cavedu.com/?s=humanoid'],
   industrial_arms: ['工業機械手臂與 URDF 教學', 'https://blog.cavedu.com/2026/11/14/isaac-sim-cad-urdf-physics-pitfalls/'],
   simready_pipeline: ['GPT-6 Astra × NVIDIA SimReady 實作教學', 'https://blog.cavedu.com/2026/11/11/gpt-6-astra-nvidia-simready-tutorial/'],
-  leisaac: ['SO-101 虛實整合與 LeRobot 教學', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/']
+  leisaac: ['SO-101 虛實整合與 LeRobot 教學', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/'],
+  world_models: ['World Models 與 Physical AI 教學', 'https://blog.cavedu.com/?s=Cosmos'],
+  parallel_rl: ['Isaac Lab 平行強化學習教學', 'https://blog.cavedu.com/?s=Isaac+Lab'],
+  beat_party: ['CAVEDU 機器人互動展演教學', 'https://blog.cavedu.com/?s=robot']
 };
 
 const NVIDIA_REFS = {
@@ -434,7 +467,10 @@ const NVIDIA_REFS = {
   humanoid_arena: ['Figure AI / Tesla AI / Boston Dynamics', 'https://www.figure.ai/'],
   industrial_arms: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie'],
   simready_pipeline: ['NVIDIA 5-Step SimReady Assets Blog', 'https://developer.nvidia.com/blog/5-steps-to-create-simready-assets-for-robotics-with-frontier-ai-models/'],
-  leisaac: ['HuggingFace LeRobot EnvHub × LeIsaac', 'https://huggingface.co/docs/lerobot/en/envhub_leisaac']
+  leisaac: ['HuggingFace LeRobot EnvHub × LeIsaac', 'https://huggingface.co/docs/lerobot/en/envhub_leisaac'],
+  world_models: ['NVIDIA Cosmos World Foundation Models', 'https://www.nvidia.com/en-us/ai/cosmos/'],
+  parallel_rl: ['NVIDIA Isaac Lab Parallel RL', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  beat_party: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie']
 };
 
 function resourceLinks(id) {

@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>World Models 雙架構比較工作室（Meta V-JEPA 2 × NVIDIA Cosmos） | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    :root {
+      --vjepa-cyan: #38bdf8;
+      --vjepa-violet: #a855f7;
+      --cosmos-lime: #a9ec70;
+      --cosmos-red: #f87171;
+      --wm-grad: linear-gradient(95deg, #38bdf8 0%, #a855f7 52%, #a9ec70 100%);
+    }
+
+    .wm-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .wm-header-row h2 {
+      margin: 6px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wm-grad-text {
+      background: var(--wm-grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .wm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #dbeafe;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(169, 236, 112, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .wm-header-row p {
+      margin: 0;
+      max-width: 860px;
+    }
+
+    /* Dual Architecture Mode Switcher */
+    .arch-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .arch-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(17, 27, 38, 0.85);
+      border: 1px solid var(--line);
+      color: var(--fg);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .arch-btn:hover {
+      background: rgba(24, 38, 54, 0.92);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--fg);
+    }
+    .arch-btn.is-active[data-mode="vjepa"] {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(168, 85, 247, 0.14));
+      border-color: rgba(56, 189, 248, 0.72);
+      box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.25), 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+    .arch-btn.is-active[data-mode="cosmos"] {
+      background: linear-gradient(135deg, rgba(169, 236, 112, 0.14), rgba(56, 189, 248, 0.12));
+      border-color: rgba(169, 236, 112, 0.72);
+      box-shadow: 0 0 0 1px rgba(169, 236, 112, 0.24), 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+    .arch-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .arch-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+    .arch-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+    .arch-btn.is-active[data-mode="vjepa"] .arch-tag {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+    .arch-btn.is-active[data-mode="cosmos"] .arch-tag {
+      background: rgba(169, 236, 112, 0.2);
+      color: #d9f99d;
+    }
+    .arch-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* Lab Grid override for slightly wider right console */
+    .wm-grid {
+      grid-template-columns: minmax(0, 1fr) 355px;
+    }
+
+    /* 3D PBR Studio Stage */
+    .wm-stage {
+      position: relative;
+      height: 520px;
+      min-height: 390px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      background: radial-gradient(circle at 50% 34%, #141f34 0%, #090e18 100%);
+      overflow: hidden;
+    }
+    .wm-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 14px;
+      cursor: grab;
+    }
+    .wm-stage #scene:active {
+      cursor: grabbing;
+    }
+    /* CRITICAL: transparent background so style.css canvas background never covers WebGL */
+    .wm-stage #noise-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      pointer-events: none;
+      z-index: 2;
+      border-radius: 14px;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.76);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .hud-pill.arch-pill {
+      border-color: rgba(56, 189, 248, 0.42);
+      color: #bae6fd;
+    }
+    .hud-pill.arch-pill.cosmos {
+      border-color: rgba(169, 236, 112, 0.45);
+      color: #d9f99d;
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hud-dot.live {
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(169, 236, 112, 0.8);
+    }
+    .hud-dot.running {
+      background: var(--vjepa-cyan);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+    }
+
+    .hud-top-right {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(8, 14, 22, 0.74);
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .cam-preset {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .cam-preset:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.08);
+      transform: none;
+    }
+    .cam-preset.is-active {
+      color: #070b10;
+      background: var(--accent);
+    }
+
+    .scene-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 3;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(8, 14, 22, 0.72);
+      border: 1px solid rgba(148, 184, 209, 0.16);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .distractor-hud {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 3;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #fecaca;
+      background: rgba(127, 29, 29, 0.78);
+      border: 1px solid rgba(248, 113, 113, 0.65);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .distractor-hud[hidden] {
+      display: none;
+    }
+
+    /* Stage Toolbar */
+    .stage-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .stage-toolbar .controls {
+      margin: 0;
+    }
+    #run {
+      background: var(--wm-grad);
+      color: #060a10;
+      font-weight: 700;
+    }
+    #run:hover {
+      filter: brightness(1.08);
+      color: #060a10;
+    }
+    #toggle-distractor.is-on {
+      background: rgba(248, 113, 113, 0.18);
+      border-color: rgba(248, 113, 113, 0.65);
+      color: #fecaca;
+    }
+    .stage-toolbar #status {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* Below-stage Analytical Deck (Latent Canvas / Cosmos Scorecard) */
+    .deck-card {
+      margin-top: 12px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .deck-card[hidden] {
+      display: none;
+    }
+    .deck-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: rgba(7, 11, 16, 0.56);
+      border-bottom: 1px solid var(--line);
+    }
+    .deck-head h3 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .formula-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: #c4b5fd;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.36);
+    }
+    .deck-body {
+      padding: 12px 14px;
+    }
+    .latent-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 184, 209, 0.18);
+      background: #08101a;
+    }
+    #latent-canvas {
+      width: 100%;
+      height: 250px;
+      display: block;
+      background: #08101a;
+      border-radius: 10px;
+    }
+    .latent-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .mse-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .mse-box {
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(7, 11, 16, 0.65);
+      border: 1px solid var(--line);
+    }
+    .mse-box.is-alert {
+      border-color: rgba(248, 113, 113, 0.58);
+      background: rgba(69, 10, 10, 0.32);
+    }
+    .mse-box.is-stable {
+      border-color: rgba(169, 236, 112, 0.42);
+      background: rgba(20, 44, 22, 0.28);
+    }
+    .mse-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .mse-val {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--fg);
+      font-variant-numeric: tabular-nums;
+    }
+    .mse-box.is-alert .mse-val {
+      color: #fca5a5;
+    }
+    .mse-box.is-stable .mse-val {
+      color: var(--accent);
+    }
+    .mse-bar-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .mse-bar-fill {
+      height: 100%;
+      width: 15%;
+      border-radius: 999px;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    /* Cosmos Rollout Scorecard */
+    .cosmos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .future-card {
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
+    }
+    .future-card:hover {
+      background: rgba(16, 26, 38, 0.88);
+      transform: translateY(-1px);
+    }
+    .future-card[data-future="A"] {
+      border-color: rgba(248, 113, 113, 0.38);
+    }
+    .future-card[data-future="B"] {
+      border-color: rgba(169, 236, 112, 0.65);
+      background: rgba(169, 236, 112, 0.07);
+      box-shadow: 0 0 0 1px rgba(169, 236, 112, 0.22);
+    }
+    .future-card[data-future="C"] {
+      border-color: rgba(56, 189, 248, 0.38);
+    }
+    .future-card.is-focused {
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+    }
+    .future-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .future-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+    .future-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .future-pill.danger {
+      background: rgba(248, 113, 113, 0.22);
+      color: #fecaca;
+    }
+    .future-pill.selected {
+      background: rgba(169, 236, 112, 0.24);
+      color: #d9f99d;
+    }
+    .future-pill.alt {
+      background: rgba(56, 189, 248, 0.2);
+      color: #bae6fd;
+    }
+    .score-row {
+      margin-top: 7px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .score-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+    .score-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .score-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Right Console */
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .console-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .mode-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .mode-pill.cosmos {
+      color: #d9f99d;
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.42);
+    }
+    .section-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 0 7px;
+    }
+    .pylon-presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .mini-btn {
+      padding: 6px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+    .mini-btn:hover {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--fg);
+    }
+    .mini-btn.is-active {
+      background: rgba(169, 236, 112, 0.16);
+      border-color: rgba(169, 236, 112, 0.55);
+      color: var(--accent);
+    }
+
+    .phase-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .phase-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(148, 184, 209, 0.1);
+      transition: all 0.2s ease;
+    }
+    .phase-item.is-active {
+      color: var(--fg);
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .phase-item.is-done {
+      color: #d9f99d;
+      background: rgba(169, 236, 112, 0.08);
+      border-color: rgba(169, 236, 112, 0.3);
+    }
+    .phase-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .phase-item.is-active .phase-num {
+      background: var(--vjepa-cyan);
+      color: #070b10;
+    }
+    .phase-item.is-done .phase-num {
+      background: var(--accent);
+      color: #070b10;
+    }
+
+    .console-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .console-meta p {
+      margin: 0 0 8px;
+    }
+    .console-meta a {
+      color: var(--cyan);
+    }
+    .console-meta a:hover {
+      color: var(--accent);
+    }
+
+    @media (max-width: 980px) {
+      .wm-grid {
+        grid-template-columns: 1fr;
+      }
+      .cosmos-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .arch-bar,
+      .mse-compare-grid {
+        grid-template-columns: 1fr;
+      }
+      .wm-stage {
+        height: 380px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+
+  <main>
+    <div class="wm-header-row">
+      <div>
+        <small>WORLD MODELS STUDIO · META V-JEPA 2 × NVIDIA COSMOS</small>
+        <h2>
+          <span class="wm-grad-text">World Models 雙架構比較工作室</span>
+          <span class="wm-badge">SO-101 · 6-DOF STL</span>
+        </h2>
+        <p>在官方 SO-101 實體網格工作台上，同場對比 <b>Meta V-JEPA 2 (AC-JEPA)</b> 的潛在空間抗干擾 CEM 規劃，與 <b>NVIDIA Cosmos</b> 的平行宇宙多候選未來推演與物理評分擇優。</p>
+      </div>
+    </div>
+
+    <div class="arch-bar" role="tablist" aria-label="世界模型架構切換">
+      <button type="button" class="arch-btn is-active" data-mode="vjepa" role="tab" aria-selected="true">
+        <span class="arch-top">
+          <span class="arch-title">Mode 1 · Meta V-JEPA 2 / AC-JEPA</span>
+          <span class="arch-tag">LATENT CEM</span>
+        </span>
+        <span class="arch-sub">潛在空間預測 z_{t+1} = Predictor(Encoder(o_t), a_t) · 比較像素空間 MSE 崩潰與 JEPA 抗干擾收斂</span>
+      </button>
+      <button type="button" class="arch-btn" data-mode="cosmos" role="tab" aria-selected="false">
+        <span class="arch-top">
+          <span class="arch-title">Mode 2 · NVIDIA Cosmos 平行宇宙未來預演</span>
+          <span class="arch-tag">3× ROLLOUT</span>
+        </span>
+        <span class="arch-sub">同步推演 3 條 3D 候選軌跡（直衝 / 高弧安全 / 側繞），依據物理合理性與碰撞風險評分卡擇優執行</span>
+      </button>
+    </div>
+
+    <div class="labgrid wm-grid">
+      <section>
+        <div class="canvas-shell wm-stage">
+          <canvas id="scene" width="840" height="520"></canvas>
+          <canvas id="noise-overlay" width="840" height="520"></canvas>
+
+          <div class="hud-top-left">
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">LOADING · SO-101 STL</span></span>
+            <span id="arch-hud" class="hud-pill arch-pill">META V-JEPA 2 · AC-JEPA</span>
+          </div>
+
+          <div class="hud-top-right" role="group" aria-label="攝影機視角">
+            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
+            <button type="button" class="cam-preset" data-view="front">正面</button>
+            <button type="button" class="cam-preset" data-view="side">側面</button>
+            <button type="button" class="cam-preset" data-view="top">俯視</button>
+          </div>
+
+          <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <span id="distractor-hud" class="distractor-hud" hidden>⚡ 背景干擾開啟 · STROBE + CLUTTER + NOISE</span>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button type="button" id="run">▶ 執行世界模型規劃</button>
+            <button type="button" id="toggle-distractor" class="secondary">開啟背景干擾：燈光閃爍＋雜物＋雜訊</button>
+            <button type="button" id="reset" class="ghost">重置場景</button>
+          </div>
+          <p id="status" role="status">正在從 MuJoCo Menagerie 載入官方 SO-101 STL 模型…</p>
+        </div>
+
+        <!-- Mode 1 Deck: Meta V-JEPA 2 Latent Space & CEM Energy Landscape -->
+        <div id="vjepa-deck" class="deck-card">
+          <div class="deck-head">
+            <h3>AC-JEPA 潛在嵌入與 CEM 能量地形（Pixel-Space vs Latent-Space）</h3>
+            <span class="formula-chip">z_{t+1} = Predictor(Encoder(o_t), a_t) · argmin ||z_pred - z_goal||</span>
+          </div>
+          <div class="deck-body">
+            <div class="latent-wrap">
+              <canvas id="latent-canvas" width="760" height="250"></canvas>
+            </div>
+            <div class="latent-legend">
+              <div class="legend-items">
+                <span><i class="legend-dot" style="background:#a9ec70"></i>目標嵌入 z_goal</span>
+                <span><i class="legend-dot" style="background:#38bdf8"></i>AC-JEPA CEM 候選與最優軌跡</span>
+                <span><i class="legend-dot" style="background:#f87171"></i>Pixel-Space Predictor（受干擾發散）</span>
+              </div>
+              <span id="cem-iter-readout" style="font-family:var(--font-mono);color:#bae6fd">CEM Iter: 0 / 24</span>
+            </div>
+            <div class="mse-compare-grid">
+              <div id="pixel-mse-box" class="mse-box">
+                <div class="mse-label">
+                  <span>Pixel-Space Predictor MSE</span>
+                  <span id="pixel-mse-tag">乾淨畫面</span>
+                </div>
+                <div id="pixel-mse-val" class="mse-val">0.082</div>
+                <div class="mse-bar-track"><div id="pixel-mse-bar" class="mse-bar-fill" style="width:12%;background:#f87171"></div></div>
+              </div>
+              <div id="jepa-loss-box" class="mse-box is-stable">
+                <div class="mse-label">
+                  <span>AC-JEPA Latent ||z_pred - z_goal||</span>
+                  <span id="jepa-loss-tag">干擾不變性</span>
+                </div>
+                <div id="jepa-loss-val" class="mse-val">0.064</div>
+                <div class="mse-bar-track"><div id="jepa-loss-bar" class="mse-bar-fill" style="width:10%;background:#a9ec70"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 2 Deck: NVIDIA Cosmos Parallel Futures Scorecard -->
+        <div id="cosmos-deck" class="deck-card" hidden>
+          <div class="deck-head">
+            <h3>NVIDIA Cosmos 平行宇宙 Rollout 評分卡（3 候選未來同步預演）</h3>
+            <span class="formula-chip">Cosmos-Predict · Multi-Future Physical Critic</span>
+          </div>
+          <div class="deck-body">
+            <div class="cosmos-grid">
+              <div class="future-card" data-future="A">
+                <div class="future-head">
+                  <span class="future-title">Future A · 直衝路徑</span>
+                  <span id="pill-A" class="future-pill danger">88% 碰撞</span>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>物理合理性</span><span id="phys-A">74%</span></div>
+                  <div class="score-track"><div id="bar-phys-A" class="score-fill" style="width:74%;background:#fbbf24"></div></div>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>碰撞風險</span><span id="coll-A">88%</span></div>
+                  <div class="score-track"><div id="bar-coll-A" class="score-fill" style="width:88%;background:#f87171"></div></div>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>目標達成率</span><span id="goal-A">14%</span></div>
+                  <div class="score-track"><div id="bar-goal-A" class="score-fill" style="width:14%;background:#f87171"></div></div>
+                </div>
+              </div>
+
+              <div class="future-card" data-future="B">
+                <div class="future-head">
+                  <span class="future-title">Future B · 高弧安全</span>
+                  <span id="pill-B" class="future-pill selected">96% SELECTED</span>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>物理合理性</span><span id="phys-B">97%</span></div>
+                  <div class="score-track"><div id="bar-phys-B" class="score-fill" style="width:97%;background:#a9ec70"></div></div>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>碰撞風險</span><span id="coll-B">4%</span></div>
+                  <div class="score-track"><div id="bar-coll-B" class="score-fill" style="width:4%;background:#a9ec70"></div></div>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>目標達成率</span><span id="goal-B">96%</span></div>
+                  <div class="score-track"><div id="bar-goal-B" class="score-fill" style="width:96%;background:#a9ec70"></div></div>
+                </div>
+              </div>
+
+              <div class="future-card" data-future="C">
+                <div class="future-head">
+                  <span class="future-title">Future C · 側繞路徑</span>
+                  <span id="pill-C" class="future-pill alt">84% 備選</span>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>物理合理性</span><span id="phys-C">89%</span></div>
+                  <div class="score-track"><div id="bar-phys-C" class="score-fill" style="width:89%;background:#38bdf8"></div></div>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>碰撞風險</span><span id="coll-C">19%</span></div>
+                  <div class="score-track"><div id="bar-coll-C" class="score-fill" style="width:19%;background:#38bdf8"></div></div>
+                </div>
+                <div class="score-row">
+                  <div class="score-row-head"><span>目標達成率</span><span id="goal-C">84%</span></div>
+                  <div class="score-track"><div id="bar-goal-C" class="score-fill" style="width:84%;background:#38bdf8"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>世界模型控制台</h3>
+          <span id="mode-pill" class="mode-pill">V-JEPA 2</span>
+        </div>
+
+        <div class="section-label"><span>可移動障礙柱設定</span><span>OBSTACLE PYLON</span></div>
+        <div class="pylon-presets" role="group" aria-label="障礙柱快速位置">
+          <button type="button" class="mini-btn is-active" data-pylon="center">中路阻擋</button>
+          <button type="button" class="mini-btn" data-pylon="near">靠近基座</button>
+          <button type="button" class="mini-btn" data-pylon="offset">偏側位移</button>
+        </div>
+
+        <label>
+          <span class="slider-head"><span>障礙柱 Z 軸偏移</span><output id="pylon-z-val">+0.03 m</output></span>
+          <input type="range" id="pylon-z" min="-0.06" max="0.10" step="0.005" value="0.03">
+        </label>
+        <label>
+          <span class="slider-head"><span>障礙柱高度縮放</span><output id="pylon-h-val">1.00×</output></span>
+          <input type="range" id="pylon-h" min="0.65" max="1.25" step="0.05" value="1.00">
+        </label>
+
+        <div class="section-label"><span>即時推演指標</span><span>TELEMETRY</span></div>
+        <div class="metric"><span>當前架構</span><b id="m-arch">Meta V-JEPA 2</b></div>
+        <div class="metric"><span>背景干擾狀態</span><b id="m-dist">關閉</b></div>
+        <div class="metric"><span>規劃最佳化指標</span><b id="m-score">E = 0.064</b></div>
+        <div class="metric"><span>執行策略</span><b id="m-policy">AC-JEPA CEM</b></div>
+
+        <div class="section-label"><span>推演流程階段</span><span>PIPELINE</span></div>
+        <ol id="phase-list" class="phase-list">
+          <li class="phase-item" data-step="0"><span class="phase-num">1</span><span id="phase-t0">視覺編碼 Encoder(o_t) 濾除背景雜訊</span></li>
+          <li class="phase-item" data-step="1"><span class="phase-num">2</span><span id="phase-t1">AC-JEPA 潛在空間展開與 CEM 迭代</span></li>
+          <li class="phase-item" data-step="2"><span class="phase-num">3</span><span id="phase-t2">鎖定 argmin ||z_pred - z_goal|| 動作序列</span></li>
+          <li class="phase-item" data-step="3"><span class="phase-num">4</span><span id="phase-t3">驅動 SO-101 夾取橘色方塊並送達目標區</span></li>
+        </ol>
+
+        <div class="console-meta">
+          <p><b>核心差異：</b>V-JEPA 2 在抽象潛在空間預測語意狀態，主動丟棄閃光與雜物等不可預測像素細節；Cosmos 則在三維物理一致的未來展開中同步評估多條候選軌跡並擇優執行。</p>
+          <p>
+            <a href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noopener">Meta V-JEPA 2 (2025)</a> ·
+            <a href="https://arxiv.org/abs/2501.03575" target="_blank" rel="noopener">NVIDIA Cosmos (2025)</a> ·
+            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101" target="_blank" rel="noopener">SO-101 Menagerie</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="world-models.js"></script>
+  <script src="tech-info.js?v=5" data-lab="world_models"></script>
+</body>
+</html>

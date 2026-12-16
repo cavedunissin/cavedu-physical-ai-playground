@@ -42,6 +42,9 @@ jobs:
       - run: node --input-type=module --check < industrial-arms.js
       - run: node --input-type=module --check < simready-pipeline.js
       - run: node --input-type=module --check < leisaac-hub.js
+      - run: node --input-type=module --check < world-models.js
+      - run: node --input-type=module --check < parallel-rl.js
+      - run: node --input-type=module --check < beat-party.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:
