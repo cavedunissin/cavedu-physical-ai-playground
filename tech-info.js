@@ -922,9 +922,135 @@
       '.tir-list a:hover{color:#38bdf8;text-decoration:underline;}' +
       '.tir-venue{display:block;margin-top:2px;font-size:.76rem;color:#94a3b8;}' +
       '.tir-src-link::after{content:" ↗";font-size:.78em;color:#38bdf8;opacity:.85;}' +
-      '@media (max-width:720px){.tir-grid{grid-template-columns:1fr;}}';
+      '.tir-next-wrap{margin:16px 0;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(14,32,48,.78),rgba(20,24,46,.78));border:1px solid rgba(56,189,248,.32);}' +
+      '.tir-next-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}' +
+      '.tir-next-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}' +
+      '.tir-next-card{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:10px;background:rgba(8,14,24,.72);border:1px solid rgba(148,163,184,.2);text-decoration:none;color:#e2e8f0;transition:transform .15s,border-color .15s,background .15s;}' +
+      '.tir-next-card:hover{transform:translateY(-2px);border-color:#a9ec70;background:rgba(15,30,45,.9);}' +
+      '.tir-next-tag{font-size:11px;font-weight:700;color:#a9ec70;letter-spacing:.03em;}' +
+      '.tir-next-title{font-size:.92rem;font-weight:700;color:#f8fafc;line-height:1.35;}' +
+      '.tir-next-todo{font-size:.8rem;color:#94a3b8;line-height:1.45;}' +
+      '.tir-next-go{font-size:.78rem;font-weight:600;color:#38bdf8;}' +
+      '@media (max-width:720px){.tir-grid,.tir-next-grid{grid-template-columns:1fr;}}';
     document.head.append(st);
   }
+
+  const LAB_LINKS = {
+    lab01: { title: 'Interactive Lab #01：Physics & Collision', url: 'lab01.html', tag: '基礎物理', todo: '用 Rapier3D 與運動學夾爪測試不同摩擦係數下的方塊抓取與堆疊。' },
+    arm: { title: '機械手臂操作實驗', url: 'lab.html?id=arm', tag: '逆向運動學', todo: '調整連桿長度與肘部方向後，前往 SO-101 體驗真實 6-DoF MJCF 動力學。' },
+    drive: { title: '自主駕駛實驗', url: 'lab.html?id=drive', tag: '路徑追蹤', todo: '比較純追蹤控制後，進階到 SLAM 建圖或 World Models 障礙閃避。' },
+    human: { title: '人形機器人實驗', url: 'lab.html?id=human', tag: '平衡控制', todo: '從 2D 重心投影進階到 Unitree G1 / Apollo / H1 人形展示館。' },
+    drone: { title: '無人機飛行實驗', url: 'lab.html?id=drone', tag: 'PD 定高', todo: '完成 PD 調參後挑戰 3D 四軸無人機風場抗干擾與穿環競速。' },
+    gap: { title: 'Sim2Real 挑戰', url: 'lab.html?id=gap', tag: '虛實落差', todo: '親眼驗證質量誤差後，前往 World Models 或 LeIsaac 體驗域隨機化。' },
+    hand: { title: 'MediaPipe 手勢遙操作', url: 'hand.html', tag: '手勢控制', todo: '直接用 Webcam 手勢操控 16-DOF Allegro 靈巧手或 XLeRobot 雙臂！' },
+    so101: { title: 'SO-101 MuJoCo 動力學', url: 'so101.html', tag: '開源機械臂', todo: '熟悉單臂控制後，挑戰雙臂交接 (Bi-SO-101) 或第一人稱 XLeRobot。' },
+    softgrasp: { title: 'Soft Body 草莓抓取', url: 'soft-grasping.html', tag: '柔體物理', todo: '結合 GelSight 視觸覺防滑落實驗室，觀察柔體接觸力場分佈。' },
+    microduck: { title: 'Pollen MicroDuck 雙足模擬器', url: 'microduck.html', tag: '雙足機器人', todo: '前往 256 隻小鴨 GPU 平行 RL 牆，親眼看小鴨如何學會走路與 Reward Hacking！' },
+    quadruped: { title: 'Unitree Go2 步態與抗推擠', url: 'quadruped.html', tag: '四足機器人', todo: '到 Gemini Robotics 展示廳用自然語言指揮 Go2 繞過三角錐與低姿態穿越。' },
+    bimanual: { title: '雙臂協作 (Bi-SO-101) 交接', url: 'bimanual.html', tag: '雙臂協作', todo: '戴上第一人稱視角，用 MediaPipe 雙手同時遙操作 XLeRobot 完成居家任務。' },
+    quadrotor: { title: '3D 四軸無人機穿環競速', url: 'quadrotor.html', tag: '幾何控制', todo: '比較群體智慧多機避讓，或進階到 SLAM 建圖探索未知障礙空間。' },
+    dexhand: { title: 'Wonik Allegro 16-DOF 靈巧手', url: 'dexterous-hand.html', tag: '靈巧操作', todo: '結合 GelSight 觸覺感測防滑落，或讓 4 台機器人在節拍派對同台演出！' },
+    umi: { title: 'UMI 手持夾爪資料蒐集', url: 'umi.html', tag: '示範採集', todo: '將採集到的示範資料帶入 Skild S1 In-Context Learning 或 LeIsaac 評估策略。' },
+    humanoid_arena: { title: '世界級人形展示館 (G1/Apollo/H1)', url: 'humanoid-arena.html', tag: '人形控制', todo: '從全身控制進階到 Gemini Robotics 具身推理與 VLA 視覺語言動作。' },
+    industrial_arms: { title: '工業手臂工作室 (UR10e/KUKA/FR3)', url: 'industrial-arms.html', tag: '工業與協作', todo: '匯入自己的物件到 NVIDIA 5-Step SimReady 管線，打造物理可抓取資產。' },
+    beat_party: { title: '4 機器人節拍派對 (SO-101/Go2/MicroDuck)', url: 'beat-party.html', tag: '開麥互動', todo: '點進單一機種專屬實驗室（SO-101 / MicroDuck / Go2 / Allegro）深入調參。' },
+    xlerobot: { title: 'XLeRobot 第一人稱雙手居家互動', url: 'xlerobot.html', tag: '第一人稱雙臂', todo: '了解背後的 LeRobot EnvHub × LeIsaac 策略評估與真機 WebSocket 串接。' },
+    air: { title: 'CFD 氣流模擬', url: 'thermal.html?mode=air', tag: '流體力學', todo: '切換顯示「溫度純量」進入廠房熱流模式，或挑戰 Photo-to-CFD 照片虛擬風洞。' },
+    thermal: { title: '廠房熱流數位孿生原型', url: 'thermal.html?mode=thermal', tag: '熱流模擬', todo: '升級到 WebGPU 三維熱傳模擬，體驗真正三維空間的熱擴散與對流！' },
+    hvac: { title: '空調配置比較', url: 'thermal.html?mode=hvac', tag: '空調優化', todo: '用一鍵左右送風對照後，前往 AI 智慧工廠觀察多機台排程熱負載。' },
+    wind: { title: '虛擬風洞尾流觀測', url: 'thermal.html?mode=wind', tag: '風洞實驗', todo: '拍一張物體照片丟進 Photo-to-CFD，立刻生成你的專屬虛擬風洞。' },
+    engineering: { title: 'OpenFOAM 工程案例與 AI 工具鏈', url: 'engineering.html', tag: '工程求解', todo: '將 Reynolds 數估計參數套用到 D2Q9 虛擬風洞或 WebGPU 3D 熱傳驗證。' },
+    thermal3d: { title: 'WebGPU 三維熱傳模擬', url: 'thermal3d.html', tag: 'WebGPU 3D', todo: '對比二維廠房熱流與 Photo-to-CFD，體驗 GPU 平行數值計算威力。' },
+    photo: { title: 'Photo-to-CFD 照片到虛擬風洞', url: 'photo-cfd.html', tag: '影像轉 CFD', todo: '也可以挑戰 3D 資產的 NVIDIA 5-Step SimReady 管線，把模型變成機器人資產。' },
+    slam: { title: 'SLAM 建圖探索', url: 'lab.html?id=slam', tag: '自主導航', todo: '取得環境地圖後，試試用群體智慧 (Fleet) 讓多台機器人同時避讓穿梭。' },
+    learn: { title: '機器人學習競技場 (Q-learning)', url: 'lab.html?id=learn', tag: '強化學習入門', todo: '見識過表格 Q-learning，接著到 256 隻小鴨 GPU 平行 RL 牆看規模化訓練！' },
+    data: { title: '合成資料工廠', url: 'lab.html?id=data', tag: '合成資料', todo: '把 Domain Randomization 應用到 LeIsaac 策略評估與 SimReady 資產管線。' },
+    vla: { title: 'VLA 視覺語言動作實驗室', url: 'vla.html', tag: 'VLA 模型', todo: '升級到 Gemini Robotics 具身展示廳，或體驗 Skild S1 少樣本 In-Context Learning。' },
+    tactile: { title: 'GelSight 視觸覺防滑落實驗室', url: 'tactile.html', tag: '視觸覺感測', todo: '搭配 Soft Body 草莓抓取或 Allegro 16-DOF 靈巧手挑戰精細力控。' },
+    gemini: { title: 'Gemini Robotics 具身推理展示廳', url: 'gemini-robotics.html', tag: '具身 VLM', todo: '對比 Meta V-JEPA 2 × NVIDIA Cosmos 世界模型與 Skild S1 少樣本適應！' },
+    incontext: { title: 'Skild S1 少樣本 In-Context Learning', url: 'in-context.html', tag: '少樣本適應', todo: '將情境示範與 UMI 手持採集、VLA 動作區塊結合，比較跨任務遷移能力。' },
+    leisaac: { title: 'LeRobot EnvHub × NVIDIA LeIsaac', url: 'leisaac-hub.html', tag: '策略評估', todo: '到 XLeRobot 第一人稱實驗室親自遙操作，或用 World Models 預演失敗案例。' },
+    world_models: { title: 'World Models (V-JEPA 2 × Cosmos)', url: 'world-models.html', tag: '物理世界模型', todo: '拖放障礙物測試 3 條平行宇宙後，到 Gemini Robotics 展示廳看多機規劃。' },
+    parallel_rl: { title: '256 隻小鴨 GPU 平行 RL 牆', url: 'parallel-rl.html', tag: '平行強化學習', todo: '到 Pollen MicroDuck 單機模擬器用鍵盤 WASD 親自測試抗干擾恢復！' },
+    world: { title: '文字生成模擬世界', url: 'worldforge/index.html', tag: '場景生成', todo: '場景生成後，利用 NVIDIA 5-Step SimReady 管線為物件加入物理材質與凸包。' },
+    asset: { title: 'SimReady 資產工作室', url: 'worldforge/index.html', tag: '剛體資產', todo: '進階體驗 NVIDIA 5-Step SimReady 管線（CoACD 凸分解 + Drop & Settle 驗證）。' },
+    fleet: { title: '群體智慧多代理避讓', url: 'lab.html?id=fleet', tag: '多代理協作', todo: '延伸到 AI 智慧工廠排程，比較多機台動態派工與交通壅塞控制。' },
+    factory: { title: 'AI 智慧工廠', url: 'lab.html?id=factory', tag: '數位孿生', todo: '搭配廠房熱流數位孿生與工業機械手臂工作室，完整規劃智慧產線。' },
+    simready_pipeline: { title: 'NVIDIA 5-Step SimReady 管線', url: 'simready-pipeline.html', tag: 'SimReady 標準', todo: '把校準好的資產放進 LeIsaac 策略評估或 XLeRobot 居家場景測試抓取！' }
+  };
+
+  const NEXT_MAP = {
+    lab01: ['so101', 'softgrasp', 'simready_pipeline'],
+    arm: ['so101', 'hand', 'industrial_arms'],
+    drive: ['slam', 'fleet', 'world_models'],
+    human: ['humanoid_arena', 'microduck', 'quadruped'],
+    drone: ['quadrotor', 'gap', 'slam'],
+    gap: ['simready_pipeline', 'leisaac', 'world_models'],
+    hand: ['dexhand', 'xlerobot', 'so101'],
+    so101: ['bimanual', 'xlerobot', 'gemini'],
+    softgrasp: ['tactile', 'dexhand', 'lab01'],
+    microduck: ['parallel_rl', 'beat_party', 'gemini'],
+    quadruped: ['gemini', 'beat_party', 'humanoid_arena'],
+    bimanual: ['xlerobot', 'umi', 'so101'],
+    quadrotor: ['drone', 'fleet', 'slam'],
+    dexhand: ['tactile', 'hand', 'beat_party'],
+    umi: ['incontext', 'leisaac', 'bimanual'],
+    humanoid_arena: ['microduck', 'quadruped', 'gemini'],
+    industrial_arms: ['simready_pipeline', 'so101', 'factory'],
+    beat_party: ['microduck', 'quadruped', 'xlerobot'],
+    xlerobot: ['leisaac', 'umi', 'bimanual'],
+    air: ['thermal', 'wind', 'photo'],
+    thermal: ['hvac', 'thermal3d', 'factory'],
+    hvac: ['thermal', 'thermal3d', 'air'],
+    wind: ['photo', 'engineering', 'air'],
+    engineering: ['wind', 'thermal3d', 'photo'],
+    thermal3d: ['thermal', 'photo', 'engineering'],
+    photo: ['wind', 'thermal3d', 'simready_pipeline'],
+    slam: ['fleet', 'drive', 'quadrotor'],
+    learn: ['parallel_rl', 'vla', 'incontext'],
+    data: ['simready_pipeline', 'leisaac', 'umi'],
+    vla: ['gemini', 'incontext', 'world_models'],
+    tactile: ['softgrasp', 'dexhand', 'umi'],
+    gemini: ['world_models', 'vla', 'xlerobot'],
+    incontext: ['vla', 'umi', 'gemini'],
+    leisaac: ['xlerobot', 'simready_pipeline', 'parallel_rl'],
+    world_models: ['gemini', 'parallel_rl', 'gap'],
+    parallel_rl: ['microduck', 'learn', 'leisaac'],
+    world: ['simready_pipeline', 'fleet', 'factory'],
+    asset: ['simready_pipeline', 'lab01', 'industrial_arms'],
+    fleet: ['factory', 'slam', 'quadrotor'],
+    factory: ['thermal', 'industrial_arms', 'fleet'],
+    simready_pipeline: ['leisaac', 'industrial_arms', 'xlerobot'],
+    home: ['xlerobot', 'gemini', 'world_models']
+  };
+
+  const nextKeys = NEXT_MAP[id] || ['xlerobot', 'gemini', 'world_models'];
+  const prefix = /\/worldforge(\/|$)/.test(location.pathname) ? '../' : '';
+  const allOtherKeys = Object.keys(LAB_LINKS).filter(k => k !== id);
+  const randomKey = allOtherKeys[Math.floor(Math.random() * allOtherKeys.length)] || 'xlerobot';
+
+  const nextSectionHtml =
+    '<div class="tir-next-wrap">' +
+      '<div class="tir-next-head">' +
+        '<div class="tir-heading" style="margin:0">延伸閱讀：我還可以做什麼（下一步互動挑戰）</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '<a class="btn ghost" style="font-size:.8rem;padding:5px 10px" href="' + prefix + LAB_LINKS[randomKey].url + '">🎲 隨機探索下一個 Lab</a>' +
+          '<a class="btn ghost" style="font-size:.8rem;padding:5px 10px" href="' + prefix + 'index.html#labs">📚 全部 41 個實驗</a>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tir-next-grid">' +
+        nextKeys.map(k => {
+          const item = LAB_LINKS[k];
+          if (!item) return '';
+          return '<a class="tir-next-card" href="' + prefix + item.url + '">' +
+            '<div><span class="tir-next-tag">' + esc(item.tag) + '</span>' +
+            '<div class="tir-next-title">' + esc(item.title) + '</div></div>' +
+            '<div class="tir-next-todo">' + esc(item.todo) + '</div>' +
+            '<div class="tir-next-go">前往挑戰 →</div>' +
+          '</a>';
+        }).join('') +
+      '</div>' +
+    '</div>';
 
   const ref = RESEARCH_REFS[id] || RESEARCH_REFS.home;
   const researchHtml =
@@ -952,6 +1078,7 @@
   info.innerHTML =
     '<h3>技術與模組套件</h3>' +
     '<p>JavaScript · ' + esc(m[id] || m.home) + '</p>' +
+    nextSectionHtml +
     researchHtml +
     '<div class="tir-card" style="margin:14px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">' +
       '<div><strong style="color:#a9ec70;font-size:.9rem">GitBook 講義互動內嵌（?embed=1）</strong><div style="font-size:.8rem;color:#94a3b8;margin-top:2px">一鍵嵌入到 CAVEDU GitBook 教材，自動隱藏頁首並保留完整 3D 模擬與控制台。</div></div>' +
