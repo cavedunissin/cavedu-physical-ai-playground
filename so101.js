@@ -752,6 +752,47 @@ function frame(now) {
 }
 
 requestAnimationFrame(frame);
+
+// --- Fun Easter Egg Hook: Christmas Tree SO-101 Skin ---
+(() => {
+  let xmasOn = false;
+  const savedMats = new Map();
+  let starGroup = null;
+  const xmasColors = [0xdc2626, 0x16a34a, 0xfacc15, 0x15803d, 0xef4444];
+  window.__CAVEDU_FUN_HOOK__ = (active) => {
+    xmasOn = typeof active === 'boolean' ? active : !xmasOn;
+    let idx = 0;
+    threeScene.traverse((obj) => {
+      if (!obj.isMesh || obj.geometry?.type === 'PlaneGeometry' || obj.geometry?.type === 'CylinderGeometry' && obj.position.y < 0) return;
+      if (obj === floor || obj === basePad || obj === baseRing) return;
+      if (!savedMats.has(obj)) savedMats.set(obj, obj.material);
+      if (xmasOn) {
+        const col = xmasColors[idx++ % xmasColors.length];
+        obj.material = new THREE.MeshPhysicalMaterial({
+          color: col,
+          emissive: col,
+          emissiveIntensity: col === 0xfacc15 ? 0.35 : 0.14,
+          roughness: 0.25,
+          metalness: 0.45,
+          clearcoat: 0.8
+        });
+      } else {
+        obj.material = savedMats.get(obj);
+      }
+    });
+    if (xmasOn && !starGroup) {
+      starGroup = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.032, 0),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.9 })
+      );
+      starGroup.position.set(0, 0.42, 0);
+      threeScene.add(starGroup);
+    }
+    if (starGroup) starGroup.visible = xmasOn;
+    return xmasOn;
+  };
+})();
+
 addEventListener('pagehide', () => {
   stop();
   clearRobotMeshes();

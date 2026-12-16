@@ -1,0 +1,184 @@
+(() => {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('embed') === '1') return;
+
+  const techScript = document.querySelector('script[src*="tech-info.js"]');
+  let id = techScript?.dataset?.lab || 'home';
+  if (id === 'dynamic') id = qs.get('id') || 'arm';
+  if (id === 'thermal-mode') id = qs.get('mode') || 'thermal';
+
+  const EGGS = {
+    so101: { label: '🎄 聖誕樹紅綠金塗裝', sound: 'chime', effect: 'snow', quote: 'SO-101 聖誕樹限定版啟動！頂端已掛上許願星星 ✨' },
+    microduck: { label: '🎅 幫小鴨戴聖誕帽', sound: 'quack', effect: 'confetti', quote: '呱呱！MicroDuck 戴上聖誕帽，平衡感 +100%（心理作用）🦆' },
+    quadruped: { label: '🦌 變身聖誕麋鹿犬', sound: 'chime', effect: 'snow', quote: 'Unitree Go2 魯道夫模式：紅鼻子防撞雷達已亮起！' },
+    xlerobot: { label: '🕶️ 居家摸魚派對模式', sound: 'boing', effect: 'confetti', quote: 'XLeRobot 戴上墨鏡：今天不擦桌子，直接開冰箱慶祝！' },
+    gemini: { label: '🤪 中二病翻譯模式', sound: 'laser', effect: 'neon', quote: '「這不是橘色方塊，這是封印著強大重力的遠古聖物！」' },
+    parallel_rl: { label: '👑 黃金作弊鴨模式', sound: 'quack', effect: 'confetti', quote: '256 隻小鴨同時發現：只要原地抽搐就能刷到 +999 分！' },
+    beat_party: { label: '🪩 霓虹失控迪斯可', sound: 'chime', effect: 'neon', quote: 'BPM 突破天際！全體機器人進入週末狂熱狀態！' },
+    mug_haptics: { label: '☕ 咖啡拉花彩蛋盃', sound: 'chime', effect: 'confetti', quote: '小心別摔破！這杯模擬拿鐵裡有滿滿的彈簧阻尼泡沫！' },
+    world_models: { label: '🔮 平行宇宙開掛眼鏡', sound: 'laser', effect: 'neon', quote: 'V-JEPA 2 表示：第 3 條時間線裡方塊自己飛進去了！' },
+    simready_pipeline: { label: '🧱 零重力漂浮資產檢查', sound: 'boing', effect: 'confetti', quote: 'DROP & SETTLE 警告：有人忘記開重力，馬克杯飄走啦！' },
+    softgrasp: { label: '🍓 超Q彈果凍草莓', sound: 'boing', effect: 'confetti', quote: '草莓硬度調成 Q 彈軟糖模式，夾太大力會彈飛喔！' },
+    tactile: { label: '🖐️ 觸覺搔癢模式', sound: 'boing', effect: 'confetti', quote: 'GelSight 回報：物體表示好癢，請輕拿輕放！' },
+    dexhand: { label: '🤘 搖滾手勢彩蛋', sound: 'laser', effect: 'neon', quote: '16 自由度全部比出 🤘 搖滾手勢（心意已送達）！' },
+    bimanual: { label: '🥢 左右手互搏模式', sound: 'boing', effect: 'confetti', quote: '左臂跟右臂決定自己猜拳決定誰拿方塊 ✌️' },
+    umi: { label: '🎥 Vlog 網美手持模式', sound: 'chime', effect: 'confetti', quote: 'Diffusion Policy 已學會用最優雅的角度自拍夾爪！' },
+    humanoid_arena: { label: '🕺 人形機器人熱身操', sound: 'chime', effect: 'confetti', quote: 'G1 × Apollo × H1 聯合宣布：工程師也要記得起來伸展！' },
+    industrial_arms: { label: '🦾 下班倒數加速模式', sound: 'laser', effect: 'neon', quote: 'UR10e 週五下午 5:59 的手速自動提升 300%！' },
+    air: { label: '🌈 極光彩虹風場', sound: 'chime', effect: 'neon', quote: '這不是層流，這是極光在風洞裡跳舞！' },
+    thermal: { label: '🔥 過熱泡麵模式', sound: 'boing', effect: 'snow', quote: '警告：伺服器太燙了，可以順便泡一碗來一客！' },
+    hvac: { label: '❄️ 凍僵企鵝冷氣房', sound: 'chime', effect: 'snow', quote: '冷氣開太強啦！室內飄雪中（冷氣費由老闆支付）❄️' },
+    wind: { label: '🌬️ 超級颱風風洞', sound: 'laser', effect: 'snow', quote: '雷諾數爆表！卡門渦街正在幫圓柱吹吹風！' },
+    thermal3d: { label: '🧊 WebGPU 賽博霓虹方塊', sound: 'laser', effect: 'neon', quote: 'GPU 核心表示：算這麼漂亮的三維熱傳好溫暖呀！' },
+    photo: { label: '📸 靈魂畫師虛擬風洞', sound: 'chime', effect: 'confetti', quote: '不管是馬克杯還是貓咪照片，通通丟進風洞測風阻！' },
+    engineering: { label: '🧑‍🔬 神秘咒語 solver 模式', sound: 'laser', effect: 'neon', quote: '殘差不收斂？試著對螢幕誠心喊三次 simpleFoam！' },
+    arm: { label: '🤖 機器手臂伸懶腰', sound: 'boing', effect: 'confetti', quote: '連桿說：我今天就是不想碰到那個目標點 😜' },
+    drive: { label: '🏎️ 拓海排水溝過彎', sound: 'laser', effect: 'neon', quote: 'PID 增益調滿！自動駕駛正在表演極限飄移！' },
+    human: { label: '🤸 雜技平衡挑戰', sound: 'boing', effect: 'confetti', quote: '重心投影警告：再往前傾 1 度就要表演前滾翻囉！' },
+    drone: { label: '🐝 蜜蜂採蜜定高模式', sound: 'boing', effect: 'confetti', quote: 'PD 控制器嗡嗡叫：起風了，快抓住我的高度誤差！' },
+    gap: { label: '🌀 平行宇宙重力誤差', sound: 'laser', effect: 'neon', quote: '模擬器裡都很完美，直到你把電池裝上真機的那一刻…' },
+    slam: { label: '🗺️ 路痴機器人探險', sound: 'boing', effect: 'confetti', quote: '佔據網格已繪製 80%，但機器人依然不知道自己在找什麼。' },
+    learn: { label: '🎰 拉霸機 Q-learning', sound: 'chime', effect: 'confetti', quote: 'Exploration = 1.0！今天全憑直覺亂走就對了！' },
+    data: { label: '📦 找不到貓咪的標註框', sound: 'chime', effect: 'confetti', quote: 'Domain Randomization 啟動：連地板都換成賽博龐克色！' },
+    fleet: { label: '🚗 台北忠孝東路塞車模擬', sound: 'boing', effect: 'confetti', quote: '8 台機器人決定在十字路口互相禮讓到天荒地老…' },
+    factory: { label: '🏭 週一症候群產線', sound: 'boing', effect: 'confetti', quote: '工作站 2 號宣布喝咖啡休息 5 分鐘，請改派其他線！' },
+    vla: { label: '🗣️ 聽不懂人話 VLA', sound: 'laser', effect: 'neon', quote: '使用者說「拿蘋果」，VLA 決定先原地思考人生 3 秒。' },
+    incontext: { label: '🧙 魔法少樣本記憶', sound: 'chime', effect: 'neon', quote: 'Skild S1 看一眼就會：比期末考前抱佛腳還強！' },
+    leisaac: { label: '🧪 凌晨三點訓練夜', sound: 'chime', effect: 'snow', quote: 'Isaac Lab 跑 4096 個環境，電腦風扇正在起飛中 🛫' },
+    hand: { label: '🪄 隔空施法控制術', sound: 'chime', effect: 'confetti', quote: 'MediaPipe 偵測到你的雙手：去吧，機械臂，使出抓抓功！' },
+    quadrotor: { label: '🛸 外星飛碟穿環秀', sound: 'laser', effect: 'neon', quote: '這不是四軸無人機，這是剛從 51 區飛出來的飛碟！' },
+    lab01: { label: '🧱 積木拆遷大隊', sound: 'boing', effect: 'confetti', quote: 'Rapier3D 物理引擎：沒有什麼是一次暴力碰撞解決不了的！' },
+    world: { label: '🗺️ 迷宮設計師之怒', sound: 'boing', effect: 'confetti', quote: '把整個世界塞滿障礙物，考驗 A* 演算法的極限！' },
+    asset: { label: '🪶 超輕量羽毛鐵塊', sound: 'boing', effect: 'confetti', quote: '把鐵塊質量設成 0.01 kg，看它被輕輕一碰就飛上天！' }
+  };
+
+  const egg = EGGS[id] || { label: '🎁 神秘無用彩蛋', sound: 'chime', effect: 'confetti', quote: '恭喜觸發無用趣味彩蛋！實驗心情 +100 ✨' };
+  let active = false;
+  let audioCtx = null;
+  let particleInterval = null;
+
+  function playFunSound(type) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t = audioCtx.currentTime;
+
+      if (type === 'quack') {
+        for (let k = 0; k < 2; k++) {
+          const t0 = t + k * 0.14;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(340, t0);
+          osc.frequency.exponentialRampToValueAtTime(190, t0 + 0.1);
+          g.gain.setValueAtTime(0.14, t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.12);
+        }
+      } else if (type === 'laser') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(880, t);
+        osc.frequency.exponentialRampToValueAtTime(160, t + 0.22);
+        g.gain.setValueAtTime(0.15, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      } else if (type === 'boing') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(180, t);
+        osc.frequency.exponentialRampToValueAtTime(520, t + 0.18);
+        g.gain.setValueAtTime(0.18, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.24);
+      } else {
+        // Festive 3-note chime
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const t0 = t + i * 0.08;
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.12, t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.26);
+        });
+      }
+    } catch {}
+  }
+
+  const st = document.createElement('style');
+  st.textContent =
+    '.fun-egg-fab{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.55);color:#fef08a;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,.45);backdrop-filter:blur(8px);transition:transform .15s,background .15s,border-color .15s}' +
+    '.fun-egg-fab:hover{transform:translateY(-2px) scale(1.03);border-color:#fde047}' +
+    '.fun-egg-fab.active{background:linear-gradient(135deg,#dc2626,#16a34a);color:#fff;border-color:#fef08a}' +
+    '.fun-egg-toast{position:fixed;right:18px;bottom:64px;z-index:9999;max-width:300px;padding:10px 14px;border-radius:12px;background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.45);color:#f8fafc;font-size:12.5px;line-height:1.45;box-shadow:0 10px 28px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}' +
+    '.fun-egg-toast.show{opacity:1;transform:translateY(0)}' +
+    '.fun-particle{position:fixed;top:-24px;z-index:9998;pointer-events:none;font-size:18px;animation:fun-fall 3.2s linear forwards}' +
+    '@keyframes fun-fall{to{transform:translateY(105vh) rotate(360deg);opacity:.2}}' +
+    'body.fun-neon-filter canvas{filter:hue-rotate(155deg) saturate(1.45) contrast(1.08)}';
+  document.head.append(st);
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'fun-egg-fab';
+  btn.textContent = egg.label;
+  document.body.append(btn);
+
+  const toast = document.createElement('div');
+  toast.className = 'fun-egg-toast';
+  document.body.append(toast);
+
+  let toastTimer = null;
+  function showFunToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3600);
+  }
+
+  function spawnParticle(mode) {
+    const el = document.createElement('span');
+    el.className = 'fun-particle';
+    const glyphs = mode === 'snow' ? ['❄️', '🎄', '✨', '⭐'] : ['🦆', '🎉', '✨', '🎁', '🪩'];
+    el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+    el.style.left = Math.random() * 96 + 'vw';
+    el.style.animationDuration = (2.2 + Math.random() * 1.8) + 's';
+    document.body.append(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+
+  btn.addEventListener('click', () => {
+    active = !active;
+    btn.classList.toggle('active', active);
+
+    // Trigger 3D scene hook if available (SO-101 Christmas tree, MicroDuck Santa hat, Go2 antlers)
+    if (typeof window.__CAVEDU_FUN_HOOK__ === 'function') {
+      try { window.__CAVEDU_FUN_HOOK__(active); } catch {}
+    }
+
+    if (egg.effect === 'neon') {
+      document.body.classList.toggle('fun-neon-filter', active);
+    }
+
+    clearInterval(particleInterval);
+    if (active) {
+      playFunSound(egg.sound);
+      showFunToast(egg.quote);
+      for (let i = 0; i < 8; i++) setTimeout(() => spawnParticle(egg.effect), i * 110);
+      particleInterval = setInterval(() => spawnParticle(egg.effect), 420);
+    } else {
+      showFunToast('已恢復正常嚴肅科學家模式 🔬');
+    }
+  });
+})();

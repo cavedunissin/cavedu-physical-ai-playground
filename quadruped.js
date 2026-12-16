@@ -870,6 +870,38 @@ function animate(now) {
 loadGo2Meshes();
 requestAnimationFrame(animate);
 
+// --- Fun Easter Egg Hook: Go2 Reindeer Antlers + Red Nose ---
+(() => {
+  let reindeer = null;
+  let activeState = false;
+  window.__CAVEDU_FUN_HOOK__ = (active) => {
+    activeState = typeof active === 'boolean' ? active : !activeState;
+    if (!reindeer) {
+      reindeer = new THREE.Group();
+      const nose = new THREE.Mesh(
+        new THREE.SphereGeometry(0.026, 16, 14),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9 })
+      );
+      nose.position.set(0.32, 0.03, 0);
+      const antlerMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 });
+      for (const side of [-1, 1]) {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.16, 10), antlerMat);
+        stem.position.set(0.20, 0.14, side * 0.065);
+        stem.rotation.x = side * 0.35;
+        stem.rotation.z = -0.25;
+        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.09, 8), antlerMat);
+        fork.position.set(0.23, 0.19, side * 0.095);
+        fork.rotation.x = side * 0.85;
+        reindeer.add(stem, fork);
+      }
+      reindeer.add(nose);
+      bodyGroup.add(reindeer);
+    }
+    reindeer.visible = activeState;
+    return activeState;
+  };
+})();
+
 addEventListener('pagehide', () => {
   envRT.dispose();
   renderer.dispose();

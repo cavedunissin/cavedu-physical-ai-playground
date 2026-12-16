@@ -4,6 +4,11 @@
     s.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../i18n.js' : 'i18n.js';
     document.head.append(s);
   }
+  if (!document.querySelector('script[src*="fun-eggs.js"]')) {
+    const fe = document.createElement('script');
+    fe.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../fun-eggs.js?v=1' : 'fun-eggs.js?v=1';
+    document.head.append(fe);
+  }
 
   const qs = new URLSearchParams(location.search);
   const isEmbed = qs.get('embed') === '1';
@@ -67,6 +72,7 @@
     parallel_rl: 'Three.js InstancedMesh (256 Envs)、PPO 平行強化學習概念、Reward Hacking 視覺化',
     beat_party: 'Three.js PBR、SO-101/Go2/MicroDuck/Allegro 官方模型、Web Audio 合成器、即時麥克風 FFT',
     xlerobot: 'Three.js PBR、雙官方 SO-101 STL、MediaPipe 雙手 (numHands=2) 遙操作、第一人稱頭部視角',
+    mug_haptics: 'Three.js 0.169.0 (GLTFLoader / USDZLoader)、MediaPipe HandLandmarker (numHands=2)、彈簧阻尼力回饋、Web Audio 陶瓷音效',
     home: 'HTML、CSS、JavaScript、GitHub Pages'
   };
 
@@ -970,6 +976,7 @@
     gemini: { title: 'Gemini Robotics 具身推理展示廳', url: 'gemini-robotics.html', tag: '具身 VLM', todo: '對比 Meta V-JEPA 2 × NVIDIA Cosmos 世界模型與 Skild S1 少樣本適應！' },
     incontext: { title: 'Skild S1 少樣本 In-Context Learning', url: 'in-context.html', tag: '少樣本適應', todo: '將情境示範與 UMI 手持採集、VLA 動作區塊結合，比較跨任務遷移能力。' },
     leisaac: { title: 'LeRobot EnvHub × NVIDIA LeIsaac', url: 'leisaac-hub.html', tag: '策略評估', todo: '到 XLeRobot 第一人稱實驗室親自遙操作，或用 World Models 預演失敗案例。' },
+    mug_haptics: { title: '3D 馬克杯擬真力回饋工作室', url: 'mug-haptics.html', tag: 'Pseudo-Haptics', todo: '用雙手隔空把玩並體驗重量阻尼與陶瓷音效，也可結合 5-Step SimReady 管線測試資產！' },
     world_models: { title: 'World Models (V-JEPA 2 × Cosmos)', url: 'world-models.html', tag: '物理世界模型', todo: '拖放障礙物測試 3 條平行宇宙後，到 Gemini Robotics 展示廳看多機規劃。' },
     parallel_rl: { title: '256 隻小鴨 GPU 平行 RL 牆', url: 'parallel-rl.html', tag: '平行強化學習', todo: '到 Pollen MicroDuck 單機模擬器用鍵盤 WASD 親自測試抗干擾恢復！' },
     world: { title: '文字生成模擬世界', url: 'worldforge/index.html', tag: '場景生成', todo: '場景生成後，利用 NVIDIA 5-Step SimReady 管線為物件加入物理材質與凸包。' },
@@ -999,6 +1006,7 @@
     industrial_arms: ['simready_pipeline', 'so101', 'factory'],
     beat_party: ['microduck', 'quadruped', 'xlerobot'],
     xlerobot: ['leisaac', 'umi', 'bimanual'],
+    mug_haptics: ['dexhand', 'tactile', 'simready_pipeline'],
     air: ['thermal', 'wind', 'photo'],
     thermal: ['hvac', 'thermal3d', 'factory'],
     hvac: ['thermal', 'thermal3d', 'air'],

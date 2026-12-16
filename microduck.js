@@ -1340,6 +1340,44 @@ if (_visionParam && ['rgb', 'semantic', 'depth', 'part'].includes(_visionParam))
 
 requestAnimationFrame(animate);
 
+// --- Fun Easter Egg Hook: MicroDuck Santa Hat ---
+(() => {
+  let hatMesh = null;
+  let hatOn = false;
+  window.__CAVEDU_FUN_HOOK__ = (active) => {
+    hatOn = typeof active === 'boolean' ? active : !hatOn;
+    if (!hatMesh) {
+      hatMesh = new THREE.Group();
+      const brim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.042, 0.011, 10, 24),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+      );
+      brim.rotation.x = Math.PI / 2;
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.04, 0.095, 20),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 })
+      );
+      cone.position.y = 0.048;
+      cone.rotation.z = -0.18;
+      const pom = new THREE.Mesh(
+        new THREE.SphereGeometry(0.014, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
+      );
+      pom.position.set(0.018, 0.095, 0);
+      hatMesh.add(brim, cone, pom);
+      const headNode = (typeof jointMap !== 'undefined' && (jointMap.get('head_pitch') || jointMap.get('neck_pitch'))) || robotRoot;
+      if (headNode === robotRoot) {
+        hatMesh.position.set(0, 0.34, 0.02);
+      } else {
+        hatMesh.position.set(0, 0.085, 0.01);
+      }
+      headNode.add(hatMesh);
+    }
+    hatMesh.visible = hatOn;
+    return hatOn;
+  };
+})();
+
 addEventListener('pagehide', () => {
   envRT.dispose();
   renderer.dispose();

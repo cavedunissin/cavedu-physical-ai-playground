@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>3D 馬克杯擬真力回饋與雙手追蹤工作室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .mug-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .mug-header-row p { margin-bottom: 0; }
+    .mug-stage {
+      position: relative;
+      height: 540px;
+      min-height: 400px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 50% 35%, #152234 0%, #091018 100%);
+      overflow: hidden;
+    }
+    .mug-stage #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: transparent;
+    }
+    .hud-top-left, .hud-top-right {
+      position: absolute;
+      top: 14px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-top-left { left: 14px; }
+    .hud-top-right { right: 14px; }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--fg);
+      background: rgba(8, 14, 22, 0.78);
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      backdrop-filter: blur(8px);
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(169, 236, 112, 0.75);
+    }
+    .cam-pip {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      width: 224px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 184, 209, 0.28);
+      background: rgba(8, 14, 22, 0.9);
+      overflow: hidden;
+      z-index: 6;
+    }
+    .cam-pip.collapsed .cam-pip-body { display: none; }
+    .cam-pip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(148, 184, 209, 0.16);
+    }
+    .cam-pip-body {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #060a10;
+    }
+    #webcam-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: block;
+    }
+    #hand-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      pointer-events: none;
+    }
+    .cam-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 10px;
+    }
+    .cam-placeholder.hidden { display: none; }
+    .drop-hint {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(8, 14, 22, 0.82);
+      border: 2px dashed #38bdf8;
+      border-radius: 14px;
+      z-index: 10;
+      font-size: 16px;
+      font-weight: 700;
+      color: #7dd3fc;
+      pointer-events: none;
+    }
+    .drop-hint.show { display: grid; }
+    .stage-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .tele-box {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .tele-box small { display: block; font-size: 10.5px; color: var(--muted); }
+    .tele-box b { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="mug-header-row">
+      <div>
+        <small>PSEUDO-HAPTICS · MEDIAPIPE DUAL-HAND · PHOTO-TO-3D MUG</small>
+        <h2>3D 馬克杯擬真力回饋與雙手追蹤工作室</h2>
+        <p>在瀏覽器利用 Webcam 雙手 21 關節抓取、旋轉與拋接 3D 馬克杯，體驗彈簧阻尼重量感、撞擊微震動、接觸壓力光圈與 Web Audio 陶瓷撞擊聲；也支援上傳照片貼圖或拖曳匯入 `.glb`/`.usdz`（無 Webcam 時按住 <code>Shift</code> + 左鍵拖曳）。</p>
+      </div>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div id="viewport-wrap" class="mug-stage">
+          <canvas id="scene"></canvas>
+          <div class="hud-top-left">
+            <span class="hud-pill"><span class="hud-dot"></span><span id="hud-state">IDLE · 等待抓取</span></span>
+          </div>
+          <div class="hud-top-right">
+            <span class="hud-pill" id="hud-mode">Web Studio Ready</span>
+          </div>
+          <div id="dropzone" class="drop-hint">放開滑鼠以載入 .glb / .gltf / .usdz 或杯子照片</div>
+
+          <div id="cam-wrap" class="cam-pip collapsed">
+            <div class="cam-pip-head">
+              <span>Webcam 雙手骨架</span>
+              <button id="btn-cam-toggle" type="button" class="ghost" style="padding:1px 6px;font-size:11px">▾</button>
+            </div>
+            <div class="cam-pip-body">
+              <video id="webcam-video" playsinline autoplay muted></video>
+              <canvas id="hand-overlay"></canvas>
+              <div id="cam-placeholder" class="cam-placeholder">點擊「啟動 Webcam」<br>進行雙手隔空把玩</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="btn-webcam">🖐️ 啟動 Webcam 雙手追蹤</button>
+            <button id="btn-photo" class="secondary">📷 照片轉貼圖 3D 杯</button>
+            <button id="btn-import" class="secondary">📦 匯入 GLB / USDZ</button>
+            <button id="btn-drop-test" class="ghost">💥 測試落下撞擊</button>
+            <button id="btn-reset" class="ghost">↺ 重置</button>
+          </div>
+          <span id="status-msg" style="font-size:12px;color:var(--muted)">按住 Shift + 滑鼠左鍵可直接拖曳測試</span>
+        </div>
+
+        <input id="input-photo" type="file" accept="image/*" capture="environment" class="sr-only">
+        <input id="input-model" type="file" accept=".glb,.gltf,.usdz" class="sr-only">
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>力回饋微調控制台</h3>
+          <span class="mode-pill" id="asset-badge">PBR 陶瓷杯</span>
+        </div>
+
+        <div class="console-section">
+          <label><span class="slider-head"><span>杯子重量（阻尼係數）</span><output id="val-weight">0.55</output></span>
+            <input id="slider-weight" type="range" min="0.15" max="1.00" step="0.05" value="0.55">
+          </label>
+          <label><span class="slider-head"><span>撞擊震動強度</span><output id="val-shake">1.00</output></span>
+            <input id="slider-shake" type="range" min="0.00" max="2.00" step="0.05" value="1.00">
+          </label>
+          <label><span class="slider-head"><span>捏合抓取閾值</span><output id="val-pinch">0.065</output></span>
+            <input id="slider-pinch" type="range" min="0.035" max="0.110" step="0.005" value="0.065">
+          </label>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tele-box"><small>手部深度 Z</small><b id="tele-depth">-- m</b></div>
+          <div class="tele-box"><small>捏合距離</small><b id="tele-pinch">--</b></div>
+          <div class="tele-box"><small>指尖接觸壓力</small><b id="tele-pressure">0%</b></div>
+          <div class="tele-box"><small>碰撞次數</small><b id="tele-impacts">0</b></div>
+        </div>
+
+        <div class="console-section" style="margin-top:12px">
+          <small class="section-label">選填：連接本機 FastAPI GPU 後端（選用）</small>
+          <input id="backend-url" type="text" placeholder="http://127.0.0.1:8000" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#091018;color:var(--fg);font-size:12px">
+          <p style="font-size:11.5px;color:var(--muted);margin:6px 0 0;line-height:1.45">
+            未填寫或離線時，照片會直接在瀏覽器貼圖成 3D 馬克杯；若需 TripoSR / USD 轉換，可至
+            <a href="https://github.com/cavedunissin/mug-pseudo-haptics-studio" target="_blank" rel="noopener noreferrer">mug-pseudo-haptics-studio ↗</a> 啟動全端版本。
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="mug-haptics.js?v=1"></script>
+  <script src="tech-info.js?v=6" data-lab="mug_haptics"></script>
+</body>
+</html>

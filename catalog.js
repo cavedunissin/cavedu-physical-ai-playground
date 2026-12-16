@@ -386,6 +386,16 @@ const LABS = [
     desc: '以 XLeRobot 頭部攝影機第一人稱視角操作兩支官方 SO-101 機械臂！支援 MediaPipe 雙手同時追蹤，挑戰開冰箱拿飲料、拉抽屜、擦桌面污漬、澆花、摘水果與雙手桌面電子鼓。',
     href: 'xlerobot.html',
     badge: 'NEW · XLeRobot POV'
+  },
+  {
+    id: 'mug_haptics',
+    name: '3D 馬克杯擬真力回饋與雙手追蹤工作室',
+    category: '視聽力回饋與手勢互動',
+    group: 'robotics',
+    tags: ['Pseudo-Haptics', 'MediaPipe 2-Hands', 'GLB / USDZ / Photo'],
+    desc: '用 Webcam 雙手隔空抓取旋轉 3D 馬克杯！體驗彈簧阻尼重量感、撞擊微震動、接觸壓力光圈與 Web Audio 陶瓷撞擊音效，並支援照片貼圖與 GLB/USDZ 匯入。',
+    href: 'mug-haptics.html',
+    badge: 'NEW · Pseudo-Haptics'
   }
 ];
 
@@ -438,7 +448,8 @@ const CAVEDU_REFS = {
   world_models: ['World Models 與 Physical AI 教學', 'https://blog.cavedu.com/?s=Cosmos'],
   parallel_rl: ['Isaac Lab 平行強化學習教學', 'https://blog.cavedu.com/?s=Isaac+Lab'],
   beat_party: ['CAVEDU 機器人互動展演教學', 'https://blog.cavedu.com/?s=robot'],
-  xlerobot: ['SO-101 雙臂與居家機器人教學', 'https://blog.cavedu.com/?s=SO-101']
+  xlerobot: ['SO-101 雙臂與居家機器人教學', 'https://blog.cavedu.com/?s=SO-101'],
+  mug_haptics: ['MediaPipe 與 3D 互動控制教學', 'https://blog.cavedu.com/?s=MediaPipe']
 };
 
 const NVIDIA_REFS = {
@@ -482,7 +493,8 @@ const NVIDIA_REFS = {
   world_models: ['NVIDIA Cosmos World Foundation Models', 'https://www.nvidia.com/en-us/ai/cosmos/'],
   parallel_rl: ['NVIDIA Isaac Lab Parallel RL', 'https://isaac-sim.github.io/IsaacLab/main/'],
   beat_party: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie'],
-  xlerobot: ['Vector-Wangel XLeRobot & MuJoCo-GS-Web', 'https://github.com/Vector-Wangel/XLeRobot']
+  xlerobot: ['Vector-Wangel XLeRobot & MuJoCo-GS-Web', 'https://github.com/Vector-Wangel/XLeRobot'],
+  mug_haptics: ['CAVEDU mug-pseudo-haptics-studio (Full-Stack)', 'https://github.com/cavedunissin/mug-pseudo-haptics-studio']
 };
 
 function resourceLinks(id) {
