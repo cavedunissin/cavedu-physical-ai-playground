@@ -28,6 +28,20 @@
     softgrasp: 'Three.js 0.169.0、ColladaLoader、PBD 質點距離約束、力回授、Q-learning、MediaPipe',
     vla: 'Canvas 2D、平面 IK、Action Chunk、虛擬 224×224 RGB 觀測、Remote JSON Adapter',
     lab01: 'Three.js 0.169.0、Rapier 0.14.0、CCD、120 Hz 子步、運動學夾爪',
+    microduck: 'MuJoCo WASM、雙足步態控制、強化學習策略、姿態穩定',
+    quadruped: 'MuJoCo WASM、四足對角步態、運動控制、姿態估測',
+    bimanual: '雙臂運動學、協同抓取、ACT / Action Chunking、遙操作示範',
+    tactile: '視觸覺感測 (GelSight)、接觸力場估測、滑動偵測、柔順控制',
+    quadrotor: '6-DoF 剛體動力學、微分平坦性、幾何姿態控制、軌跡追蹤',
+    dexhand: '多指靈巧手運動學、在手旋轉 (In-Hand)、接觸力閉合、強化學習',
+    gemini: '多模態視覺語言模型 (VLM)、空間指代 (Pointing)、具身任務規劃、VLA',
+    umi: '手持式夾爪資料採集、魚眼視覺 SLAM、Diffusion Policy、跨本體遷移',
+    incontext: '少樣本情境示範 (Few-Shot)、跨任務提示條件化、視覺軌跡檢索、零權重更新適應',
+    humanoid_arena: '全身控制 (WBC)、雙足步態與操作耦合、多機對照評估、MuJoCo 物理模擬',
+    industrial_arms: '6-DoF 工業臂運動學、碰撞避讓軌跡規劃、cuRobo GPU 最佳化、節拍時間分析',
+    simready_pipeline: 'USD / MJCF / URDF 轉換、CoACD 凸分解、質量與慣性張量校準、PBR 材質驗證',
+    leisaac: 'LeRobot 資料格式、Isaac Lab / MuJoCo 模擬、遙操作與策略評估、Sim-to-Real 工作流',
+    world_models: '潛在空間動態預測、動作條件影片生成、JEPA 表徵學習、想像規劃 (MPC)',
     home: 'HTML、CSS、JavaScript、GitHub Pages'
   };
 
@@ -56,7 +70,21 @@
     photo: ['預設形狀與尾流差異', '旋轉角度與流場變化', '入口速度與流速分布', '背景色差門檻與模型品質', '假設厚度與近似模型', '比較角度功能的使用'],
     softgrasp: ['目標物體材質與安全夾力', '夾爪配置與接觸負荷', '摩擦係數與滑落條件', '力回授 vs 手動開合', '夾力過大的損傷累積', '自動搜尋安全夾力結果', '接觸負荷熱圖判讀', '比較全部夾爪的安全區間'],
     vla: ['預設任務指令與執行結果', 'Action horizon 長度影響', '動作速度與軌跡平滑度', '易損物體（草莓）抓取策略', '單步執行觀察 action chunk', '隨機配置後的任務成功率'],
-    lab01: ['斜面摩擦 μ 與下滑加速度', '自由落體實測 vs 理論落地時間', '夾爪接觸 μ 與抓取成敗', '錯誤 Collider 形狀與懸空高度', '顯示／隱藏 Collision Mesh 比對', 'μ 接近臨界值 0.47 時的靜止條件', '五種形狀的碰撞體線框差異', '放開夾爪後的落回行為']
+    lab01: ['斜面摩擦 μ 與下滑加速度', '自由落體實測 vs 理論落地時間', '夾爪接觸 μ 與抓取成敗', '錯誤 Collider 形狀與懸空高度', '顯示／隱藏 Collision Mesh 比對', 'μ 接近臨界值 0.47 時的靜止條件', '五種形狀的碰撞體線框差異', '放開夾爪後的落回行為'],
+    microduck: ['步態頻率與前進速度', '軀幹俯仰角與平衡穩定性', '地形擾動下的步態回復', '關節阻尼與擺動腿軌跡', '左右轉向偏航控制', '策略推理頻率與 Sim2Real 表現'],
+    quadruped: ['對角小跑 (Trot) 步態相位', '速度指令與足端擺動高度', '外力推擠下的姿態回復', '地形坡度與足端摩擦係數', '軀幹高度與穩定裕度', 'RL 策略 vs 傳統步態控制器'],
+    bimanual: ['左右臂空間協同與避碰', '雙手交接 (Handover) 時序同步', 'Action Chunking 預測長度', '時序集成 (Temporal Ensembling) 平滑度', '非對稱輔助固定與精細操作', '主從遙操作示範資料品質'],
+    tactile: ['法向力與切向剪力分布', '物體滑動 (Slip) 早期偵測', '表面微幾何紋理重建', '閉迴路夾力自適應調整', '高解析度彈性體變形場', '視覺與觸覺多模態融合'],
+    quadrotor: ['四馬達推力與力矩混控矩陣', '位置外迴路與姿態內迴路級聯控制', 'Minimum-Snap 平滑軌跡追蹤', '側風擾動下的姿態傾角補償', '懸停高度與翻滾／俯仰響應', '高機動航點穿越誤差'],
+    dexhand: ['多指力閉合 (Force Closure) 條件', '五指協同在手旋轉物體', '指尖接觸點切換與重抓 (Regrasping)', '高維關節空間控制與肌腱驅動', '視覺-本體感受在手操作策略', '不同物體幾何形狀的泛化能力'],
+    gemini: ['開放詞彙自然語言指令理解', '2D/3D 空間點定位與抓取點推理', '長程多步驟任務拆解與錯誤復原', '未見過物體的零樣本泛化', '高層語意規劃與底層動作控制協作', '安全約束與操作邊界檢核'],
+    umi: ['無機器人本體的手持示範採集', '腕部廣角相機與側鏡立體視角', '相對末端軌跡 (Relative Action) 表示', '擴散策略 (Diffusion Policy) 多模態動作分布', '資料集規模與跨場景零樣本遷移', '延遲補償與動作推論頻率'],
+    incontext: ['示範範例數 (K-shot) 與任務成功率', '無梯度更新下的新技能快速適應', '示範品質與語意相似度影響', '跨物體外觀與空間位置的泛化', '情境視窗長度與動作一致性', '提示示範 vs 微調 (Fine-tuning) 比較'],
+    humanoid_arena: ['不同人形構型（G1 / H1 / Figure）動力學差異', '全身平衡與上肢抓取耦合干擾', '多階段移動操作基準測試', '跌倒偵測與站起回復能力', '關節力矩上限與能耗比較', '雙系統架構 (System 1 / System 2) 延遲'],
+    industrial_arms: ['關節空間插值 vs 笛卡兒直線路徑', '障礙物避讓與碰撞幾何體間隙', '奇異點迴避與關節速度／加速度上限', '多軸協同節拍時間 (Cycle Time) 最佳化', '抓取與放置工作單元佈局', '不同負載與臂展工業臂比較'],
+    simready_pipeline: ['視覺網格與凸分解碰撞體精度權衡', '凹形容器（杯子／盒子）凸分解零件數', '密度、質量與慣性張量自動計算', '關節軸向與限位定義驗證', 'PBR 材質與多光環境一致性', '資產靜態與物理掉落審核測試'],
+    leisaac: ['LeRobot Dataset v2 序列資料結構', '模擬遙操作錄製與自動回放驗證', '視覺領域隨機化 (光影／紋理) 強度', 'ACT / Diffusion / SmolVLA 策略跨場景評估', '低成本 SO-101 模擬與實體關節對齊', '資料集回合數與策略泛化曲線'],
+    world_models: ['動作條件未來影格預測一致性', '長程展開 (Rollout) 下的物理誤差累積', '潛在空間規劃 vs 像素空間生成', '反事實動作推演 (Counterfactual Rollout)', '物體遮擋後的恆常性保持', '世界模型輔助策略評估與資料擴增']
   };
 
   const names = {
@@ -84,7 +112,21 @@
     photo: '照片虛擬風洞',
     softgrasp: '柔性物體夾取實驗室',
     vla: 'VLA 視覺語言動作實驗室',
-    lab01: 'Interactive Lab #01：物理與碰撞'
+    lab01: 'Interactive Lab #01：物理與碰撞',
+    microduck: 'Open Duck Mini 雙足步態實驗室',
+    quadruped: '四足機器人運動控制實驗室',
+    bimanual: '雙臂協作操作實驗室 (ALOHA / ACT)',
+    tactile: '視觸覺感測實驗室 (Visuotactile)',
+    quadrotor: '四旋翼三維軌跡控制實驗室',
+    dexhand: '多指靈巧手實驗室 (Dexterous Hand)',
+    gemini: 'Gemini Robotics 具身推論實驗室',
+    umi: 'UMI 通用操作介面實驗室',
+    incontext: '機器人情境學習實驗室 (In-Context)',
+    humanoid_arena: '人形機器人競技場 (Humanoid Arena)',
+    industrial_arms: '工業機械臂運動規劃實驗室',
+    simready_pipeline: 'SimReady 資產管線實驗室',
+    leisaac: 'LeIsaac 模擬與實機整合實驗室',
+    world_models: '物理世界模型實驗室 (World Models)'
   };
 
   // 參數欄位設定：target 為頁面真實控制項
@@ -350,11 +392,531 @@
   };
   draw(false);
 
+  const RESEARCH_REFS = {
+    world: {
+      keyTech: ['A* 啟發式路徑規劃', 'Text-to-Scene 規則解析', '2D 佔據網格環境', '程式化場景生成'],
+      summary: '展示如何將自然語言場景描述轉譯為結構化網格地圖，並結合 A* 啟發式搜尋驗證動態障礙物下的可達性與最短路徑。',
+      papers: [
+        { title: 'A Formal Basis for the Heuristic Determination of Minimum Cost Paths (A*)', venue: 'Hart, Nilsson & Raphael · IEEE TSSC 1968', url: 'https://doi.org/10.1109/TSSC.1968.300136' },
+        { title: 'RoboGen: Towards Unleashing Infinite Data for Automated Robot Learning via Generative Simulation', venue: 'Wang et al. · ICML 2024', url: 'https://arxiv.org/abs/2311.01455' }
+      ],
+      sources: [
+        { label: 'NVIDIA Isaac Sim', url: 'https://developer.nvidia.com/isaac/sim' },
+        { label: 'Red Blob Games: A* Pathfinding Guide', url: 'https://www.redblobgames.com/pathfinding/a-star/introduction.html' }
+      ]
+    },
+    asset: {
+      keyTech: ['OpenUSD / glTF 資產管線', '剛體動力學 (Rapier)', '物理材質摩擦與恢復係數', '碰撞體幾何近似'],
+      summary: '展示 3D 模型成為 SimReady 資產的核心條件：正確的碰撞幾何體、質量慣性與摩擦係數設定，決定剛體互動的真實度。',
+      papers: [
+        { title: 'Approximate Convex Decomposition for 3D Meshes with Collision-Aware Concavity and Tree Search (CoACD)', venue: 'Wei et al. · ACM TOG / SIGGRAPH 2022', url: 'https://arxiv.org/abs/2205.02961' },
+        { title: 'Orbit: A Unified Simulation Framework for Interactive Robot Learning Environments', venue: 'Mittal et al. · IEEE RA-L 2023', url: 'https://arxiv.org/abs/2301.04195' }
+      ],
+      sources: [
+        { label: 'NVIDIA SimReady Assets Documentation', url: 'https://docs.omniverse.nvidia.com/simready/latest/index.html' },
+        { label: 'Rapier Physics Engine Docs', url: 'https://rapier.rs/docs/' },
+        { label: 'Three.js Documentation', url: 'https://threejs.org/docs/' }
+      ]
+    },
+    arm: {
+      keyTech: ['平面雙連桿解析逆運動學 (IK)', '工作空間與奇異點分析', '肘部上下多解切換', '關節空間與任務空間映射'],
+      summary: '展示機械臂如何透過逆運動學將末端目標座標反推為關節角度，並觀察連桿長度、工作空間邊界與多解構型切換。',
+      papers: [
+        { title: 'Robotics: Modelling, Planning and Control', venue: 'Siciliano et al. · Springer 2009', url: 'https://doi.org/10.1007/978-1-84628-642-1' },
+        { title: 'Introduction to Inverse Kinematics with Jacobian Transpose, Pseudoinverse and Damped Least Squares Methods', venue: 'S. R. Buss · UCSD Survey 2004', url: 'https://mathweb.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf' }
+      ],
+      sources: [
+        { label: 'Modern Robotics (Northwestern University)', url: 'https://hades.mech.northwestern.edu/index.php/Modern_Robotics' },
+        { label: 'Robotics Toolbox for Python', url: 'https://github.com/petercorke/robotics-toolbox-python' }
+      ]
+    },
+    slam: {
+      keyTech: ['佔據網格建圖 (Occupancy Grid)', '虛擬雷射測距 (Raycasting)', '貝氏機率網格更新', '自主探索與障礙繞行'],
+      summary: '展示行動機器人如何利用測距射線將未知環境逐步累積為佔據網格地圖，理解感測距離、移動速度與建圖完整度的權衡。',
+      papers: [
+        { title: 'Using Occupancy Grids for Mobile Robot Perception and Navigation', venue: 'Alberto Elfes · IEEE Computer 1989', url: 'https://doi.org/10.1109/2.30720' },
+        { title: 'nvblox: GPU-Accelerated Incremental Signed Distance Field Mapping', venue: 'Millane et al. · ICRA 2024', url: 'https://arxiv.org/abs/2311.00626' }
+      ],
+      sources: [
+        { label: 'NVIDIA Isaac ROS nvblox', url: 'https://github.com/NVIDIA-ISAAC-ROS/isaac_ros_nvblox' },
+        { label: 'Probabilistic Robotics (Thrun, Burgard, Fox)', url: 'http://www.probabilistic-robotics.org/' }
+      ]
+    },
+    fleet: {
+      keyTech: ['多代理局部避讓 (Local Avoidance)', '分散式協調與群聚規則', '碰撞半徑與交通擁塞', '多機器人車隊調度'],
+      summary: '展示多台自主代理如何在無中央全域規劃下透過局部避讓規則協調移動，並觀察高密度車隊中的死鎖與擁塞現象。',
+      papers: [
+        { title: 'Flocks, Herds, and Schools: A Distributed Behavioral Model', venue: 'Craig W. Reynolds · SIGGRAPH 1987', url: 'https://doi.org/10.1145/37401.37406' },
+        { title: 'Reciprocal n-Body Collision Avoidance (ORCA)', venue: 'van den Berg et al. · ISRR 2011', url: 'https://doi.org/10.1007/978-3-642-19457-3_1' }
+      ],
+      sources: [
+        { label: 'RVO2 Library (ORCA)', url: 'https://gamma.cs.unc.edu/RVO2/' },
+        { label: 'Open-RMF (Robotics Middleware Framework)', url: 'https://github.com/open-rmf/rmf' }
+      ]
+    },
+    learn: {
+      keyTech: ['表格式 Q-Learning', '馬可夫決策過程 (MDP)', 'ε-Greedy 探索與利用權衡', '時序差分更新 (TD Learning)'],
+      summary: '展示強化學習代理如何在未知網格環境透過試錯與獎勵訊號更新狀態-動作價值表，直觀呈現學習率與探索率對收斂的影響。',
+      papers: [
+        { title: 'Q-learning', venue: 'Watkins & Dayan · Machine Learning 1992', url: 'https://doi.org/10.1007/BF00992698' },
+        { title: 'Proximal Policy Optimization Algorithms (PPO)', venue: 'Schulman et al. · arXiv 2017', url: 'https://arxiv.org/abs/1707.06347' }
+      ],
+      sources: [
+        { label: 'Sutton & Barto: Reinforcement Learning (2nd Ed.)', url: 'http://incompleteideas.net/book/the-book-2nd.html' },
+        { label: 'Farama Gymnasium', url: 'https://gymnasium.farama.org/' }
+      ]
+    },
+    data: {
+      keyTech: ['程式化合成資料生成', 'Domain Randomization 種子重現', '自動 2D 邊界框 (BBox) 標註', 'JSON 視覺資料集匯出'],
+      summary: '展示如何以固定隨機種子程式化生成帶精準邊界框標註的視覺訓練資料集，奠定感知模型領域隨機化與可重現資料管線基礎。',
+      papers: [
+        { title: 'Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World', venue: 'Tobin et al. · IROS 2017', url: 'https://arxiv.org/abs/1703.06907' },
+        { title: 'Training Deep Networks with Synthetic Data: Bridging the Reality Gap by Domain Randomization', venue: 'Tremblay et al. · CVPRW 2018', url: 'https://arxiv.org/abs/1804.06516' }
+      ],
+      sources: [
+        { label: 'NVIDIA Omniverse Replicator', url: 'https://docs.omniverse.nvidia.com/extensions/latest/ext_replicator.html' },
+        { label: 'COCO Dataset Format', url: 'https://cocodataset.org/#format-data' }
+      ]
+    },
+    drive: {
+      keyTech: ['橫向路徑追蹤控制', '比例轉向增益與穩態誤差', '前向障礙物距離煞車', '縱向與橫向耦合控制'],
+      summary: '展示自駕車如何同時協調橫向轉向追蹤與縱向煞停控制，並分析轉向增益過低導致切彎或過高引發擺盪的穩定性邊界。',
+      papers: [
+        { title: 'Implementation of the Pure Pursuit Path Tracking Algorithm', venue: 'R. Craig Coulter · CMU RI 1992', url: 'https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/' },
+        { title: 'Autonomous Automobile Trajectory Tracking for Off-Road Driving', venue: 'Hoffmann et al. · IEEE ACC 2007', url: 'https://doi.org/10.1109/ACC.2007.4282788' }
+      ],
+      sources: [
+        { label: 'CARLA Autonomous Driving Simulator', url: 'https://carla.org/' },
+        { label: 'Autoware Open-Source Autonomous Driving', url: 'https://github.com/autowarefoundation/autoware' }
+      ]
+    },
+    human: {
+      keyTech: ['質心投影 (CoM Projection)', '支撐多邊形與靜態平衡裕度', '多關節姿態運動學鏈', '軀幹與手臂重心補償'],
+      summary: '展示人形機器人靜態平衡的核心力學：透過調整軀幹、膝蓋與手臂關節角，將合成質心投影維持於足底支撐區域內。',
+      papers: [
+        { title: 'Zero-Moment Point — Thirty Five Years of its Life', venue: 'Vukobratović & Borovac · IJHR 2004', url: 'https://doi.org/10.1142/S0219843604000083' },
+        { title: 'Biped Walking Pattern Generation by using Preview Control of Zero-Moment Point', venue: 'Kajita et al. · ICRA 2003', url: 'https://doi.org/10.1109/ROBOT.2003.1241826' }
+      ],
+      sources: [
+        { label: 'MuJoCo Menagerie Humanoid Models', url: 'https://github.com/google-deepmind/mujoco_menagerie' },
+        { label: 'Pinocchio Rigid Body Dynamics', url: 'https://github.com/stack-of-tasks/pinocchio' }
+      ]
+    },
+    drone: {
+      keyTech: ['垂直高度 PD 回授控制', '推力飽和與空氣阻力', '暫態響應與超越量分析', '外力擾動抗干擾回復'],
+      summary: '展示飛行器高度閉迴路 PD 控制如何平衡上升速度與阻尼抑振，並觀察質量變化與推力上限對穩態誤差與超越量的影響。',
+      papers: [
+        { title: 'Multirotor Aerial Vehicles: Modeling, Estimation, and Control of Quadrotor', venue: 'Mahony, Kumar & Corke · IEEE RAM 2012', url: 'https://doi.org/10.1109/MRA.2012.2206474' },
+        { title: 'Minimum Snap Trajectory Generation and Control for Quadrotors', venue: 'Mellinger & Kumar · ICRA 2011', url: 'https://doi.org/10.1109/ICRA.2011.5980409' }
+      ],
+      sources: [
+        { label: 'PX4 Autopilot Controller Diagrams', url: 'https://docs.px4.io/main/en/flight_stack/controller_diagrams.html' },
+        { label: 'ArduPilot Copter Documentation', url: 'https://ardupilot.org/copter/' }
+      ]
+    },
+    gap: {
+      keyTech: ['Sim-to-Real 現實落差量化', '動力學參數擾動 (質量/阻尼)', '控制器強健性壓力測試', '雙系統同步軌跡對照'],
+      summary: '以雙系統對照呈現相同控制器在未建模質量或環境差異下的響應分歧，具體說明為何 Physical AI 必須透過領域隨機化縮小 Sim2Real 落差。',
+      papers: [
+        { title: 'Sim-to-Real Transfer of Robotic Control with Dynamics Randomization', venue: 'Peng et al. · ICRA 2018', url: 'https://arxiv.org/abs/1710.06537' },
+        { title: 'Sim-to-Real Transfer in Deep Reinforcement Learning for Robotics: a Survey', venue: 'Zhao, Queralta & Westerlund · IEEE SSCI 2020', url: 'https://arxiv.org/abs/2009.13303' }
+      ],
+      sources: [
+        { label: 'NVIDIA Isaac Lab', url: 'https://isaac-sim.github.io/IsaacLab/' },
+        { label: 'MuJoCo Playground', url: 'https://playground.mujoco.org/' }
+      ]
+    },
+    factory: {
+      keyTech: ['離散事件系統模擬 (DES)', '派工演算法 (輪詢 vs 最短佇列)', '工作站故障容錯與瓶頸分析', '吞吐量與佇列穩定性'],
+      summary: '展示智慧工廠如何運用離散事件模擬評估不同派工策略與機台故障對產線吞吐量、等待佇列與瓶頸轉移的影響。',
+      papers: [
+        { title: 'A Proof for the Queuing Formula: L = λW', venue: 'John D. C. Little · Operations Research 1961', url: 'https://doi.org/10.1287/opre.9.3.383' },
+        { title: 'Discrete-Event System Simulation (5th Ed.)', venue: 'Banks et al. · Pearson 2010', url: 'https://www.pearson.com/en-us/subject-catalog/p/discrete-event-system-simulation/P200000003344' }
+      ],
+      sources: [
+        { label: 'SimPy Discrete-Event Simulation', url: 'https://simpy.readthedocs.io/' },
+        { label: 'NVIDIA Omniverse Industrial Digital Twins', url: 'https://www.nvidia.com/en-us/omniverse/solutions/digital-twins/' }
+      ]
+    },
+    air: {
+      keyTech: ['D2Q9 格子波茲曼法 (LBM)', 'BGK 碰撞鬆弛近似', '導流板邊界反彈 (Bounce-Back)', '即時二維不可壓縮流場'],
+      summary: '展示 D2Q9 格子波茲曼法如何透過微觀粒子分布函數的碰撞與遷移，在瀏覽器即時求解不可壓縮流體繞流與導流板偏折。',
+      papers: [
+        { title: 'Lattice Boltzmann Method for Fluid Flows', venue: 'Chen & Doolen · Annual Review of Fluid Mechanics 1998', url: 'https://doi.org/10.1146/annurev.fluid.30.1.329' },
+        { title: 'The Lattice Boltzmann Method: Principles and Practice', venue: 'Krüger et al. · Springer 2017', url: 'https://doi.org/10.1007/978-3-319-44649-3' }
+      ],
+      sources: [
+        { label: 'OpenLB Open-Source LBM', url: 'https://www.openlb.net/' },
+        { label: 'Palabos LBM Library', url: 'https://palabos.unige.ch/' }
+      ]
+    },
+    thermal: {
+      keyTech: ['D2Q9 LBM 流場耦合', '被動純量對流擴散方程', '熱源熱點與冷風帶走機制', '廠房熱管理可視化'],
+      summary: '結合 D2Q9 速度場與被動溫度純量對流擴散，展示送風速度、熱源強度與氣流路徑如何決定工業廠房的熱點分布與散熱效率。',
+      papers: [
+        { title: 'A Novel Thermal Model for the Lattice Boltzmann Method in Incompressible Limit', venue: 'He, Chen & Doolen · J. Comput. Phys. 1998', url: 'https://doi.org/10.1006/jcph.1998.6057' },
+        { title: 'Numerical Heat Transfer and Fluid Flow', venue: 'Suhas V. Patankar · CRC Press 1980', url: 'https://doi.org/10.1201/9781482234213' }
+      ],
+      sources: [
+        { label: 'OpenFOAM Heat Transfer Solvers', url: 'https://www.openfoam.com/documentation/guides/latest/doc/guide-applications-solvers-heat-transfer.html' },
+        { label: 'NVIDIA PhysicsNeMo (Modulus)', url: 'https://developer.nvidia.com/physicsnemo' }
+      ]
+    },
+    hvac: {
+      keyTech: ['左右送風配置對照實驗', '溫度死角與混合均勻度', 'D2Q9 LBM 熱流耦合', '室內氣流組織最佳化'],
+      summary: '以相同初始條件同步比較不同送風側與出風口數量配置，直觀評估室內空調氣流死角、短路回流與溫度均勻性。',
+      papers: [
+        { title: 'Fifty Years of CFD for Room Air Distribution', venue: 'Peter V. Nielsen · Building and Environment 2015', url: 'https://doi.org/10.1016/j.buildenv.2015.02.035' },
+        { title: 'Ventilation Performance Prediction for Buildings: A Method Overview and Recent Applications', venue: 'Qingyan Chen · Building and Environment 2009', url: 'https://doi.org/10.1016/j.buildenv.2008.05.025' }
+      ],
+      sources: [
+        { label: 'ASHRAE Standards & Guidelines', url: 'https://www.ashrae.org/technical-resources/standards-and-guidelines' },
+        { label: 'OpenFOAM Official Site', url: 'https://www.openfoam.com/' }
+      ]
+    },
+    wind: {
+      keyTech: ['圓柱繞流與卡門渦街', 'D2Q9 LBM 尾流觀測', '雷諾數與流場穩定性', '速度虧損與渦度視覺化'],
+      summary: '模擬鈍體圓柱在均勻來流下的邊界層分離與尾流振盪，呈現入口速度與運動黏度變化如何觸發週期性卡門渦街。',
+      papers: [
+        { title: 'Vortex Dynamics in the Cylinder Wake', venue: 'C. H. K. Williamson · Annual Review of Fluid Mechanics 1996', url: 'https://doi.org/10.1146/annurev.fluid.28.1.477' },
+        { title: 'On the Development of Turbulent Wakes from Vortex Streets', venue: 'Anatol Roshko · NACA Report 1191 (1954)', url: 'https://ntrs.nasa.gov/citations/19930092205' }
+      ],
+      sources: [
+        { label: 'NASA Glenn Beginner\'s Guide to Aerodynamics', url: 'https://www.grc.nasa.gov/www/k-12/airplane/bga.html' },
+        { label: 'OpenLB Examples', url: 'https://www.openlb.net/' }
+      ]
+    },
+    hand: {
+      keyTech: ['MediaPipe 21 點手部關鍵點偵測', '視覺手勢到末端位置映射', '拇指食指捏合夾爪控制', '示範軌跡錄製與 JSON 匯出'],
+      summary: '展示純視覺手勢追蹤如何將人類手掌位置與捏合動作即時重定向為機械臂遙操作指令，並錄製結構化示範軌跡。',
+      papers: [
+        { title: 'MediaPipe Hands: On-device Real-time Hand Tracking', venue: 'Zhang et al. · CVPRW 2020', url: 'https://arxiv.org/abs/2006.10214' },
+        { title: 'AnyTeleop: A General Vision-Based Dexterity Robot Teleoperation System', venue: 'Qin et al. · RSS 2023', url: 'https://arxiv.org/abs/2307.04577' }
+      ],
+      sources: [
+        { label: 'Google AI Edge MediaPipe Hand Landmarker', url: 'https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker' },
+        { label: 'Dex-Retargeting (AnyTeleop)', url: 'https://github.com/dexsuite/dex-retargeting' }
+      ]
+    },
+    engineering: {
+      keyTech: ['雷諾數 Re = uH/ν 臨界判別', 'OpenFOAM 案例字典自動產生', '層流與紊流過渡評估', '有限體積法 (FVM) 前處理'],
+      summary: '將瀏覽器探索銜接至工程級 CFD 流程，依據流道尺度與流體性質估算雷諾數並自動輸出標準 OpenFOAM 案例腳本。',
+      papers: [
+        { title: 'A Tensorial Approach to Computational Continuum Mechanics using Object-Oriented Techniques', venue: 'Weller et al. · Computers in Physics 1998', url: 'https://doi.org/10.1063/1.168744' },
+        { title: 'An Experimental Investigation of the Circumstances Which Determine Whether the Motion of Water Shall Be Direct or Sinuous', venue: 'Osborne Reynolds · Phil. Trans. R. Soc. 1883', url: 'https://doi.org/10.1098/rstl.1883.0029' }
+      ],
+      sources: [
+        { label: 'OpenFOAM Official User Guide', url: 'https://www.openfoam.com/documentation/user-guide' },
+        { label: 'CFD Direct OpenFOAM v12 Guide', url: 'https://doc.cfd.direct/openfoam/user-guide-v12/' }
+      ]
+    },
+    so101: {
+      keyTech: ['MuJoCo WASM 瀏覽器物理引擎', 'MJCF 6-DoF 機械臂建模', '低成本開源手臂 (LeRobot SO-101)', '手勢關節空間即時遙操作'],
+      summary: '在瀏覽器透過 MuJoCo WebAssembly 直接載入開源六軸 SO-101 MJCF 模型，展示低成本實體機械臂的數位分身與關節追蹤控制。',
+      papers: [
+        { title: 'MuJoCo: A physics engine for model-based control', venue: 'Todorov, Erez & Tassa · IROS 2012', url: 'https://doi.org/10.1109/IROS.2012.6386109' },
+        { title: 'LeRobot: State-of-the-art Machine Learning for Real-World Robotics in PyTorch', venue: 'Cadene et al. · Hugging Face 2024', url: 'https://github.com/huggingface/lerobot' }
+      ],
+      sources: [
+        { label: 'Hugging Face LeRobot', url: 'https://github.com/huggingface/lerobot' },
+        { label: 'TheRobotStudio SO-ARM100 / SO-101', url: 'https://github.com/TheRobotStudio/SO-ARM100' },
+        { label: 'MuJoCo Documentation', url: 'https://mujoco.readthedocs.io/' }
+      ]
+    },
+    thermal3d: {
+      keyTech: ['WebGPU Compute Shaders (WGSL)', '三維對流擴散純量場求解', 'GPU 並行 3D 網格步進', '即時高度切片體積檢視'],
+      summary: '利用 WebGPU Compute Shader 在 GPU 上並行更新三維 64×40×24 溫度純量場，展現瀏覽器端高效能物理場運算潛力。',
+      papers: [
+        { title: 'Stable Fluids', venue: 'Jos Stam · SIGGRAPH 1999', url: 'https://doi.org/10.1145/311535.311548' },
+        { title: 'Fast Fluid Dynamics Simulation on the GPU', venue: 'Mark J. Harris · GPU Gems (NVIDIA) 2004', url: 'https://developer.nvidia.com/gpugems/gpugems/part-vi-beyond-triangles/chapter-38-fast-fluid-dynamics-simulation-gpu' }
+      ],
+      sources: [
+        { label: 'W3C WebGPU Specification', url: 'https://www.w3.org/TR/webgpu/' },
+        { label: 'WebGPU Fundamentals', url: 'https://webgpufundamentals.org/' }
+      ]
+    },
+    photo: {
+      keyTech: ['單張影像背景分割與輪廓萃取', '2D 投影近似三維流場建模', 'D2Q9 LBM 氣動尾流分析', '攻角旋轉對照與 STL 匯出'],
+      summary: '展示從單張照片或 3D 網格快速建立虛擬風洞測試件的流程，透過攻角旋轉與尾流對照探索幾何外形對氣動阻力的影響。',
+      papers: [
+        { title: 'Fundamentals of Aerodynamics (6th Ed.)', venue: 'John D. Anderson · McGraw-Hill 2017', url: 'https://www.mheducation.com/highered/product/fundamentals-aerodynamics-anderson/M9781259129919.html' },
+        { title: 'Lattice Boltzmann Method for Fluid Flows', venue: 'Chen & Doolen · Annual Review of Fluid Mechanics 1998', url: 'https://doi.org/10.1146/annurev.fluid.30.1.329' }
+      ],
+      sources: [
+        { label: 'Three.js GLTF / OBJ / STL Loaders', url: 'https://threejs.org/docs/#examples/en/loaders/GLTFLoader' },
+        { label: 'NASA FoilSim Aerodynamics', url: 'https://www.grc.nasa.gov/www/k-12/airplane/foil3.html' }
+      ]
+    },
+    softgrasp: {
+      keyTech: ['PBD 質點距離約束變形', '閉迴路力回授與損傷模型', '摩擦滑落與安全夾力區間', 'Q-Learning 自適應夾力搜尋'],
+      summary: '結合位置基礎動力學 (PBD) 變形近似與力回授控制，展示夾爪如何在防滑落與防壓損之間找出易碎柔性物體的安全夾力窗口。',
+      papers: [
+        { title: 'Position Based Dynamics', venue: 'Müller et al. · J. Visual Comm. Image Rep. 2007', url: 'https://doi.org/10.1016/j.jvcir.2007.01.005' },
+        { title: 'Soft Robotic Grippers', venue: 'Shintake et al. · Advanced Materials 2018', url: 'https://doi.org/10.1002/adma.201707035' }
+      ],
+      sources: [
+        { label: 'MuJoCo Deformable Objects', url: 'https://mujoco.readthedocs.io/en/stable/modeling.html#deformable-objects' },
+        { label: 'Harvard Soft Robotics Toolkit', url: 'https://softroboticstoolkit.com/' }
+      ]
+    },
+    vla: {
+      keyTech: ['Vision-Language-Action (VLA) 閉迴路', 'Action Chunking 連續動作預測', '224×224 RGB 視覺觀測管線', '遠端推理介面 (Remote JSON Adapter)'],
+      summary: '展示 VLA 模型如何以自然語言指令與即時 RGB 影像為輸入，透過 Action Chunking 預測連續多步動作並支援串接外部推理伺服器。',
+      papers: [
+        { title: 'OpenVLA: An Open-Source Vision-Language-Action Model', venue: 'Kim et al. · CoRL 2024', url: 'https://arxiv.org/abs/2406.09246' },
+        { title: 'π0: A Vision-Language-Action Flow Model for General Robot Control', venue: 'Black et al. (Physical Intelligence) · arXiv 2024', url: 'https://arxiv.org/abs/2410.24164' },
+        { title: 'RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control', venue: 'Brohan et al. · CoRL 2023', url: 'https://arxiv.org/abs/2307.15818' }
+      ],
+      sources: [
+        { label: 'OpenVLA Official Repository', url: 'https://github.com/openvla/openvla' },
+        { label: 'Physical Intelligence OpenPI', url: 'https://github.com/Physical-Intelligence/openpi' }
+      ]
+    },
+    lab01: {
+      keyTech: ['連續碰撞偵測 (CCD)', '120 Hz 物理子步進', 'Visual Mesh vs Collision Mesh', '庫侖摩擦與夾爪接觸抓取'],
+      summary: '透過自由落體、斜面庫侖摩擦、夾爪接觸與錯誤 Collider 五組對照實驗，建立對剛體碰撞體與物理子步精度的直覺認識。',
+      papers: [
+        { title: 'Real-Time Collision Detection', venue: 'Christer Ericson · Morgan Kaufmann 2004', url: 'https://doi.org/10.1016/B978-1-55860-732-3.X5000-8' },
+        { title: 'MuJoCo: A physics engine for model-based control', venue: 'Todorov, Erez & Tassa · IROS 2012', url: 'https://doi.org/10.1109/IROS.2012.6386109' }
+      ],
+      sources: [
+        { label: 'Rapier Colliders Documentation', url: 'https://rapier.rs/docs/user_guides/javascript/colliders' },
+        { label: 'MuJoCo Contact & Friction Model', url: 'https://mujoco.readthedocs.io/en/stable/computation/index.html#contact' }
+      ]
+    },
+    microduck: {
+      keyTech: ['開源迷你雙足機器人 (Open Duck Mini)', '強化學習步態策略 (RL Locomotion)', '倒單擺動態平衡', 'Sim-to-Real 關節追蹤'],
+      summary: '展示受 Disney BDX 啟發的開源迷你雙足機器人如何在 MuJoCo 物理引擎中透過強化學習策略維持動態平衡與步態追蹤。',
+      papers: [
+        { title: 'Design and Control of a Bipedal Robotic Character', venue: 'Grandia et al. (Disney Research) · ICRA 2024', url: 'https://arxiv.org/abs/2402.07855' },
+        { title: 'Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning', venue: 'Rudin et al. · CoRL 2022', url: 'https://arxiv.org/abs/2109.11978' }
+      ],
+      sources: [
+        { label: 'Open Duck Mini Official Repo', url: 'https://github.com/apirrone/Open_Duck_Mini' },
+        { label: 'MuJoCo Playground', url: 'https://github.com/google-deepmind/mujoco_playground' }
+      ]
+    },
+    quadruped: {
+      keyTech: ['四足對角步態 (Trot / Walk)', '模型預測與全身控制 (MPC / WBC)', 'GPU 並行強化學習步態', '足端接觸力與抗擾動回復'],
+      summary: '展示四足機器人如何協調四肢相位、足端接觸力與軀幹姿態，在不平地形與外力推擠擾動下維持穩定動態行走。',
+      papers: [
+        { title: 'Dynamic Locomotion in the MIT Cheetah 3 Through Convex Model-Predictive Control', venue: 'Di Carlo et al. · IROS 2018', url: 'https://doi.org/10.1109/IROS.2018.8594448' },
+        { title: 'Learning Quadrupedal Locomotion over Challenging Terrain', venue: 'Lee et al. · Science Robotics 2020', url: 'https://arxiv.org/abs/2010.11251' }
+      ],
+      sources: [
+        { label: 'ETH RSL legged_gym', url: 'https://github.com/leggedrobotics/legged_gym' },
+        { label: 'MuJoCo Menagerie Unitree Go2', url: 'https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_go2' }
+      ]
+    },
+    bimanual: {
+      keyTech: ['雙臂協同控制 (Bimanual Manipulation)', 'ACT (Action Chunking with Transformers)', 'ALOHA 低成本雙臂遙操作', 'Temporal Ensembling 時序集成'],
+      summary: '展示雙機械臂如何透過主從遙操作收集示範資料，並結合 Action Chunking 與時序集成克服複合誤差，完成精細雙手協作任務。',
+      papers: [
+        { title: 'Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware (ALOHA / ACT)', venue: 'Zhao et al. · RSS 2023', url: 'https://arxiv.org/abs/2304.13705' },
+        { title: 'Mobile ALOHA: Learning Bimanual Mobile Manipulation with Low-Cost Whole-Body Teleoperation', venue: 'Fu, Zhao & Finn · CoRL 2024', url: 'https://arxiv.org/abs/2401.02117' }
+      ],
+      sources: [
+        { label: 'Stanford ALOHA / ACT Repo', url: 'https://github.com/tonyzhaozh/act' },
+        { label: 'Hugging Face LeRobot', url: 'https://github.com/huggingface/lerobot' }
+      ]
+    },
+    tactile: {
+      keyTech: ['光學視觸覺感測器 (GelSight / DIGIT)', '切向剪力與滑動偵測 (Slip Detection)', '彈性體形變光流場估測', '視覺-觸覺跨模態接觸控制'],
+      summary: '展示光學視觸覺感測器如何將彈性體表面的微米級壓痕與剪力位移轉化為高解析度影像，實現精準防滑抓取與接觸感知。',
+      papers: [
+        { title: 'GelSight: High-Resolution Robot Tactile Sensors for Estimating Geometry and Force', venue: 'Yuan, Dong & Adelson · Sensors 2017', url: 'https://doi.org/10.3390/s17122762' },
+        { title: 'DIGIT: A Novel Design for a Low-Cost Compact High-Resolution Tactile Sensor', venue: 'Lambeta et al. · IEEE RA-L 2020', url: 'https://arxiv.org/abs/2005.14679' }
+      ],
+      sources: [
+        { label: 'Meta AI TACTO Tactile Simulator', url: 'https://github.com/facebookresearch/tacto' },
+        { label: 'DIGIT Tactile Sensor', url: 'https://digit.ml/' }
+      ]
+    },
+    quadrotor: {
+      keyTech: ['6-DoF 四旋翼動力學建模', 'SE(3) 幾何追蹤控制', 'Minimum-Snap 軌跡最佳化', '自主無人機視覺導航與競速'],
+      summary: '展示四旋翼飛行器如何利用微分平坦性與 SE(3) 級聯幾何控制，將三維空間航點轉換為四組旋翼推力與姿態力矩指令。',
+      papers: [
+        { title: 'Geometric Tracking Control of a Quadrotor UAV on SE(3)', venue: 'Lee, Leok & McClamroch · IEEE CDC 2010', url: 'https://doi.org/10.1109/CDC.2010.5717652' },
+        { title: 'Champion-level drone racing using deep reinforcement learning (Swift)', venue: 'Kaufmann et al. · Nature 2023', url: 'https://doi.org/10.1038/s41586-023-06419-4' }
+      ],
+      sources: [
+        { label: 'UZH RPG Flightmare', url: 'https://github.com/uzh-rpg/flightmare' },
+        { label: 'Crazyswarm2 / Crazyflie', url: 'https://imrclab.github.io/crazyswarm2/' }
+      ]
+    },
+    dexhand: {
+      keyTech: ['高自由度靈巧手 (Shadow / Allegro / LEAP)', '在手操作 (In-Hand Manipulation)', '力閉合與指尖接觸切換', '大規模並行 RL 靈巧策略'],
+      summary: '展示多指靈巧手如何透過高自由度指節協作與指尖接觸切換，在無需外部支撐的情況下完成物體旋轉與姿態調整。',
+      papers: [
+        { title: 'Learning Dexterous In-Hand Manipulation', venue: 'OpenAI et al. · IJRR 2020', url: 'https://arxiv.org/abs/1808.00177' },
+        { title: 'Visual Dexterity: In-Hand Reorientation of Novel and Complex Object Shapes', venue: 'Chen et al. · Science Robotics 2023', url: 'https://arxiv.org/abs/2211.11744' }
+      ],
+      sources: [
+        { label: 'LEAP Hand Open-Source Dexterous Hand', url: 'https://github.com/leap-hand/LEAP_Hand_Sim' },
+        { label: 'MuJoCo Menagerie Shadow Hand', url: 'https://github.com/google-deepmind/mujoco_menagerie/tree/main/shadow_hand' }
+      ]
+    },
+    gemini: {
+      keyTech: ['Gemini Robotics / ER 具身基礎模型', '空間理解與 3D 指向推理', '長程任務分解與視覺自我修正', '通用跨本體 (Cross-Embodiment) 控制'],
+      summary: '展示多模態具身基礎模型如何將自然語言指令與即時影像結合，進行空間點定位、長程子任務規劃與跨本體機械臂動作生成。',
+      papers: [
+        { title: 'Gemini Robotics: Bringing AI into the Physical World', venue: 'Gemini Robotics Team (Google DeepMind) · arXiv 2025', url: 'https://arxiv.org/abs/2503.20020' },
+        { title: 'PaLM-E: An Embodied Multimodal Language Model', venue: 'Driess et al. · ICML 2023', url: 'https://arxiv.org/abs/2303.03378' }
+      ],
+      sources: [
+        { label: 'Google DeepMind Gemini Robotics', url: 'https://deepmind.google/discover/blog/gemini-robotics-brings-ai-into-the-physical-world/' },
+        { label: 'Gemini API Robotics Overview', url: 'https://ai.google.dev/gemini-api/docs/robotics-overview' }
+      ]
+    },
+    umi: {
+      keyTech: ['Universal Manipulation Interface (UMI)', 'Diffusion Policy 擴散動作生成', '手持式去本體化示範採集', '相對姿態空間與延遲匹配'],
+      summary: '展示 UMI 如何以手持夾爪與魚眼相機在野外收集人類操作示範，並結合 Diffusion Policy 實現跨機械臂本體的零樣本策略遷移。',
+      papers: [
+        { title: 'Universal Manipulation Interface: In-The-Wild Robot Teaching Without In-The-Wild Robots', venue: 'Chi et al. · RSS 2024', url: 'https://arxiv.org/abs/2402.10329' },
+        { title: 'Diffusion Policy: Visuomotor Policy Learning via Action Diffusion', venue: 'Chi et al. · RSS 2023', url: 'https://arxiv.org/abs/2303.04137' }
+      ],
+      sources: [
+        { label: 'Stanford UMI Official Repo', url: 'https://github.com/real-stanford/universal_manipulation_interface' },
+        { label: 'Diffusion Policy Official Repo', url: 'https://github.com/real-stanford/diffusion_policy' }
+      ]
+    },
+    incontext: {
+      keyTech: ['In-Context Imitation Learning (ICIL)', 'Few-Shot 跨任務提示條件化', '無權重更新線上快速適應', '多任務示範檢索與軌跡對齊'],
+      summary: '展示機器人策略如何在不重新訓練權重的情況下，僅憑數段情境示範即時推斷新任務目標並泛化至未見物體配置。',
+      papers: [
+        { title: 'Keypoint Action Tokens Enable In-Context Imitation Learning in Robotics (KAT)', venue: 'Di Palo & Johns · RSS 2024', url: 'https://arxiv.org/abs/2403.19578' },
+        { title: 'In-Context Imitation Learning via Next-Token Prediction (ICRT)', venue: 'Fu et al. · arXiv 2024', url: 'https://arxiv.org/abs/2408.15980' }
+      ],
+      sources: [
+        { label: 'ICRT Project Page', url: 'https://icrt.dev/' },
+        { label: 'Open X-Embodiment Dataset', url: 'https://robotics-transformer-x.github.io/' }
+      ]
+    },
+    humanoid_arena: {
+      keyTech: ['通用人形全身控制 (Whole-Body Control)', 'System 1 / System 2 分層 VLA 架構', '移動雙臂操作 (Loco-Manipulation)', '多構型人形基準評測'],
+      summary: '展示主流通用人形機器人（如 Unitree G1、Figure Helix、NVIDIA GR00T）在全身平衡、移動與雙手協作操作上的架構差異與評測基準。',
+      papers: [
+        { title: 'GR00T N1: An Open Foundation Model for Generalist Humanoid Robots', venue: 'NVIDIA GEAR Team · arXiv 2025', url: 'https://arxiv.org/abs/2503.14734' },
+        { title: 'OmniH2O: Universal and Dexterous Human-to-Humanoid Whole-Body Teleoperation and Learning', venue: 'He et al. · CoRL 2024', url: 'https://arxiv.org/abs/2406.08858' }
+      ],
+      sources: [
+        { label: 'NVIDIA Isaac-GR00T', url: 'https://github.com/NVIDIA/Isaac-GR00T' },
+        { label: 'Figure AI Helix', url: 'https://www.figure.ai/news/helix' },
+        { label: 'Skild AI', url: 'https://www.skild.ai/' }
+      ]
+    },
+    industrial_arms: {
+      keyTech: ['GPU 加速碰撞避讓規劃 (cuRobo)', '6-DoF 工業臂逆運動學與軌跡最佳化', '有號距離場 (SDF) 碰撞檢核', '時間最優與平滑加速度約束'],
+      summary: '展示工業六軸機械臂如何在密集障礙物與關節動力學限制下，利用並行軌跡最佳化與有號距離場快速生成無碰撞且平滑的運動路徑。',
+      papers: [
+        { title: 'cuRobo: Parallelized Collision-Free Minimum-Jerk Robot Motion Generation', venue: 'Sundaralingam et al. · ICRA 2023', url: 'https://arxiv.org/abs/2310.17274' },
+        { title: 'CHOMP: Gradient Optimization Techniques for Efficient Motion Planning', venue: 'Ratliff et al. · ICRA 2009', url: 'https://doi.org/10.1109/ROBOT.2009.5152817' }
+      ],
+      sources: [
+        { label: 'NVIDIA cuRobo', url: 'https://curobo.org/' },
+        { label: 'MoveIt 2 Motion Planning Framework', url: 'https://moveit.picknik.ai/' }
+      ]
+    },
+    simready_pipeline: {
+      keyTech: ['CoACD 碰撞感知凸分解', 'OpenUSD / MJCF / URDF 物理標準化', '慣性張量與質心物理校準', '自動化 SimReady 資產品質驗證'],
+      summary: '展示如何將原始 3D CAD 或掃描網格轉換為可直接投入物理模擬的 SimReady 資產，涵蓋凸分解碰撞體、慣性參數校準與物理審核流程。',
+      papers: [
+        { title: 'Approximate Convex Decomposition for 3D Meshes with Collision-Aware Concavity and Tree Search (CoACD)', venue: 'Wei et al. · ACM TOG / SIGGRAPH 2022', url: 'https://arxiv.org/abs/2205.02961' },
+        { title: 'Isaac Gym: High Performance GPU-Based Physics Simulation For Robot Learning', venue: 'Makoviychuk et al. · NeurIPS 2021', url: 'https://arxiv.org/abs/2108.10470' }
+      ],
+      sources: [
+        { label: 'CoACD Official Repository', url: 'https://github.com/SarahWeiii/CoACD' },
+        { label: 'OpenUSD Documentation', url: 'https://openusd.org/release/index.html' },
+        { label: 'NVIDIA SimReady Specification', url: 'https://docs.omniverse.nvidia.com/simready/latest/index.html' }
+      ]
+    },
+    leisaac: {
+      keyTech: ['LeRobot × Isaac Lab 整合管線', '標準化機器人示範資料集格式', '並行模擬策略評測', '低成本硬體 Sim-to-Real 閉迴路'],
+      summary: '展示如何串聯 Hugging Face LeRobot 生態系與 GPU 物理模擬環境，建立從遙操作資料採集、模仿學習訓練到模擬與實機部署的一貫化流程。',
+      papers: [
+        { title: 'Orbit: A Unified Simulation Framework for Interactive Robot Learning Environments', venue: 'Mittal et al. · IEEE RA-L 2023', url: 'https://arxiv.org/abs/2301.04195' },
+        { title: 'SmolVLA: A Vision-Language-Action Model for Affordable and Efficient Robotics', venue: 'Shukor et al. · arXiv 2025', url: 'https://arxiv.org/abs/2506.01844' }
+      ],
+      sources: [
+        { label: 'Lightwheel LeIsaac', url: 'https://github.com/LightwheelAI/leisaac' },
+        { label: 'Hugging Face LeRobot', url: 'https://github.com/huggingface/lerobot' },
+        { label: 'NVIDIA Isaac Lab', url: 'https://github.com/isaac-sim/IsaacLab' }
+      ]
+    },
+    world_models: {
+      keyTech: ['物理世界基礎模型 (Cosmos / V-JEPA 2)', '動作條件未來狀態預測 (Action-Conditioned Rollout)', '聯合嵌入預測架構 (JEPA)', '潛在空間想像規劃與反事實推演'],
+      summary: '展示物理世界模型如何從大量影片與動作互動資料學習三維物理規律，並在不接觸實體環境的情況下於潛在或影像空間推演未來狀態。',
+      papers: [
+        { title: 'Cosmos World Foundation Model Platform for Physical AI', venue: 'NVIDIA · arXiv 2025', url: 'https://arxiv.org/abs/2501.03575' },
+        { title: 'V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning', venue: 'Assran et al. (Meta FAIR) · arXiv 2025', url: 'https://arxiv.org/abs/2506.09985' },
+        { title: 'World Models', venue: 'Ha & Schmidhuber · NeurIPS 2018', url: 'https://arxiv.org/abs/1803.10122' }
+      ],
+      sources: [
+        { label: 'NVIDIA Cosmos', url: 'https://github.com/nvidia-cosmos/cosmos-predict1' },
+        { label: 'Meta FAIR V-JEPA 2', url: 'https://github.com/facebookresearch/vjepa2' }
+      ]
+    },
+    home: {
+      keyTech: ['Physical AI 具身智慧', '瀏覽器端即時物理模擬 (MuJoCo / Rapier / LBM)', 'VLA 與模仿學習', 'Sim-to-Real 數位分身'],
+      summary: 'CAVEDU Physical AI Playground 整合 38 個互動式物理與機器人實驗，涵蓋從基礎運動學、流體熱傳到 VLA、靈巧手、人形控制與世界模型的完整技術光譜。',
+      papers: [
+        { title: 'MuJoCo: A physics engine for model-based control', venue: 'Todorov, Erez & Tassa · IROS 2012', url: 'https://doi.org/10.1109/IROS.2012.6386109' },
+        { title: 'Cosmos World Foundation Model Platform for Physical AI', venue: 'NVIDIA · arXiv 2025', url: 'https://arxiv.org/abs/2501.03575' },
+        { title: 'Gemini Robotics: Bringing AI into the Physical World', venue: 'Google DeepMind · arXiv 2025', url: 'https://arxiv.org/abs/2503.20020' }
+      ],
+      sources: [
+        { label: 'CAVEDU 教育團隊技術文章', url: 'https://blog.cavedu.com/' },
+        { label: 'MuJoCo Playground', url: 'https://playground.mujoco.org/' },
+        { label: 'Hugging Face LeRobot', url: 'https://github.com/huggingface/lerobot' }
+      ]
+    }
+  };
+
+  if (!document.getElementById('tech-info-research-css')) {
+    const st = document.createElement('style');
+    st.id = 'tech-info-research-css';
+    st.textContent =
+      '.tir-block{margin:16px 0;padding:16px 18px;border-radius:12px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.2);}' +
+      '.tir-heading{margin:0 0 8px;font-size:1rem;font-weight:700;letter-spacing:.02em;color:#f1f5f9;display:flex;align-items:center;gap:8px;}' +
+      '.tir-heading::before{content:"";display:inline-block;width:4px;height:1em;border-radius:2px;background:linear-gradient(180deg,#38bdf8,#818cf8);}' +
+      '.tir-summary{margin:0 0 12px;font-size:.9rem;line-height:1.65;color:#cbd5e1;}' +
+      '.tir-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;}' +
+      '.tir-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:500;color:#7dd3fc;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);}' +
+      '.tir-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}' +
+      '.tir-card{padding:12px 14px;border-radius:10px;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.16);}' +
+      '.tir-card h4{margin:0 0 8px;font-size:.82rem;font-weight:600;letter-spacing:.04em;color:#94a3b8;text-transform:uppercase;}' +
+      '.tir-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;}' +
+      '.tir-list li{font-size:.85rem;line-height:1.45;}' +
+      '.tir-list a{color:#e2e8f0;text-decoration:none;font-weight:500;transition:color .15s ease;}' +
+      '.tir-list a:hover{color:#38bdf8;text-decoration:underline;}' +
+      '.tir-venue{display:block;margin-top:2px;font-size:.76rem;color:#94a3b8;}' +
+      '.tir-src-link::after{content:" ↗";font-size:.78em;color:#38bdf8;opacity:.85;}' +
+      '@media (max-width:720px){.tir-grid{grid-template-columns:1fr;}}';
+    document.head.append(st);
+  }
+
+  const ref = RESEARCH_REFS[id] || RESEARCH_REFS.home;
+  const researchHtml =
+    '<div class="tir-block">' +
+    '<div class="tir-heading">關鍵技術・代表論文・重要技術來源</div>' +
+    '<p class="tir-summary">' + esc(ref.summary) + '</p>' +
+    '<div class="tir-tags">' + ref.keyTech.map(t => '<span class="tir-tag">' + esc(t) + '</span>').join('') + '</div>' +
+    '<div class="tir-grid">' +
+    '<div class="tir-card"><h4>代表論文 · Key Papers</h4><ul class="tir-list">' +
+    ref.papers.map(p => '<li><a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.title) + '</a><span class="tir-venue">' + esc(p.venue) + '</span></li>').join('') +
+    '</ul></div>' +
+    '<div class="tir-card"><h4>重要技術來源 · Official Sources</h4><ul class="tir-list">' +
+    ref.sources.map(s => '<li><a class="tir-src-link" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.label) + '</a></li>').join('') +
+    '</ul></div>' +
+    '</div>' +
+    '</div>';
+
   const info = document.createElement('section');
   info.className = 'tech-info-panel';
   info.innerHTML =
     '<h3>技術與模組套件</h3>' +
-    '<p>JavaScript · ' + (m[id] || m.home) + '</p>' +
+    '<p>JavaScript · ' + esc(m[id] || m.home) + '</p>' +
+    researchHtml +
     '<p>本實驗為 CAVEDU Physical AI Playground 教育與技術展示用途，模擬結果僅供概念驗證與學習參考，不應直接作為正式工程設計、安全評估或商業決策依據。</p>' +
     '<p><a href="https://blog.cavedu.com/" target="_blank" rel="noopener">CAVEDU 技術文章</a> · ' +
     '<a href="https://threejs.org/docs/" target="_blank" rel="noopener">Three.js 文件</a> · ' +

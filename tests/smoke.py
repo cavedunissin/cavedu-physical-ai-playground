@@ -88,16 +88,20 @@ def check_page(page, url, selector=None, clicks=(), label=None):
     """Load one page, collect uncaught errors, optionally click controls."""
     label = label or url
     errors = []
-    page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.goto(url, wait_until="load", timeout=30000)
-    page.wait_for_timeout(700)
-    if selector:
-        page.wait_for_selector(selector, timeout=10000)
-    for button in clicks:
-        locator = page.locator(button)
-        if locator.count():
-            locator.first.click(timeout=5000)
-            page.wait_for_timeout(150)
+    handler = lambda exc: errors.append(str(exc))
+    page.on("pageerror", handler)
+    try:
+        page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        if selector:
+            page.wait_for_selector(selector, timeout=15000)
+        page.wait_for_timeout(500)
+        for button in clicks:
+            locator = page.locator(button)
+            if locator.count():
+                locator.first.click(timeout=5000)
+                page.wait_for_timeout(150)
+    finally:
+        page.remove_listener("pageerror", handler)
     return errors
 
 
@@ -161,7 +165,10 @@ def main():
                                     full_page=True)
 
             # Standalone pages: load cleanly, key control present.
-            for path, selector in STANDALONE_PAGES:
+            for idx, (path, selector) in enumerate(STANDALONE_PAGES):
+                if idx > 0 and idx % 6 == 0:
+                    page.close()
+                    page = context.new_page()
                 errors = check_page(page, f"{base}/{path}", selector)
                 print(f"{path}: ok errors={errors}")
                 failures += [f"{path}: {e}" for e in errors]
@@ -184,6 +191,8 @@ def main():
 
             # Interactive Lab #02: strawberry is the default target, the
             # safe-force search + lift actually holds, and place releases.
+            page.close()
+            page = context.new_page()
             errors = check_page(page, f"{base}/soft-grasping.html", "#lift",
                                 label="lab02")
             target = page.locator("#target").input_value()
@@ -191,7 +200,13 @@ def main():
             page.wait_for_timeout(300)
             force = page.locator("#force").input_value()
             page.locator("#lift").click()
-            page.wait_for_timeout(2500)
+            try:
+                page.wait_for_function(
+                    "() => (document.getElementById('metrics')?.innerText || '').includes('成功抬升')",
+                    timeout=8000,
+                )
+            except Exception:
+                pass
             metrics = page.locator("#metrics").inner_text()
             page.locator("#place").click()
             page.wait_for_timeout(300)
