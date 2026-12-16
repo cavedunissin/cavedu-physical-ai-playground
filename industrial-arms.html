@@ -272,6 +272,156 @@
     .tcp-axis.ax-x b { color: #f87171; }
     .tcp-axis.ax-y b { color: #a9ec70; }
     .tcp-axis.ax-z b { color: #38bdf8; }
+    .tcp-axis.ax-clr b { color: #a9ec70; }
+    .tcp-axis.ax-clr.is-collision b,
+    .tcp-axis.ax-clr.is-collision span { color: #f87171; }
+    /* cuMotion HUD Pill & Collision Warning */
+    .hud-pill.cumotion-pill {
+      border-color: rgba(169, 236, 112, 0.45);
+      color: var(--accent);
+      background: rgba(10, 22, 18, 0.82);
+    }
+    .hud-pill.cumotion-pill.is-collision {
+      border-color: rgba(248, 113, 113, 0.85);
+      color: #fecaca;
+      background: rgba(127, 29, 29, 0.86);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+      animation: collisionFlash 0.55s ease-in-out infinite alternate;
+    }
+    @keyframes collisionFlash {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0.72; transform: scale(1.03); }
+    }
+    /* cuMotion Console Panel */
+    .stage-toolbar button#toggle-cumotion.is-on {
+      background: rgba(169, 236, 112, 0.18);
+      border-color: rgba(169, 236, 112, 0.65);
+      color: var(--accent);
+    }
+    .cumotion-card {
+      margin-bottom: 14px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, rgba(14, 24, 34, 0.9), rgba(9, 16, 24, 0.94));
+      border: 1px solid rgba(148, 184, 209, 0.2);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cumotion-card.is-active {
+      border-color: rgba(169, 236, 112, 0.45);
+      box-shadow: 0 0 0 1px rgba(169, 236, 112, 0.12) inset;
+    }
+    .cumotion-card.is-collision {
+      border-color: rgba(248, 113, 113, 0.75);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.22);
+    }
+    .cumotion-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .cumotion-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--fg);
+      letter-spacing: 0.02em;
+    }
+    .cumotion-title span {
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+    .cumotion-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 184, 209, 0.2);
+    }
+    .cumotion-badge.safe {
+      color: var(--accent);
+      background: rgba(169, 236, 112, 0.14);
+      border-color: rgba(169, 236, 112, 0.45);
+    }
+    .cumotion-badge.collision {
+      color: #fecaca;
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(248, 113, 113, 0.75);
+    }
+    .cumotion-planners {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .planner-btn {
+      padding: 7px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .planner-btn:hover {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.08);
+      transform: none;
+    }
+    .planner-btn.is-active.planner-linear {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(248, 113, 113, 0.75);
+      color: #fecaca;
+    }
+    .planner-btn.is-active.planner-cumotion {
+      background: rgba(169, 236, 112, 0.18);
+      border-color: rgba(169, 236, 112, 0.7);
+      color: var(--accent);
+    }
+    .cumotion-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 184, 209, 0.14);
+      font-family: var(--font-mono);
+    }
+    .cumotion-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .cumotion-metric span {
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .cumotion-metric strong {
+      font-size: 12.5px;
+      color: var(--fg);
+    }
+    .cumotion-metric strong.safe { color: var(--accent); }
+    .cumotion-metric strong.collision { color: #f87171; }
+    .cumotion-legend {
+      margin: 7px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .cumotion-legend i {
+      display: inline-block;
+      width: 10px;
+      height: 3px;
+      vertical-align: middle;
+      margin-right: 4px;
+      border-radius: 2px;
+    }
+    .cumotion-legend i.leg-lin { background: #f87171; }
+    .cumotion-legend i.leg-cu { background: #a9ec70; }
     /* Glassmorphic Loading Overlay */
     .arms-stage .canvas-overlay {
       background: radial-gradient(circle at 50% 45%, rgba(13, 23, 34, 0.68), rgba(7, 11, 16, 0.84));
@@ -564,6 +714,7 @@
           <canvas id="scene" width="800" height="560"></canvas>
           <div class="hud-top-left">
             <span class="hud-pill"><span id="sim-dot" class="hud-dot loading"></span><span id="sim-hud">LOADING · UR10e</span></span>
+            <span id="cumotion-hud-pill" class="hud-pill cumotion-pill" hidden>cuMotion · 間隙 -- mm</span>
           </div>
           <div class="hud-top-right" role="group" aria-label="攝影機視角">
             <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
@@ -577,6 +728,7 @@
             <span class="tcp-axis ax-x"><b>X</b> <span id="hud-tcp-x">0</span></span>
             <span class="tcp-axis ax-y"><b>Y</b> <span id="hud-tcp-y">0</span></span>
             <span class="tcp-axis ax-z"><b>Z</b> <span id="hud-tcp-z">0</span></span>
+            <span class="tcp-axis ax-clr" id="hud-clearance-wrap" hidden><b>CLR</b> <span id="hud-clearance">--</span></span>
           </div>
           <div id="scene-overlay" class="canvas-overlay">
             <div class="overlay-card">
@@ -590,6 +742,7 @@
 
         <div class="stage-toolbar">
           <div class="controls">
+            <button type="button" id="toggle-cumotion" class="secondary">cuMotion 避障對照</button>
             <button type="button" id="toggle-envelope" class="secondary">工作包絡球</button>
             <button type="button" id="toggle-tcp" class="secondary is-on">TCP 座標軸</button>
             <button type="button" id="toggle-wave" class="secondary">揮手展示</button>
@@ -618,11 +771,34 @@
           <div class="tcp-cell ax-z"><span>TCP Z (mm)</span><strong id="tcp-z">0</strong></div>
         </div>
 
+        <div class="cumotion-card" id="cumotion-card" aria-label="Isaac ROS cuMotion 碰撞避障軌跡對照">
+          <div class="cumotion-head">
+            <div class="cumotion-title">Isaac ROS <span>cuMotion</span> 避障對照</div>
+            <span class="cumotion-badge" id="cumotion-badge">未啟用</span>
+          </div>
+          <div class="cumotion-planners" role="group" aria-label="軌跡規劃器切換">
+            <button type="button" id="btn-plan-linear" class="planner-btn planner-linear" data-planner="linear">直線插值（撞擊測試）</button>
+            <button type="button" id="btn-plan-cumotion" class="planner-btn planner-cumotion" data-planner="cumotion">cuMotion 無碰撞軌跡</button>
+          </div>
+          <div class="cumotion-metrics" id="cumotion-metrics" hidden>
+            <div class="cumotion-metric">
+              <span>障礙物淨空 (Clearance)</span>
+              <strong id="panel-clearance">-- mm</strong>
+            </div>
+            <div class="cumotion-metric">
+              <span>規劃狀態</span>
+              <strong id="panel-planner">--</strong>
+            </div>
+          </div>
+          <p class="cumotion-legend"><i class="leg-lin"></i>紅虛線：直線插值（撞擊） · <i class="leg-cu"></i>青綠弧線：cuMotion 避障</p>
+        </div>
+
         <div id="controls"></div>
 
         <div class="console-meta">
           <p id="arm-desc">UR10e 為 6 軸大臂展協作機械手臂，1300 mm 工作半徑與 12.5 kg 負載廣泛應用於棧板堆疊、機台上下料與自動焊接。</p>
           <p>
+            <a href="https://developer.nvidia.com/isaac/ros" target="_blank" rel="noopener">NVIDIA Isaac ROS cuMotion</a> ·
             <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/universal_robots_ur10e" target="_blank" rel="noopener">UR10e Menagerie</a> ·
             <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/kuka_iiwa_14" target="_blank" rel="noopener">iiwa 14 Menagerie</a> ·
             <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_fr3" target="_blank" rel="noopener">FR3 Menagerie</a> ·

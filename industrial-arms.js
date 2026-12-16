@@ -17,6 +17,17 @@ const overlayChip = $('overlay-chip');
 const overlayTitle = $('overlay-title');
 const overlayDesc = $('overlay-desc');
 const loadSpinner = $('load-spinner');
+const cuHudPill = $('cumotion-hud-pill');
+const hudClearanceWrap = $('hud-clearance-wrap');
+const hudClearanceEl = $('hud-clearance');
+const cuCard = $('cumotion-card');
+const cuBadge = $('cumotion-badge');
+const cuMetrics = $('cumotion-metrics');
+const panelClearanceEl = $('panel-clearance');
+const panelPlannerEl = $('panel-planner');
+const btnToggleCuMotion = $('toggle-cumotion');
+const btnPlanLinear = $('btn-plan-linear');
+const btnPlanCuMotion = $('btn-plan-cumotion');
 
 const MENAGERIE = 'https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/';
 
@@ -85,6 +96,11 @@ const ROBOTS = {
       home: [-1.5708, -1.5708, 1.5708, -1.5708, -1.5708, 0],
       pick: [-0.85, -0.82, 1.48, -2.22, -1.5708, 0.45],
       inspect: [-2.25, -1.2, 0.82, -0.88, -1.05, 1.15]
+    },
+    cuMotion: {
+      waypointA: [-0.88, -0.78, 1.56, -2.35, -1.5708, 0.25],
+      waypointB: [-2.26, -0.78, 1.56, -2.35, -1.5708, -0.25],
+      archOffset: [0, -0.76, -0.46, 0.68, 0, 0]
     },
     waveAmp: [0.55, 0.22, 0.34, 0.38, 0.42, 0.85],
     waveFreq: [0.65, 0.9, 1.1, 1.3, 0.8, 1.5],
@@ -177,6 +193,11 @@ const ROBOTS = {
       pick: [0.38, 1.12, 0.12, -1.28, -0.15, 0.72, 0.45],
       inspect: [-0.68, 0.35, 0.55, -1.65, -0.58, 1.12, 0.85]
     },
+    cuMotion: {
+      waypointA: [0.72, 1.18, 0.08, -1.24, -0.10, 0.72, 0.35],
+      waypointB: [-0.72, 1.18, -0.08, -1.24, 0.10, 0.72, -0.35],
+      archOffset: [0, -0.78, 0, -0.46, 0, 0.26, 0]
+    },
     waveAmp: [0.55, 0.25, 0.35, 0.32, 0.45, 0.40, 0.85],
     waveFreq: [0.65, 0.9, 0.8, 1.1, 1.25, 1.4, 1.6],
     tree: {
@@ -267,6 +288,11 @@ const ROBOTS = {
       home: [0, 0, 0, -1.5708, 0, 1.5708, -0.7853],
       pick: [0.32, 0.56, -0.08, -2.05, 0.12, 2.62, 0.42],
       inspect: [-0.62, -0.32, 0.42, -1.92, -0.52, 2.15, 0.65]
+    },
+    cuMotion: {
+      waypointA: [0.70, 0.78, -0.06, -1.92, 0.08, 2.65, 0.35],
+      waypointB: [-0.70, 0.78, 0.06, -1.92, -0.08, 2.65, -0.35],
+      archOffset: [0, -0.82, 0, 0.58, 0, -0.72, 0]
     },
     waveAmp: [0.52, 0.24, 0.32, 0.32, 0.45, 0.38, 0.78],
     waveFreq: [0.68, 0.92, 0.82, 1.15, 1.3, 1.45, 1.65],
@@ -373,6 +399,11 @@ const ROBOTS = {
       home: [0, 0.05, 0.05, 0, 0.55, 0],
       pick: [0.42, 0.72, 0.18, 0.0, 0.66, 0.45],
       inspect: [-0.68, -0.24, -0.35, 0.85, 0.72, -0.65]
+    },
+    cuMotion: {
+      waypointA: [0.72, 0.78, 0.24, 0, 0.58, 0.35],
+      waypointB: [-0.72, 0.78, 0.24, 0, 0.58, -0.35],
+      archOffset: [0, -0.78, -0.45, 0, 0.25, 0]
     },
     waveAmp: [0.58, 0.26, 0.28, 0.65, 0.42, 0.9],
     waveFreq: [0.7, 0.95, 1.15, 1.35, 1.1, 1.6],
@@ -552,6 +583,420 @@ function updateReachEnvelope(robot) {
   envEqRing.position.set(0, h, 0);
   envFloorRing.scale.setScalar(r);
   envFloorRing.position.set(0, 0.0025, 0);
+}
+
+// --- NVIDIA Isaac ROS cuMotion Obstacle Avoidance Group (Three.js Y-up) ---
+const cuMotionGroup = new THREE.Group();
+cuMotionGroup.visible = false;
+threeScene.add(cuMotionGroup);
+
+let cuObstacle = null;
+let cuVisuals = null;
+let cuMotionVisible = false;
+let cuMotionPlaying = false;
+let cuMotionPlanner = 'cumotion'; // 'linear' | 'cumotion'
+let cuMotionTime = 0;
+
+function clearCuMotionGroup() {
+  while (cuMotionGroup.children.length > 0) {
+    const obj = cuMotionGroup.children.pop();
+    obj.traverse(child => {
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+        else child.material.dispose();
+      }
+    });
+  }
+  cuVisuals = null;
+  cuObstacle = null;
+}
+
+function sampleCuMotionJoints(robot, joints, mode, s, out) {
+  const { waypointA, waypointB, archOffset } = robot.cuMotion;
+  const bell = Math.sin(Math.PI * s);
+  for (let i = 0; i < joints.length; i++) {
+    let q = waypointA[i] + (waypointB[i] - waypointA[i]) * s;
+    if (mode === 'cumotion') {
+      q += archOffset[i] * bell;
+    }
+    const [minR, maxR] = joints[i].range;
+    out[i] = Math.max(minR, Math.min(maxR, q));
+  }
+}
+
+function buildWaypointMarker(pos, colorHex) {
+  const g = new THREE.Group();
+  const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.022, 20, 14),
+    new THREE.MeshStandardMaterial({
+      color: colorHex,
+      emissive: colorHex,
+      emissiveIntensity: 0.7,
+      roughness: 0.25,
+      metalness: 0.1
+    })
+  );
+  sphere.position.copy(pos);
+  g.add(sphere);
+
+  const halo = new THREE.Mesh(
+    new THREE.RingGeometry(0.03, 0.042, 32),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+  );
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.copy(pos);
+  g.add(halo);
+
+  // Vertical projection beacon to floor
+  const dropGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(pos.x, 0.004, pos.z),
+    pos.clone()
+  ]);
+  const dropLine = new THREE.Line(
+    dropGeo,
+    new THREE.LineDashedMaterial({ color: colorHex, dashSize: 0.02, gapSize: 0.015, transparent: true, opacity: 0.45 })
+  );
+  dropLine.computeLineDistances();
+  g.add(dropLine);
+
+  const floorRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.036, 0.052, 32),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+  );
+  floorRing.rotation.x = -Math.PI / 2;
+  floorRing.position.set(pos.x, 0.003, pos.z);
+  g.add(floorRing);
+
+  return g;
+}
+
+function updateCuMotionVisualEmphasis() {
+  if (!cuVisuals) return;
+  const isLinear = cuMotionPlanner === 'linear';
+  cuVisuals.linearLineMat.opacity = isLinear ? 0.98 : 0.45;
+  cuVisuals.linearGlowMat.opacity = isLinear ? 0.55 : 0.12;
+  cuVisuals.cuTubeMat.opacity = isLinear ? 0.34 : 0.96;
+  cuVisuals.cuTubeMat.emissiveIntensity = isLinear ? 0.25 : 0.95;
+}
+
+function rebuildCuMotionScene(robot) {
+  clearCuMotionGroup();
+  if (!activeBuild || !activeBuild.tcpNode || !robot.cuMotion) return;
+
+  const savedJoints = jointValues.slice();
+  const sampleQ = new Array(activeBuild.joints.length);
+  const steps = 48;
+  const linearPts = [];
+  const cuPts = [];
+  const tmp = new THREE.Vector3();
+
+  for (let k = 0; k <= steps; k++) {
+    const s = k / steps;
+    sampleCuMotionJoints(robot, activeBuild.joints, 'linear', s, sampleQ);
+    for (let i = 0; i < activeBuild.joints.length; i++) {
+      activeBuild.joints[i].pivot.quaternion.setFromAxisAngle(activeBuild.joints[i].axis, sampleQ[i]);
+    }
+    worldGroup.updateMatrixWorld(true);
+    activeBuild.tcpNode.getWorldPosition(tmp);
+    linearPts.push(tmp.clone());
+
+    sampleCuMotionJoints(robot, activeBuild.joints, 'cumotion', s, sampleQ);
+    for (let i = 0; i < activeBuild.joints.length; i++) {
+      activeBuild.joints[i].pivot.quaternion.setFromAxisAngle(activeBuild.joints[i].axis, sampleQ[i]);
+    }
+    worldGroup.updateMatrixWorld(true);
+    activeBuild.tcpNode.getWorldPosition(tmp);
+    cuPts.push(tmp.clone());
+  }
+
+  // Restore active joint pose
+  jointValues = savedJoints;
+  applyJointAngles();
+  worldGroup.updateMatrixWorld(true);
+
+  const midIdx = Math.floor(steps / 2);
+  const midLinear = linearPts[midIdx];
+  const midCu = cuPts[midIdx];
+  const reachM = robot.reachMm / 1000;
+  const radius = Math.max(0.068, reachM * 0.082);
+  const safetyPad = Math.max(0.032, reachM * 0.032);
+  const liftDelta = Math.max(0.12, midCu.y - midLinear.y);
+  const height = Math.max(0.28, midLinear.y + Math.min(0.14, liftDelta * 0.42));
+
+  cuObstacle = { x: midLinear.x, z: midLinear.z, radius, height, safetyPad };
+
+  // 1. Cylindrical Obstacle Pylon
+  const pylonGroup = new THREE.Group();
+  pylonGroup.position.set(cuObstacle.x, 0, cuObstacle.z);
+  cuMotionGroup.add(pylonGroup);
+
+  const pylonMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    emissive: 0x0f172a,
+    emissiveIntensity: 0.25,
+    roughness: 0.36,
+    metalness: 0.58
+  });
+  const pylonBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius * 1.05, height, 36),
+    pylonMat
+  );
+  pylonBody.position.y = height / 2;
+  pylonBody.castShadow = true;
+  pylonBody.receiveShadow = true;
+  pylonGroup.add(pylonBody);
+
+  const bandMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0xd97706,
+    emissiveIntensity: 0.55,
+    roughness: 0.28,
+    metalness: 0.2
+  });
+  const topBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * 1.025, radius * 1.025, 0.024, 36),
+    bandMat
+  );
+  topBand.position.y = height - 0.036;
+  pylonGroup.add(topBand);
+
+  const baseBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * 1.06, radius * 1.07, 0.022, 36),
+    bandMat
+  );
+  baseBand.position.y = 0.011;
+  pylonGroup.add(baseBand);
+
+  // Translucent safety-radius shell
+  const safetyMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.12,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const safetyShell = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius + safetyPad, radius + safetyPad, height + safetyPad, 32, 1, true),
+    safetyMat
+  );
+  safetyShell.position.y = (height + safetyPad) / 2;
+  pylonGroup.add(safetyShell);
+
+  // Pulsing warning rings (top + floor)
+  const warnRingMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide
+  });
+  const topWarnRing = new THREE.Mesh(
+    new THREE.TorusGeometry(radius + safetyPad, 0.0055, 12, 48),
+    warnRingMat
+  );
+  topWarnRing.rotation.x = Math.PI / 2;
+  topWarnRing.position.y = height;
+  pylonGroup.add(topWarnRing);
+
+  const floorWarnRing = new THREE.Mesh(
+    new THREE.RingGeometry(radius + safetyPad * 0.82, radius + safetyPad * 1.14, 48),
+    warnRingMat
+  );
+  floorWarnRing.rotation.x = -Math.PI / 2;
+  floorWarnRing.position.y = 0.0035;
+  pylonGroup.add(floorWarnRing);
+
+  // 2. Waypoint A (Left Pick) & Waypoint B (Right Place)
+  cuMotionGroup.add(buildWaypointMarker(linearPts[0], 0x38bdf8));
+  cuMotionGroup.add(buildWaypointMarker(linearPts[linearPts.length - 1], 0xa9ec70));
+
+  // 3. Red Dashed Straight-Line Path (passes through obstacle)
+  const linearLineMat = new THREE.LineDashedMaterial({
+    color: 0xf87171,
+    dashSize: 0.032,
+    gapSize: 0.018,
+    transparent: true,
+    opacity: 0.92
+  });
+  const linearLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(linearPts),
+    linearLineMat
+  );
+  linearLine.computeLineDistances();
+  cuMotionGroup.add(linearLine);
+
+  const linearGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xef4444,
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false
+  });
+  const linearGlowTube = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(linearPts), 40, 0.0038, 8, false),
+    linearGlowMat
+  );
+  cuMotionGroup.add(linearGlowTube);
+
+  // 4. Glowing Lime/Cyan Arched cuMotion Collision-Free Trajectory
+  const cuTubeMat = new THREE.MeshStandardMaterial({
+    color: 0xa9ec70,
+    emissive: 0x22d3ee,
+    emissiveIntensity: 0.9,
+    roughness: 0.18,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.95
+  });
+  const cuTube = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cuPts), 56, 0.0065, 10, false),
+    cuTubeMat
+  );
+  cuMotionGroup.add(cuTube);
+
+  cuVisuals = {
+    pylonMat,
+    bandMat,
+    safetyMat,
+    warnRingMat,
+    topWarnRing,
+    floorWarnRing,
+    linearLineMat,
+    linearGlowMat,
+    cuTubeMat
+  };
+  updateCuMotionVisualEmphasis();
+}
+
+function updateCuMotionUI() {
+  const robot = ROBOTS[activeRobotId];
+  if (btnToggleCuMotion) btnToggleCuMotion.classList.toggle('is-on', cuMotionVisible);
+  if (cuCard) cuCard.classList.toggle('is-active', cuMotionVisible);
+  if (cuMetrics) cuMetrics.hidden = !cuMotionVisible;
+  if (cuHudPill) cuHudPill.hidden = !cuMotionVisible;
+  if (hudClearanceWrap) hudClearanceWrap.hidden = !cuMotionVisible;
+  if (btnPlanLinear) btnPlanLinear.classList.toggle('is-active', cuMotionVisible && cuMotionPlanner === 'linear');
+  if (btnPlanCuMotion) btnPlanCuMotion.classList.toggle('is-active', cuMotionVisible && cuMotionPlanner === 'cumotion');
+
+  if (!cuMotionVisible) {
+    if (cuCard) cuCard.classList.remove('is-collision');
+    if (cuBadge) {
+      cuBadge.textContent = '未啟用';
+      cuBadge.className = 'cumotion-badge';
+    }
+    if (modePill && !waveDemo && robot) {
+      modePill.textContent = `${robot.dof}-DOF 滑桿`;
+      modePill.classList.remove('demo');
+    }
+  } else if (modePill) {
+    if (cuMotionPlaying) {
+      modePill.textContent = cuMotionPlanner === 'cumotion' ? 'cuMotion 避障規劃' : '直線插值撞擊測試';
+      modePill.classList.toggle('demo', cuMotionPlanner === 'cumotion');
+    } else if (robot) {
+      modePill.textContent = `${robot.dof}-DOF 滑桿`;
+      modePill.classList.remove('demo');
+    }
+  }
+}
+
+function setCuMotionMode(visible, planner = cuMotionPlanner, startPlayback = true) {
+  cuMotionVisible = visible;
+  cuMotionPlanner = planner;
+  cuMotionGroup.visible = visible;
+
+  if (visible) {
+    if (waveDemo) setWaveMode(false);
+    poseAnim = null;
+    setPoseButtonsUI('');
+    if (!cuObstacle && activeBuild) rebuildCuMotionScene(ROBOTS[activeRobotId]);
+    updateCuMotionVisualEmphasis();
+    if (startPlayback) {
+      cuMotionPlaying = true;
+      cuMotionTime = 0;
+    }
+    const robot = ROBOTS[activeRobotId];
+    if (statusEl && robot) {
+      statusEl.textContent =
+        planner === 'cumotion'
+          ? `Isaac ROS cuMotion：${robot.name} 正以無碰撞弧線軌跡越過障礙物（A ↔ B）`
+          : `撞擊對照測試：${robot.name} 正以直線插值穿越障礙物半徑（A ↔ B）`;
+    }
+  } else {
+    cuMotionPlaying = false;
+  }
+  updateCuMotionUI();
+}
+
+function updateCuMotionClearance(nowSec) {
+  if (!cuMotionVisible || !cuObstacle || !cuVisuals) return;
+
+  const dx = tmpTcpVec.x - cuObstacle.x;
+  const dz = tmpTcpVec.z - cuObstacle.z;
+  const dr = Math.hypot(dx, dz) - cuObstacle.radius;
+  const dy = tmpTcpVec.y - cuObstacle.height;
+
+  let dist;
+  if (dr > 0 && dy > 0) dist = Math.hypot(dr, dy);
+  else if (dr > 0) dist = dr;
+  else if (dy > 0) dist = dy;
+  else dist = Math.max(dr, dy);
+
+  const clearanceMm = Math.round((dist - cuObstacle.safetyPad) * 1000);
+  const isColliding = clearanceMm <= 0;
+  const clrText = `${clearanceMm >= 0 ? '+' : ''}${clearanceMm} mm`;
+
+  if (cuHudPill) {
+    cuHudPill.classList.toggle('is-collision', isColliding);
+    cuHudPill.textContent = isColliding
+      ? `⚠ COLLISION 碰撞警示 · ${clrText}`
+      : `cuMotion · 障礙物淨空 ${clrText}`;
+  }
+  if (hudClearanceWrap && hudClearanceEl) {
+    hudClearanceWrap.classList.toggle('is-collision', isColliding);
+    hudClearanceEl.textContent = `${clearanceMm >= 0 ? '+' : ''}${clearanceMm}`;
+  }
+  if (cuCard) cuCard.classList.toggle('is-collision', isColliding);
+  if (cuBadge) {
+    cuBadge.textContent = isColliding ? 'COLLISION' : cuMotionPlanner === 'cumotion' ? '無碰撞通過' : '安全距離';
+    cuBadge.className = `cumotion-badge ${isColliding ? 'collision' : 'safe'}`;
+  }
+  if (panelClearanceEl) {
+    panelClearanceEl.textContent = clrText;
+    panelClearanceEl.className = isColliding ? 'collision' : 'safe';
+  }
+  if (panelPlannerEl) {
+    panelPlannerEl.textContent = cuMotionPlanner === 'cumotion' ? 'cuMotion 避障' : '直線插值';
+    panelPlannerEl.className = isColliding ? 'collision' : cuMotionPlanner === 'cumotion' ? 'safe' : '';
+  }
+
+  // Pulse obstacle ring & glow when TCP enters obstacle safety radius
+  if (isColliding) {
+    const pulse = 0.5 + 0.5 * Math.sin(nowSec * 14);
+    cuVisuals.bandMat.color.setHex(0xef4444);
+    cuVisuals.bandMat.emissive.setHex(0xdc2626);
+    cuVisuals.bandMat.emissiveIntensity = 0.9 + pulse * 1.1;
+    cuVisuals.pylonMat.emissive.setHex(0x7f1d1d);
+    cuVisuals.pylonMat.emissiveIntensity = 0.35 + pulse * 0.55;
+    cuVisuals.safetyMat.color.setHex(0xef4444);
+    cuVisuals.safetyMat.opacity = 0.22 + pulse * 0.2;
+    cuVisuals.warnRingMat.color.setHex(0xf87171);
+    cuVisuals.warnRingMat.opacity = 0.72 + pulse * 0.28;
+    const ringScale = 1.0 + pulse * 0.14;
+    cuVisuals.topWarnRing.scale.setScalar(ringScale);
+    cuVisuals.floorWarnRing.scale.setScalar(ringScale);
+  } else {
+    const idlePulse = 0.5 + 0.5 * Math.sin(nowSec * 3);
+    cuVisuals.bandMat.color.setHex(0xf59e0b);
+    cuVisuals.bandMat.emissive.setHex(0xd97706);
+    cuVisuals.bandMat.emissiveIntensity = 0.45 + idlePulse * 0.15;
+    cuVisuals.pylonMat.emissive.setHex(0x0f172a);
+    cuVisuals.pylonMat.emissiveIntensity = 0.25;
+    cuVisuals.safetyMat.color.setHex(0x38bdf8);
+    cuVisuals.safetyMat.opacity = 0.08 + idlePulse * 0.03;
+    cuVisuals.warnRingMat.color.setHex(0x38bdf8);
+    cuVisuals.warnRingMat.opacity = 0.52;
+    cuVisuals.topWarnRing.scale.setScalar(1);
+    cuVisuals.floorWarnRing.scale.setScalar(1);
+  }
 }
 
 // --- TCP 3D Axes Marker ---
@@ -869,6 +1314,7 @@ function setWaveMode(enabled) {
   waveDemo = enabled;
   if (enabled) {
     poseAnim = null;
+    cuMotionPlaying = false;
     waveTime = 0;
   }
   const robot = ROBOTS[activeRobotId];
@@ -913,6 +1359,10 @@ function rebuildJointSliders(robot, joints) {
     slider.oninput = () => {
       poseAnim = null;
       if (waveDemo) setWaveMode(false);
+      if (cuMotionPlaying) {
+        cuMotionPlaying = false;
+        updateCuMotionUI();
+      }
       setPoseButtonsUI('');
       jointValues[i] = +slider.value;
       out.value = formatAngle(jointValues[i]);
@@ -1024,7 +1474,16 @@ async function selectRobot(robotId) {
     jointValues = robot.poses.home.slice();
     applyJointAngles();
     rebuildJointSliders(robot, activeBuild.joints);
-    setPoseButtonsUI('home');
+    rebuildCuMotionScene(robot);
+    if (cuMotionVisible) {
+      cuMotionGroup.visible = true;
+      cuMotionPlaying = true;
+      cuMotionTime = 0;
+      setPoseButtonsUI('');
+      updateCuMotionUI();
+    } else {
+      setPoseButtonsUI('home');
+    }
     animateCameraTo(activeView, false);
     updateTcpReadout();
 
@@ -1071,9 +1530,28 @@ document.querySelectorAll('.pose-btn').forEach(btn => {
     const goal = robot.poses[poseKey];
     if (!goal) return;
     setWaveMode(false);
+    if (cuMotionPlaying) {
+      cuMotionPlaying = false;
+      updateCuMotionUI();
+    }
     setPoseButtonsUI(poseKey);
     poseAnim = { from: jointValues.slice(), to: goal.slice(), t: 0 };
   });
+});
+
+btnToggleCuMotion.addEventListener('click', () => {
+  if (!activeBuild) return;
+  setCuMotionMode(!cuMotionVisible, cuMotionPlanner, true);
+});
+
+btnPlanLinear.addEventListener('click', () => {
+  if (!activeBuild) return;
+  setCuMotionMode(true, 'linear', true);
+});
+
+btnPlanCuMotion.addEventListener('click', () => {
+  if (!activeBuild) return;
+  setCuMotionMode(true, 'cumotion', true);
 });
 
 $('toggle-envelope').addEventListener('click', e => {
@@ -1097,6 +1575,7 @@ $('reset').addEventListener('click', () => {
   const robot = ROBOTS[activeRobotId];
   if (!robot || !activeBuild) return;
   setWaveMode(false);
+  if (cuMotionVisible) setCuMotionMode(false);
   setPoseButtonsUI('home');
   poseAnim = { from: jointValues.slice(), to: robot.poses.home.slice(), t: 0 };
   animateCameraTo('iso');
@@ -1123,7 +1602,17 @@ function frame(now) {
   if (activeBuild) {
     const robot = ROBOTS[activeRobotId];
 
-    if (waveDemo) {
+    if (cuMotionVisible && cuMotionPlaying && robot.cuMotion) {
+      cuMotionTime += dt;
+      // Smooth back-and-forth cycle (A -> B -> A) with brief dwell at waypoints
+      const halfCycle = 3.2;
+      const phase = (cuMotionTime % (halfCycle * 2)) / halfCycle;
+      const raw = phase <= 1 ? phase : 2 - phase;
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * clamp((raw - 0.08) / 0.84, 0, 1));
+      sampleCuMotionJoints(robot, activeBuild.joints, cuMotionPlanner, s, jointValues);
+      applyJointAngles();
+      syncSlidersUI();
+    } else if (waveDemo) {
       waveTime += dt;
       const basePose = robot.poses.home;
       for (let i = 0; i < activeBuild.joints.length; i++) {
@@ -1145,6 +1634,7 @@ function frame(now) {
     }
 
     updateTcpReadout();
+    updateCuMotionClearance(now / 1000);
 
     fpsFrames++;
     fpsTimer += dt;

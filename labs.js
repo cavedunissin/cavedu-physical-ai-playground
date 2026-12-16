@@ -173,8 +173,12 @@ function config() {
     case 'slam':
       slider('speed', '移動速度', 20, 120, 5, 70);
       slider('range', '感測距離', 50, 250, 10, 170);
-      action('清除地圖', () => s.map.fill(0));
-      note('點選目的地或使用鍵盤方向鍵移動。以已知模擬姿態整合測距射線，屬於佔據網格建圖，非完整 SLAM 定位。');
+      p.esdf = false;
+      action('切換：nvblox ESDF 距離場', () => {
+        p.esdf = !p.esdf;
+        $('action').textContent = p.esdf ? '切換：佔據網格 (Occupancy)' : '切換：nvblox ESDF 距離場';
+      });
+      note('點選目的地或使用鍵盤方向鍵移動。以已知模擬姿態整合 LiDAR 射線建立佔據網格，並可切換至 NVIDIA Isaac ROS nvblox ESDF（歐式有號距離場）模式，即時計算與視覺化障礙物淨空距離。');
       c.onpointerdown = e => { s.goal = pos(e); };
       break;
     case 'fleet':
@@ -1204,6 +1208,11 @@ function tick(dt) {
     }
 
     case 'slam': {
+      const COLS = 40;
+      const CELL = 20;
+      const CM_PER_PX = 1.25; // 20 px cell = 25 cm (800×480 = 10m × 6m room)
+      const ESDF_MAX_CM = 150;
+
       const dx = s.goal.x - s.x;
       const dy = s.goal.y - s.y;
       const d = Math.hypot(dx, dy);
@@ -1227,7 +1236,7 @@ function tick(dt) {
           endX = X;
           endY = Y;
           if (X < 0 || X >= W || Y < 0 || Y >= H) break;
-          const k = Math.floor(Y / 20) * 40 + Math.floor(X / 20);
+          const k = Math.floor(Y / CELL) * COLS + Math.floor(X / CELL);
           if (hit(X, Y)) {
             s.map[k] = 2;
             break;
@@ -1237,15 +1246,99 @@ function tick(dt) {
         rayPts.push([endX, endY]);
       }
 
+      // Collect observed occupied obstacle cells for real-time 2D ESDF computation
+      const occCells = [];
+      let knownCount = 0;
       for (let i = 0; i < s.map.length; i++) {
-        if (s.map[i]) {
-          rect(
-            (i % 40) * 20 + 1,
-            Math.floor(i / 40) * 20 + 1,
-            18,
-            18,
-            s.map[i] === 2 ? 'rgba(245, 158, 11, 0.55)' : 'rgba(56, 189, 248, 0.16)'
-          );
+        if (s.map[i] > 0) knownCount++;
+        if (s.map[i] === 2) {
+          occCells.push([i % COLS, Math.floor(i / COLS)]);
+        }
+      }
+
+      // Exact Euclidean clearance from robot pose to nearest observed occupied cell box
+      let minObsPx = Infinity;
+      let nearObsX = s.x;
+      let nearObsY = s.y;
+      for (let j = 0; j < occCells.length; j++) {
+        const ox0 = occCells[j][0] * CELL;
+        const oy0 = occCells[j][1] * CELL;
+        const cx = clamp(s.x, ox0, ox0 + CELL);
+        const cy = clamp(s.y, oy0, oy0 + CELL);
+        const distPx = Math.hypot(s.x - cx, s.y - cy);
+        if (distPx < minObsPx) {
+          minObsPx = distPx;
+          nearObsX = cx;
+          nearObsY = cy;
+        }
+      }
+      const hasClearance = Number.isFinite(minObsPx);
+      const robotClearanceCm = hasClearance ? minObsPx * CM_PER_PX : null;
+
+      const esdfRgba = (cm, alpha) => {
+        const u = clamp(cm / ESDF_MAX_CM, 0, 1);
+        const stops = [
+          [0.00, [239, 68, 68]],   // 0 cm: danger red
+          [0.25, [245, 158, 11]],  // 37.5 cm: amber
+          [0.58, [56, 189, 248]],  // 87 cm: cyan
+          [1.00, [169, 236, 112]]  // 150 cm: lime
+        ];
+        let c0 = stops[0], c1 = stops[stops.length - 1];
+        for (let k = 0; k < stops.length - 1; k++) {
+          if (u >= stops[k][0] && u <= stops[k + 1][0]) {
+            c0 = stops[k];
+            c1 = stops[k + 1];
+            break;
+          }
+        }
+        const f = (u - c0[0]) / Math.max(1e-6, c1[0] - c0[0]);
+        const r = Math.round(c0[1][0] + (c1[1][0] - c0[1][0]) * f);
+        const gr = Math.round(c0[1][1] + (c1[1][1] - c0[1][1]) * f);
+        const b = Math.round(c0[1][2] + (c1[1][2] - c0[1][2]) * f);
+        return `rgba(${r}, ${gr}, ${b}, ${alpha})`;
+      };
+
+      if (p.esdf) {
+        // Compute & render 2D Euclidean Signed Distance Field (nvblox ESDF)
+        for (let i = 0; i < s.map.length; i++) {
+          const v = s.map[i];
+          if (!v) continue;
+          const col = i % COLS;
+          const row = Math.floor(i / COLS);
+          const x0 = col * CELL + 1;
+          const y0 = row * CELL + 1;
+          if (v === 2) {
+            // Negative / zero-isosurface occupied obstacle voxel
+            rect(x0, y0, 18, 18, 'rgba(239, 68, 68, 0.72)');
+            g.strokeStyle = 'rgba(252, 165, 165, 0.55)';
+            g.lineWidth = 1;
+            g.strokeRect(x0 + 0.5, y0 + 0.5, 17, 17);
+          } else {
+            let minD2 = Infinity;
+            for (let j = 0; j < occCells.length; j++) {
+              const dcx = col - occCells[j][0];
+              const dcy = row - occCells[j][1];
+              const d2 = dcx * dcx + dcy * dcy;
+              if (d2 < minD2) minD2 = d2;
+            }
+            const distCm = Number.isFinite(minD2)
+              ? Math.max(0, (Math.sqrt(minD2) - 0.5) * CELL * CM_PER_PX)
+              : ESDF_MAX_CM;
+            const alpha = distCm < 45 ? 0.52 : distCm < 95 ? 0.36 : 0.26;
+            rect(x0, y0, 18, 18, esdfRgba(distCm, alpha));
+          }
+        }
+      } else {
+        for (let i = 0; i < s.map.length; i++) {
+          if (s.map[i]) {
+            rect(
+              (i % COLS) * CELL + 1,
+              Math.floor(i / COLS) * CELL + 1,
+              18,
+              18,
+              s.map[i] === 2 ? 'rgba(245, 158, 11, 0.55)' : 'rgba(56, 189, 248, 0.16)'
+            );
+          }
         }
       }
 
@@ -1253,14 +1346,44 @@ function tick(dt) {
       g.beginPath();
       rayPts.forEach(([rx, ry], idx) => (idx ? g.lineTo(rx, ry) : g.moveTo(rx, ry)));
       g.closePath();
-      g.fillStyle = 'rgba(56, 189, 248, 0.08)';
+      g.fillStyle = p.esdf ? 'rgba(169, 236, 112, 0.05)' : 'rgba(56, 189, 248, 0.08)';
       g.fill();
-      g.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      g.strokeStyle = p.esdf ? 'rgba(169, 236, 112, 0.28)' : 'rgba(56, 189, 248, 0.35)';
       g.lineWidth = 1;
       g.stroke();
 
       for (const a of walls) {
         roundRect(a.x, a.y, a.w, a.h, 4, 'rgba(30, 48, 66, 0.72)', 'rgba(148, 184, 209, 0.45)', 1.2);
+      }
+
+      // Live ESDF clearance halo around robot
+      if (p.esdf && hasClearance) {
+        const haloCol = esdfRgba(robotClearanceCm, 0.88);
+        const haloFill = esdfRgba(robotClearanceCm, 0.11);
+        g.save();
+        g.fillStyle = haloFill;
+        g.beginPath();
+        g.arc(s.x, s.y, minObsPx, 0, Math.PI * 2);
+        g.fill();
+        g.setLineDash([5, 4]);
+        ring(s.x, s.y, minObsPx, haloCol, 1.6);
+        g.restore();
+
+        line(s.x, s.y, nearObsX, nearObsY, haloCol, 1.4);
+        dot(nearObsX, nearObsY, 3.5, haloCol);
+
+        const tagW = 86;
+        const tagX = clamp(s.x - tagW * 0.5, 12, W - tagW - 12);
+        const tagY = s.y - 34 < 44 ? s.y + 18 : s.y - 34;
+        roundRect(tagX, tagY, tagW, 19, 5, 'rgba(8, 14, 22, 0.88)', haloCol, 1.1);
+        text(
+          tagX + tagW * 0.5,
+          tagY + 13,
+          `ESDF ${robotClearanceCm.toFixed(0)} cm`,
+          haloCol,
+          '700 10.5px "JetBrains Mono", monospace',
+          'center'
+        );
       }
 
       // Goal & robot
@@ -1277,9 +1400,36 @@ function tick(dt) {
       dot(s.x, s.y, 9, '#a9ec70');
       dot(s.x, s.y, 3, '#070b10');
 
+      // Compact ESDF mode badge & colorbar legend (0 cm -> 150 cm)
+      if (p.esdf) {
+        roundRect(272, 14, 256, 24, 12, 'rgba(8, 14, 22, 0.84)', 'rgba(169, 236, 112, 0.45)', 1.1);
+        text(400, 30, 'NVIDIA ISAAC ROS · nvblox ESDF', '#a9ec70', '700 10.5px "JetBrains Mono", monospace', 'center');
+
+        const lx = W - 216;
+        const ly = H - 58;
+        const lw = 202;
+        const lh = 44;
+        roundRect(lx, ly, lw, lh, 8, 'rgba(8, 14, 22, 0.88)', 'rgba(148, 184, 209, 0.28)', 1);
+        text(lx + 10, ly + 14, 'nvblox ESDF 淨空距離', '#cbd5e1', '600 10px "Noto Sans TC", sans-serif');
+        const bx = lx + 10;
+        const by = ly + 20;
+        const bw = lw - 20;
+        const grad = g.createLinearGradient(bx, by, bx + bw, by);
+        grad.addColorStop(0.00, '#ef4444');
+        grad.addColorStop(0.25, '#f59e0b');
+        grad.addColorStop(0.58, '#38bdf8');
+        grad.addColorStop(1.00, '#a9ec70');
+        roundRect(bx, by, bw, 8, 4, grad, 'rgba(255, 255, 255, 0.16)', 0.8);
+        text(bx, ly + 39, '0 cm', '#fca5a5', '600 9.5px "JetBrains Mono", monospace');
+        text(bx + bw * 0.5, ly + 39, '75 cm', '#7dd3fc', '600 9.5px "JetBrains Mono", monospace', 'center');
+        text(bx + bw, ly + 39, '150 cm', '#a9ec70', '600 9.5px "JetBrains Mono", monospace', 'right');
+      }
+
       metrics = {
-        '已知網格': s.map.filter(v => v > 0).length + '/' + s.map.length,
-        '佔據網格': s.map.filter(v => v === 2).length
+        '地圖模式': p.esdf ? 'nvblox ESDF' : '佔據網格',
+        '已知網格': knownCount + '/' + s.map.length,
+        '佔據網格': occCells.length,
+        'ESDF 淨空': hasClearance ? `${robotClearanceCm.toFixed(0)} cm` : '—'
       };
       break;
     }
