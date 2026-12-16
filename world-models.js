@@ -1972,7 +1972,13 @@ function tick(now) {
 // Initialize
 // =========================================================================
 rebuildTrajectories();
-setMode('vjepa');
+const _urlParams = new URLSearchParams(location.search);
+const _modeParam = _urlParams.get('mode');
+const _initialMode = _modeParam === 'cosmos' ? 'cosmos' : 'vjepa';
+setMode(_initialMode);
+if (_urlParams.get('distractor') === '1' && distractorBtn) {
+  distractorBtn.click();
+}
 resize();
 loadSO101();
 requestAnimationFrame(tick);

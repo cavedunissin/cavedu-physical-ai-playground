@@ -1248,4 +1248,24 @@ function animate(now) {
 // Initial setup
 rebuildHistory();
 syncPolicyUI(detectPolicyMode());
+
+// URL Query Parameter Deep Linking (?preset=...&gen=...)
+const _urlParams = new URLSearchParams(location.search);
+const _presetParam = _urlParams.get('preset');
+if (_presetParam && Object.prototype.hasOwnProperty.call(PRESETS, _presetParam)) {
+  const _presetBtn = document.querySelector(`.preset-btn[data-preset="${_presetParam}"]`);
+  if (_presetBtn) _presetBtn.click();
+  else applyPreset(_presetParam);
+}
+const _genParam = _urlParams.get('gen');
+if (_genParam !== null && /^\d+$/.test(_genParam.trim())) {
+  const _g = parseInt(_genParam.trim(), 10);
+  if (_g >= 1 && _g <= MAX_GEN) {
+    generation = _g;
+    genFloat = _g;
+    if (genSlider) genSlider.value = String(_g);
+    if (genVal) genVal.value = `Gen ${_g} / ${MAX_GEN}`;
+  }
+}
+
 requestAnimationFrame(animate);

@@ -2752,11 +2752,15 @@ function animate(now) {
 }
 
 // --- Boot Showroom ---
-setEmbodiment('so101');
+const _urlParams = new URLSearchParams(location.search);
+const _robotParam = _urlParams.get('robot');
+const _initialRobot = ['so101', 'go2', 'microduck'].includes(_robotParam) ? _robotParam : 'so101';
+setEmbodiment(_initialRobot);
 updateThinkingUI();
 renderSdkSnippet();
-// Background-preload the other two official models after SO-101 starts
+// Background-preload the other two official models after startup
 setTimeout(() => {
+  loadSO101();
   loadGo2();
   loadMicroDuck();
 }, 900);

@@ -1659,8 +1659,17 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// Boot studio with UR10e
-selectRobot('ur10e');
+// Boot studio with UR10e (or URL ?arm=...&cumotion=1)
+const _urlParams = new URLSearchParams(location.search);
+const _armParam = _urlParams.get('arm');
+const _initialArm = ['ur10e', 'iiwa14', 'fr3', 'irb1200'].includes(_armParam) ? _armParam : 'ur10e';
+const _cuMotionParam = _urlParams.get('cumotion') === '1';
+
+selectRobot(_initialArm).then(() => {
+  if (_cuMotionParam && !cuMotionVisible && btnToggleCuMotion) {
+    btnToggleCuMotion.click();
+  }
+});
 requestAnimationFrame(frame);
 
 addEventListener('pagehide', () => {

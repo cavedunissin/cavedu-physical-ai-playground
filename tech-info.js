@@ -1,4 +1,20 @@
 (() => {
+  const qs = new URLSearchParams(location.search);
+  const isEmbed = qs.get('embed') === '1';
+  if (isEmbed) {
+    document.body.classList.add('is-embed');
+    const fullUrl = new URL(location.href);
+    fullUrl.searchParams.delete('embed');
+    const pill = document.createElement('a');
+    pill.className = 'embed-open-pill';
+    pill.href = fullUrl.toString();
+    pill.target = '_blank';
+    pill.rel = 'noopener noreferrer';
+    pill.textContent = 'CAVEDU Playground 全螢幕開啟 ↗';
+    document.body.append(pill);
+    return;
+  }
+
   let id = document.currentScript?.dataset.lab || 'home';
   if (id === 'dynamic') id = new URLSearchParams(location.search).get('id') || 'arm';
   if (id === 'thermal-mode') id = new URLSearchParams(location.search).get('mode') || 'thermal';
@@ -917,15 +933,46 @@
     '</div>' +
     '</div>';
 
+  const embedUrlObj = new URL(location.href);
+  embedUrlObj.searchParams.set('embed', '1');
+  const embedUrl = embedUrlObj.toString();
+  const embedIframe = '<iframe src="' + embedUrl + '" width="100%" height="680" style="border:0;border-radius:12px;" allowfullscreen></iframe>';
+
   const info = document.createElement('section');
   info.className = 'tech-info-panel';
   info.innerHTML =
     '<h3>技術與模組套件</h3>' +
     '<p>JavaScript · ' + esc(m[id] || m.home) + '</p>' +
     researchHtml +
+    '<div class="tir-card" style="margin:14px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">' +
+      '<div><strong style="color:#a9ec70;font-size:.9rem">GitBook 講義互動內嵌（?embed=1）</strong><div style="font-size:.8rem;color:#94a3b8;margin-top:2px">一鍵嵌入到 CAVEDU GitBook 教材，自動隱藏頁首並保留完整 3D 模擬與控制台。</div></div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+        '<button type="button" id="copyGitbookUrl" class="secondary">📋 複製 GitBook 嵌入網址</button>' +
+        '<button type="button" id="copyGitbookIframe" class="ghost">&lt;/&gt; 複製 iframe</button>' +
+        '<a class="btn ghost" href="https://cavedu.gitbook.io/cavedu" target="_blank" rel="noopener noreferrer">CAVEDU GitBook 講義庫 ↗</a>' +
+      '</div>' +
+    '</div>' +
     '<p>本實驗為 CAVEDU Physical AI Playground 教育與技術展示用途，模擬結果僅供概念驗證與學習參考，不應直接作為正式工程設計、安全評估或商業決策依據。</p>' +
-    '<p><a href="https://blog.cavedu.com/" target="_blank" rel="noopener">CAVEDU 技術文章</a> · ' +
+    '<p><a href="https://cavedu.gitbook.io/cavedu" target="_blank" rel="noopener">CAVEDU GitBook 講義</a> · ' +
+    '<a href="https://blog.cavedu.com/" target="_blank" rel="noopener">CAVEDU 技術文章</a> · ' +
     '<a href="https://threejs.org/docs/" target="_blank" rel="noopener">Three.js 文件</a> · ' +
     '<a href="https://developer.mozilla.org/" target="_blank" rel="noopener">Web API 文件</a></p>';
   (document.querySelector('main') || document.body).append(info);
+
+  const wireCopy = (btnId, text, okMsg) => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const orig = btn.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = okMsg;
+      } catch {
+        btn.textContent = '請手動複製網址';
+      }
+      setTimeout(() => { btn.textContent = orig; }, 1600);
+    });
+  };
+  wireCopy('copyGitbookUrl', embedUrl, '✓ 已複製嵌入網址');
+  wireCopy('copyGitbookIframe', embedIframe, '✓ 已複製 iframe');
 })();

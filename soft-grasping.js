@@ -1305,6 +1305,18 @@ function resize() {
 }
 
 window.addEventListener('resize', resize);
+
+// URL Query Parameter Deep Linking (?target=...&gripper=...)
+const _urlParams = new URLSearchParams(location.search);
+const _targetParam = _urlParams.get('target');
+if (_targetParam && Object.prototype.hasOwnProperty.call(objects, _targetParam) && $('target')) {
+  $('target').value = _targetParam;
+}
+const _gripperParam = _urlParams.get('gripper');
+if (_gripperParam && Object.prototype.hasOwnProperty.call(grippers, _gripperParam) && $('gripper')) {
+  $('gripper').value = _gripperParam;
+}
+
 init();
 resize();
 

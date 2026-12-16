@@ -431,6 +431,9 @@ async function loadOfficialMicroDuck() {
     modelHolder.add(placer);
     duckRig = rig;
     rigLoaded = true;
+    if (state.visionMode !== 'rgb') {
+      applyVisionMode(state.visionMode);
+    }
     if (statusEl) {
       statusEl.textContent = '官方 MicroDuck 3D 模型已就緒：可使用 WASD / 方向鍵或右側控制台操作';
     }
@@ -1322,6 +1325,19 @@ function animate(now) {
 
 syncSliderOutputs();
 syncEmoteButtons();
+
+// URL Query Parameter Deep Linking (?view=...&vision=...)
+const _urlParams = new URLSearchParams(location.search);
+const _viewParam = _urlParams.get('view');
+if (_viewParam && ['follow', 'iso', 'front', 'side', 'head'].includes(_viewParam)) {
+  const _viewBtn = document.querySelector(`.cam-preset[data-view="${_viewParam}"]`);
+  if (_viewBtn) _viewBtn.click();
+}
+const _visionParam = _urlParams.get('vision');
+if (_visionParam && ['rgb', 'semantic', 'depth', 'part'].includes(_visionParam)) {
+  applyVisionMode(_visionParam);
+}
+
 requestAnimationFrame(animate);
 
 addEventListener('pagehide', () => {
