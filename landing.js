@@ -48,8 +48,11 @@
 
     hitOrGet('site-total', true).then((val) => {
       const vc = document.getElementById('hero-visit-count');
-      if (vc && val > 0) vc.textContent = val.toLocaleString();
-    }).catch(() => {});
+      if (vc) vc.textContent = val > 0 ? val.toLocaleString() : '計數中';
+    }).catch(() => {
+      const vc = document.getElementById('hero-visit-count');
+      if (vc) vc.textContent = '離線';
+    });
 
     const popularGrid = document.getElementById('popular-grid');
     if (popularGrid) {

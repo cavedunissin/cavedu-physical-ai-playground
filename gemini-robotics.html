@@ -1057,8 +1057,8 @@
             <span class="chip-emb">MicroDuck</span>
           </button>
           <button type="button" class="scenario-chip is-safety" data-scenario="safety_guard">
-            <span>6. 安全護欄測試：攔截超出工作空間的高速指令</span>
-            <span class="chip-emb">ASIMOV</span>
+            <span>6. 安全規則測試：攔截超出工作空間的高速指令</span>
+            <span class="chip-emb">SAFETY</span>
           </button>
         </div>
 
@@ -1073,7 +1073,7 @@
               <option value="gemini-robotics-er-1.5-preview" selected>gemini-robotics-er-1.5-preview</option>
               <option value="gemini-2.5-flash">gemini-2.5-flash</option>
             </select>
-            <p class="byok-note">提供金鑰後，點擊「執行具身推理」將擷取即時 3D 畫面（JPEG）並帶入 <code>thinkingBudget</code> 送往 Gemini API 進行結構化具身規劃；若無金鑰或呼叫失敗則自動退回內建具身規劃器。</p>
+            <p class="byok-note">🔒 <strong>安全建議</strong>：請使用低額度、可隨時撤銷的測試專用 Gemini API Key（僅暫存於瀏覽器記憶體，重新整理即清除）。點擊「執行具身推理」後，請求與即時 3D 畫面截圖（JPEG）會由您的瀏覽器直接傳送至 Google Gemini API；若無金鑰或呼叫失敗，則自動改用內建示範規劃器（Scripted Demo）。</p>
           </div>
         </details>
 
