@@ -406,6 +406,36 @@ const LABS = [
     desc: '比較圖像分類、NanoOWL 開放詞彙偵測（BBox）與 NanoSAM 實例分割遮罩（Mask）如何決定機械手臂的夾取質心、主軸旋轉角與安全避障膨脹。',
     href: 'perception-grasp.html',
     badge: 'NEW · Jetson AI Lab'
+  },
+  {
+    id: 'live_vlm',
+    name: 'Live VLM WebUI：邊緣攝影機串流安全觸發',
+    category: '邊緣視覺問答',
+    group: 'perception',
+    tags: ['Jetson AI Lab', 'Live VLM', 'Ollama / Webcam'],
+    desc: '模擬邊緣攝影機非同步串流視覺問答（可直連本機 Ollama / Jetson），當偵測到手部闖入工作區時即時觸發機械臂 E-STOP 急停。',
+    href: 'live-vlm.html',
+    badge: 'NEW · Live VLM'
+  },
+  {
+    id: 'vss_agent',
+    name: 'Video Search & Summarization (VSS)：事件檢索',
+    category: '影片語意檢索',
+    group: 'perception',
+    tags: ['Jetson AI Lab', 'VSS', 'Cosmos Reason'],
+    desc: '對比傳統單幀 CV 誤報與 VLM 上下文事件驗證，並用自然語言從機器人時間軸中精準搜出滑落或光影假警報片段。',
+    href: 'vss-agent.html',
+    badge: 'NEW · VSS Agent'
+  },
+  {
+    id: 'jetson_edge_loop',
+    name: 'LeRobot / π0.5 邊緣算力延遲與控制迴路',
+    category: '邊緣控制與延遲',
+    group: 'robotics',
+    tags: ['Jetson Orin', 'LeRobot', 'Control Latency'],
+    desc: '調整推論延遲 (ms)、控制頻率 (Hz) 與 Action Chunk 長度，親眼驗證為何實體機器人需要高算力 Jetson Orin Super。',
+    href: 'jetson-edge-loop.html',
+    badge: 'NEW · Edge Loop'
   }
 ];
 
@@ -460,7 +490,10 @@ const CAVEDU_REFS = {
   beat_party: ['CAVEDU 機器人互動展演教學', 'https://blog.cavedu.com/?s=robot'],
   xlerobot: ['SO-101 雙臂與居家機器人教學', 'https://blog.cavedu.com/?s=SO-101'],
   mug_haptics: ['MediaPipe 與 3D 互動控制教學', 'https://blog.cavedu.com/?s=MediaPipe'],
-  perception_grasp: ['CAVEDU Jetson Orin 與 NanoSAM 教學', 'https://blog.cavedu.com/?s=NanoSAM']
+  perception_grasp: ['CAVEDU Jetson Orin 與 NanoSAM 教學', 'https://blog.cavedu.com/?s=NanoSAM'],
+  live_vlm: ['CAVEDU Live VLM WebUI 與 Ollama 教學', 'https://blog.cavedu.com/?s=VLM'],
+  vss_agent: ['CAVEDU Jetson 影像分析教學', 'https://blog.cavedu.com/category/jetson/'],
+  jetson_edge_loop: ['CAVEDU Jetson Orin 邊緣 AI 教學', 'https://blog.cavedu.com/category/jetson/']
 };
 
 const NVIDIA_REFS = {
@@ -506,7 +539,10 @@ const NVIDIA_REFS = {
   beat_party: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie'],
   xlerobot: ['Vector-Wangel XLeRobot & MuJoCo-GS-Web', 'https://github.com/Vector-Wangel/XLeRobot'],
   mug_haptics: ['CAVEDU mug-pseudo-haptics-studio (Full-Stack)', 'https://github.com/cavedunissin/mug-pseudo-haptics-studio'],
-  perception_grasp: ['NVIDIA Jetson AI Lab (NanoOWL / NanoSAM)', 'https://www.jetson-ai-lab.com/']
+  perception_grasp: ['NVIDIA Jetson AI Lab (NanoOWL / NanoSAM)', 'https://www.jetson-ai-lab.com/'],
+  live_vlm: ['NVIDIA Jetson AI Lab — Live VLM WebUI', 'https://www.jetson-ai-lab.com/'],
+  vss_agent: ['NVIDIA Jetson AI Lab — VSS Agent', 'https://www.jetson-ai-lab.com/'],
+  jetson_edge_loop: ['NVIDIA Jetson AI Lab — LeRobot / OpenPi', 'https://www.jetson-ai-lab.com/']
 };
 
 function resourceLinks(id) {
@@ -1609,6 +1645,26 @@ function thumbnail(c, id, t = 0) {
     x.beginPath(); x.ellipse(216, 82, 42, 22, -0.45, 0, Math.PI * 2); x.fill(); x.stroke();
     x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(202, 82); x.lineTo(230, 82); x.stroke();
     x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('NANOOWL BBOX × NANOSAM MASK', 20, 24);
+  } else if (id === 'live_vlm') {
+    // Live VLM WebUI workcell ring + hazard trigger
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 2;
+    x.beginPath(); x.arc(140, 82, 36, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#ef4444'; x.beginPath(); x.arc(166, 74, 12, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#a9ec70'; x.font = '10px monospace'; x.fillText('LIVE VLM STREAM · E-STOP', 20, 24);
+  } else if (id === 'vss_agent') {
+    // VSS Timeline Clips + Match highlight
+    for (let k = 0; k < 5; k++) {
+      x.fillStyle = k === 2 ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.22)';
+      x.fillRect(26 + k * 54, 62, 44, 40);
+    }
+    x.strokeStyle = '#a9ec70'; x.lineWidth = 2; x.strokeRect(26 + 2 * 54, 62, 44, 40);
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('VSS TIMELINE · VLM VERIFIED', 20, 24);
+  } else if (id === 'jetson_edge_loop') {
+    // Target vs Delayed Arm Lag Loop
+    x.fillStyle = '#a9ec70'; x.beginPath(); x.arc(216, 76, 12, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#f59e0b'; x.beginPath(); x.arc(134, 88, 10, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#f59e0b'; x.lineWidth = 2; x.beginPath(); x.moveTo(134, 88); x.lineTo(216, 76); x.stroke();
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('JETSON ORIN · LATENCY LOOP', 20, 24);
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';

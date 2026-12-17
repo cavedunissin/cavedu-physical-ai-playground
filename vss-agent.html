@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Video Search & Summarization (VSS)：機器人事件檢索 Agent | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .vss-player { border-radius:14px; border:1px solid rgba(148,184,209,.24); background:#091018; overflow:hidden; }
+    .vss-player canvas { width:100%; height:auto; display:block; }
+    .vss-timeline { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; margin-top:12px; }
+    .vss-frame { padding:8px; border-radius:10px; border:1px solid var(--line); background:rgba(15,23,42,.7); cursor:pointer; font-size:11.5px; transition:border-color .15s,transform .15s; }
+    .vss-frame:hover { border-color:#38bdf8; transform:translateY(-2px); }
+    .vss-frame.match { border-color:#a9ec70; background:rgba(20,46,32,.55); }
+    .vss-frame.active { box-shadow:0 0 0 2px #38bdf8; }
+    .vss-badge { display:inline-block; padding:2px 6px; border-radius:4px; font-family:var(--font-mono); font-size:10px; margin-bottom:4px; }
+    .badge-ok { background:rgba(52,211,153,.18); color:#6ee7b7; }
+    .badge-fp { background:rgba(251,191,36,.18); color:#fde047; }
+    .badge-err { background:rgba(248,113,113,.2); color:#fca5a5; }
+    @media (max-width:780px) { .vss-timeline { grid-template-columns:repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div>
+      <small>JETSON AI LAB · VIDEO SEARCH &amp; SUMMARIZATION · COSMOS REASON</small>
+      <h2>Video Search &amp; Summarization (VSS)：機器人事件檢索與誤報過濾</h2>
+      <p>參考 NVIDIA Jetson AI Lab 的 VSS 工作流：比較 <strong>傳統單幀 CV 偵測（常誤報）</strong> 與 <strong>VLM 上下文事件驗證（理解因果）</strong>，並以自然語言搜尋機器人作業時間軸中的失敗或異常片段。</p>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="vss-player">
+          <canvas id="vss-canvas" width="760" height="360"></canvas>
+        </div>
+
+        <div class="vss-timeline" id="vss-timeline"></div>
+
+        <div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input id="vss-query" type="text" value="找出真正掉落或碰撞的異常事件" style="flex:1;min-width:220px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#091018;color:var(--fg)">
+            <button id="btn-search">🔎 語意檢索時間軸</button>
+            <button id="btn-fp" class="secondary">🧪 對比傳統 CV 誤報</button>
+          </div>
+          <p id="vss-summary" style="margin:8px 0 0;font-size:12.5px;color:#cbd5e1"></p>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>VSS 事件驗證報告</h3>
+          <span class="mode-pill" id="vss-mode">VLM VERIFIED</span>
+        </div>
+        <div id="vss-detail" style="font-size:13px;line-height:1.6"></div>
+        <div style="margin-top:12px;display:grid;gap:6px">
+          <small class="section-label">快速查詢範例</small>
+          <button type="button" class="secondary vss-q" data-q="掉落">🔍 找出物體掉落片段</button>
+          <button type="button" class="secondary vss-q" data-q="陰影誤報">🔍 找出光影干擾假警報</button>
+          <button type="button" class="secondary vss-q" data-q="成功">🔍 找出成功放置的片段</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="vss-agent.js?v=1"></script>
+  <script src="tech-info.js?v=6" data-lab="vss_agent"></script>
+</body>
+</html>

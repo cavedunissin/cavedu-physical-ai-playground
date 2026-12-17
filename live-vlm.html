@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Live VLM WebUI：邊緣攝影機串流視覺問答與急停觸發 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .vlm-stage { position:relative; height:420px; border-radius:14px; border:1px solid rgba(148,184,209,.24); background:#091018; overflow:hidden; display:grid; place-items:center; }
+    .vlm-stage video, .vlm-stage canvas { width:100%; height:100%; object-fit:cover; display:block; }
+    .hud-top-left, .hud-top-right { position:absolute; top:12px; z-index:4; display:flex; gap:8px; pointer-events:none; }
+    .hud-top-left { left:12px; } .hud-top-right { right:12px; }
+    .hud-pill { padding:4px 10px; border-radius:999px; font-family:var(--font-mono); font-size:11px; font-weight:600; color:#f8fafc; background:rgba(8,14,22,.82); border:1px solid rgba(148,184,209,.25); }
+    .stage-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding:10px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
+    .vlm-log { margin-top:12px; padding:12px; border-radius:10px; background:rgba(9,16,24,.85); border:1px solid var(--line); font-family:var(--font-mono); font-size:12px; max-height:190px; overflow-y:auto; display:grid; gap:6px; }
+    .vlm-entry { padding:6px 8px; border-radius:6px; background:rgba(30,41,59,.55); border-left:3px solid #38bdf8; }
+    .vlm-entry.alert { border-left-color:#ef4444; background:rgba(127,29,29,.28); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div>
+      <small>JETSON AI LAB · LIVE VLM WEBUI · EDGE OLLAMA / NIM</small>
+      <h2>Live VLM WebUI：邊緣攝影機串流視覺問答與安全觸發</h2>
+      <p>參考 NVIDIA Jetson AI Lab 的 Live VLM WebUI：讓攝影機畫面持續以非同步方式送給邊緣 VLM（可真實連線本機或 Jetson Orin 上的 Ollama <code>http://localhost:11434</code>，或切換虛擬產線攝影機演示），當偵測到危險狀況時自動觸發機器人急停。</p>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="vlm-stage">
+          <video id="cam-video" playsinline autoplay muted style="display:none"></video>
+          <canvas id="sim-cam" width="760" height="420"></canvas>
+          <div class="hud-top-left"><span class="hud-pill" id="hud-src">SOURCE · 虛擬產線攝影機</span></div>
+          <div class="hud-top-right"><span class="hud-pill" id="hud-robot-state" style="color:#a9ec70">ROBOT · RUNNING</span></div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="btn-webcam">📷 切換真實 Webcam</button>
+            <button id="btn-hazard" class="secondary">⚠️ 模擬手部闖入產線</button>
+            <button id="btn-analyze" class="secondary">🔍 立即抽幀推理</button>
+            <button id="btn-reset" class="ghost">↺ 恢復運轉</button>
+          </div>
+          <span id="status-msg" style="font-size:12px;color:var(--muted)">每 2.5 秒自動抽幀進行非同步 VLM 判斷</span>
+        </div>
+
+        <div class="vlm-log" id="vlm-log"></div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>Live VLM 串流控制台</h3>
+          <span class="mode-pill" id="endpoint-pill">DEMO MODE</span>
+        </div>
+        <div class="console-section">
+          <label><span class="slider-head"><span>系統提示詞（System Prompt）</span></span>
+            <textarea id="vlm-prompt" rows="3" style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#091018;color:var(--fg);font-size:12px">檢查畫面中是否有手部或異物靠近機械手臂工作區？若有請回覆 HAZARD，安全請回覆 SAFE。</textarea>
+          </label>
+          <label><span class="slider-head"><span>抽幀間隔（秒）</span><output id="int-val">2.5 s</output></span>
+            <input id="int-slider" type="range" min="1.0" max="6.0" step="0.5" value="2.5">
+          </label>
+        </div>
+
+        <div class="console-section" style="margin-top:12px">
+          <small class="section-label">選填：連接真實本機 / Jetson Ollama API</small>
+          <input id="ollama-url" type="text" value="http://localhost:11434" style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#091018;color:var(--fg);font-size:12px">
+          <input id="ollama-model" type="text" value="llava:7b" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#091018;color:var(--fg);font-size:12px">
+          <button id="btn-connect-ollama" type="button" class="secondary" style="width:100%;margin-top:8px">🔌 啟用真實 Ollama 串流推理</button>
+          <p style="font-size:11px;color:var(--muted);margin:6px 0 0;line-height:1.4">若於本機啟動 Ollama（需設定 <code>OLLAMA_ORIGINS=*</code>），即可直接以真實視覺語言模型分析 Webcam 畫面。</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="live-vlm.js?v=1"></script>
+  <script src="tech-info.js?v=6" data-lab="live_vlm"></script>
+</body>
+</html>

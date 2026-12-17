@@ -58,6 +58,9 @@ STANDALONE_PAGES = [
     ("xlerobot.html", "#camera"),
     ("mug-haptics.html", "#btn-webcam"),
     ("perception-grasp.html", "#btn-grasp"),
+    ("live-vlm.html", "#btn-webcam"),
+    ("vss-agent.html", "#btn-search"),
+    ("jetson-edge-loop.html", "#lat-slider"),
     ("worldforge/index.html", "#generate"),
 ]
 

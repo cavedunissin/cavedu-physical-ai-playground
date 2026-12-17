@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Jetson Orin 邊緣推論延遲與 Action Chunk 控制實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .el-stage { border-radius:14px; border:1px solid rgba(148,184,209,.24); background:#091018; overflow:hidden; }
+    .el-stage canvas { width:100%; height:auto; display:block; }
+    .preset-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+    .preset-btn { padding:8px; border-radius:8px; border:1px solid var(--line); background:rgba(15,23,42,.7); color:var(--fg); font-size:12px; font-weight:700; cursor:pointer; }
+    .preset-btn.is-active { border-color:#a9ec70; background:rgba(169,236,112,.14); color:#a9ec70; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div>
+      <small>JETSON AI LAB · LEROBOT / π0.5 ON JETSON ORIN · CONTROL LATENCY</small>
+      <h2>LeRobot / π0.5 邊緣算力延遲與 Action Chunk 控制實驗室</h2>
+      <p>參考 Jetson AI Lab 的實體機器人部署教學：調整 <strong>推論延遲 (ms)</strong>、<strong>控制頻率 (Hz)</strong> 與 <strong>Action Chunk 長度</strong>，親眼對比低算力設備的高延遲如何讓機械臂追丟移動目標並震盪，理解為何需要 67 TOPS 的 Jetson Orin Nano Super。</p>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="el-stage">
+          <canvas id="el-canvas" width="760" height="420"></canvas>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-lat="135" data-hz="8" data-chunk="12">🐢 低算力 CPU（135 ms / 8 Hz）</button>
+          <button type="button" class="preset-btn" data-lat="55" data-hz="20" data-chunk="8">⚡ 基礎邊緣板（55 ms / 20 Hz）</button>
+          <button type="button" class="preset-btn is-active" data-lat="18" data-hz="50" data-chunk="16">🚀 Jetson Orin Super（18 ms / 50 Hz）</button>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>控制迴路延遲參數</h3>
+          <span class="mode-pill" id="perf-pill">50 HZ · REALTIME</span>
+        </div>
+        <label><span class="slider-head"><span>推論延遲 Latency (ms)</span><output id="lat-val">18 ms</output></span>
+          <input id="lat-slider" type="range" min="10" max="160" step="5" value="18">
+        </label>
+        <label><span class="slider-head"><span>控制頻率 Control Rate (Hz)</span><output id="hz-val">50 Hz</output></span>
+          <input id="hz-slider" type="range" min="5" max="60" step="5" value="50">
+        </label>
+        <label><span class="slider-head"><span>Action Chunk Horizon</span><output id="chunk-val">16</output></span>
+          <input id="chunk-slider" type="range" min="1" max="24" step="1" value="16">
+        </label>
+        <label><span class="slider-head"><span>目標物移動速度</span><output id="spd-val">1.0x</output></span>
+          <input id="spd-slider" type="range" min="0.4" max="2.2" step="0.2" value="1.0">
+        </label>
+
+        <div class="console-section" style="margin-top:14px;font-family:var(--font-mono);font-size:12px;line-height:1.7">
+          <div>即時追蹤誤差：<b id="m-err" style="color:#a9ec70">0.0 px</b></div>
+          <div>預測相位滯後：<b id="m-lag">18 ms</b></div>
+          <div>控制穩定度：<b id="m-stab">穩定追蹤</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="jetson-edge-loop.js?v=1"></script>
+  <script src="tech-info.js?v=6" data-lab="jetson_edge_loop"></script>
+</body>
+</html>

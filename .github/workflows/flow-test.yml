@@ -51,6 +51,9 @@ jobs:
       - run: node --input-type=module --check < xlerobot.js
       - run: node --input-type=module --check < mug-haptics.js
       - run: node --input-type=module --check < perception-grasp.js
+      - run: node --input-type=module --check < live-vlm.js
+      - run: node --input-type=module --check < vss-agent.js
+      - run: node --input-type=module --check < jetson-edge-loop.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:
