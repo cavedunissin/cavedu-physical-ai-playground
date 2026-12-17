@@ -61,6 +61,11 @@ STANDALONE_PAGES = [
     ("live-vlm.html", "#btn-webcam"),
     ("vss-agent.html", "#btn-search"),
     ("jetson-edge-loop.html", "#lat-slider"),
+    ("jetbot-race.html", "#btn-auto"),
+    ("sensor-fusion.html", "#sf-canvas"),
+    ("groot-dual.html", "#btn-add-obs"),
+    ("robotics-timeline.html", "main"),
+    ("rcx-easter-egg.html", "#rcx-screen"),
     ("worldforge/index.html", "#generate"),
 ]
 

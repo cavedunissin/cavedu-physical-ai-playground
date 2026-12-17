@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NVIDIA GR00T N1 雙系統視覺化：System 2 + System 1 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .gr-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+    .sys-card { padding:14px; border-radius:12px; border:1px solid var(--line); background:rgba(15,23,42,.8); }
+    .sys-s2 { border-color:rgba(168,85,247,.5); }
+    .sys-s1 { border-color:rgba(52,211,153,.5); }
+    .gr-stage { border-radius:14px; border:1px solid rgba(148,184,209,.24); background:#091018; overflow:hidden; }
+    .gr-stage canvas { width:100%; height:auto; display:block; }
+    @media (max-width:760px) { .gr-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div>
+      <small>NVIDIA ISAAC GR00T N1 · SYSTEM 2 (VLM) + SYSTEM 1 (DIFFUSION) · CONCEPTUAL DEMO</small>
+      <h2>NVIDIA GR00T N1 雙系統架構視覺化（System 2 + System 1）</h2>
+      <p>視覺化拆解人形機器人基礎模型 <strong>GR00T N1 / Helix</strong> 的雙頻率認知架構：<strong>System 2（慢思考 VLM · 5–10 Hz）</strong>負責語意理解與潛在目標規劃，<strong>System 1（快反射 Diffusion · 120 Hz）</strong>即時反應環境突變！點擊「突然移動方塊」親眼看 S1 如何毫秒級修正軌跡。</p>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="gr-grid">
+          <div class="sys-card sys-s2">
+            <div style="font-family:var(--font-mono);font-size:11px;color:#d8b4fe;font-weight:700">SYSTEM 2 · SLOW REASONING (8 Hz)</div>
+            <h4 style="margin:6px 0">VLM 語意理解與任務規劃</h4>
+            <p id="s2-status" style="font-size:12.5px;color:#cbd5e1;margin:0">解析指令：「將方塊移至綠色區」→ 生成潛在語意向量 z_goal</p>
+          </div>
+          <div class="sys-card sys-s1">
+            <div style="font-family:var(--font-mono);font-size:11px;color:#6ee7b7;font-weight:700">SYSTEM 1 · FAST REFLEX (120 Hz)</div>
+            <h4 style="margin:6px 0">Diffusion Action 動作反射層</h4>
+            <p id="s1-status" style="font-size:12.5px;color:#cbd5e1;margin:0">8 ms 迴路連續輸出平滑關節速度，即時閃避突發障礙</p>
+          </div>
+        </div>
+
+        <div class="gr-stage">
+          <canvas id="gr-canvas" width="760" height="360"></canvas>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+          <button id="btn-move-obj">⚡ 突然移動目標物體（測試 S1 反射）</button>
+          <button id="btn-add-obs" class="secondary">🚧 突然放入障礙物</button>
+          <button id="btn-reset" class="ghost">↺ 重置</button>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>雙系統頻率調整</h3>
+          <span class="mode-pill">DUAL SYSTEM</span>
+        </div>
+        <label><span class="slider-head"><span>System 2 思考頻率 (Hz)</span><output id="s2-hz-v">8 Hz</output></span>
+          <input id="s2-hz" type="range" min="2" max="15" step="1" value="8">
+        </label>
+        <label><span class="slider-head"><span>System 1 動作頻率 (Hz)</span><output id="s1-hz-v">120 Hz</output></span>
+          <input id="s1-hz" type="range" min="20" max="160" step="10" value="120">
+        </label>
+        <div class="console-section" style="margin-top:12px;font-family:var(--font-mono);font-size:12px;line-height:1.7">
+          <div>S2 更新週期：<b id="m-s2">125 ms</b></div>
+          <div>S1 反射週期：<b id="m-s1">8.3 ms</b></div>
+          <div>人機安全評分：<b style="color:#a9ec70">雙系統解耦運行中</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="groot-dual.js?v=1"></script>
+  <script src="tech-info.js?v=6" data-lab="groot_dual"></script>
+</body>
+</html>

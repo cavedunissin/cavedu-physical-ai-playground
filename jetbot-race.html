@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>JetBot × Duckietown 虛擬賽道：模型 FPS 與車速實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .jb-stage { position:relative; border-radius:14px; border:1px solid rgba(148,184,209,.24); background:#091018; overflow:hidden; }
+    .jb-stage canvas { width:100%; height:auto; display:block; }
+    .hud-top-left, .hud-top-right { position:absolute; top:12px; z-index:4; display:flex; gap:8px; pointer-events:none; }
+    .hud-top-left { left:12px; } .hud-top-right { right:12px; }
+    .hud-pill { padding:4px 10px; border-radius:999px; font-family:var(--font-mono); font-size:11px; font-weight:600; color:#f8fafc; background:rgba(8,14,22,.82); border:1px solid rgba(148,184,209,.25); }
+    .model-btns { display:grid; gap:6px; margin:8px 0 12px; }
+    .model-btn { text-align:left; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:rgba(15,23,42,.7); color:var(--fg); font-size:12px; cursor:pointer; }
+    .model-btn.is-active { border-color:#a9ec70; background:rgba(169,236,112,.14); }
+    .stage-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding:10px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div>
+      <small>JETBOT × DUCKIETOWN · INFERENCE FPS VS VEHICLE SPEED</small>
+      <h2>JetBot × Duckietown 虛擬賽道：不同 AI 模型 FPS 與車速對照</h2>
+      <p>參考 Duckietown 黃黑車道與 NVIDIA JetBot 雙輪小車：切換輕量 CNN、物件偵測或大型 VLM 模型，實測模型推論 FPS 下降時，提高車速如何導致轉向反應不及而衝出彎道！也支援 <code>WASD / 方向鍵</code> 親自下場開小車。</p>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="jb-stage">
+          <canvas id="jb-canvas" width="760" height="440"></canvas>
+          <div class="hud-top-left"><span class="hud-pill" id="hud-model">RESNET-18 · 60 FPS</span></div>
+          <div class="hud-top-right"><span class="hud-pill" id="hud-lap">LAP 0 · 0.0 s</span></div>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="btn-auto">🤖 自動 AI 循跡競速</button>
+            <button id="btn-manual" class="secondary">🎮 切換 WASD 手動駕駛</button>
+            <button id="btn-reset" class="ghost">↺ 回到起跑線</button>
+          </div>
+          <span id="status-msg" style="font-size:12px;color:var(--muted)">觀察：換成 VLM 4 FPS 時把車速拉高會發生什麼事？</span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>選擇車載 AI 視覺模型</h3>
+          <span class="mode-pill" id="fps-pill">60 FPS</span>
+        </div>
+        <div class="model-btns">
+          <button type="button" class="model-btn is-active" data-m="cnn"><strong>⚡ 輕量 ResNet-18 車道回歸</strong><br><small style="color:var(--muted)">60 FPS (16 ms) · 適合高速巡航</small></button>
+          <button type="button" class="model-btn" data-m="yolo"><strong>📦 NanoOWL / YOLO 偵測＋避鴨</strong><br><small style="color:var(--muted)">24 FPS (42 ms) · 中速閃避小黃鴨障礙</small></button>
+          <button type="button" class="model-btn" data-m="vlm"><strong>🧠 本地 VLM 7B 推論開車</strong><br><small style="color:var(--muted)">4 FPS (250 ms) · 高延遲極易衝出彎道！</small></button>
+        </div>
+
+        <label><span class="slider-head"><span>JetBot 車速 (px/s)</span><output id="spd-val">130</output></span>
+          <input id="spd-slider" type="range" min="50" max="260" step="10" value="130">
+        </label>
+
+        <div class="console-section" style="margin-top:12px;font-family:var(--font-mono);font-size:12px;line-height:1.7">
+          <div>當前推論 FPS：<b id="m-fps" style="color:#a9ec70">60 FPS</b></div>
+          <div>單幀盲開距離：<b id="m-blind">2.2 px</b></div>
+          <div>偏離車道次數：<b id="m-off" style="color:#f87171">0 次</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="jetbot-race.js?v=1"></script>
+  <script src="tech-info.js?v=6" data-lab="jetbot_race"></script>
+</body>
+</html>

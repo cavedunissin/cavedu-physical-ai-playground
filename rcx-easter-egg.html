@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>🧱 1999 LEGO RCX — CAVEDU 機器人教育的起點 | 隱藏紀念彩蛋</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .rcx-brick { max-width:340px; margin:20px auto; padding:22px; border-radius:18px; background:linear-gradient(145deg,#facc15,#eab308); border:4px solid #854d0e; box-shadow:0 20px 50px rgba(0,0,0,.55); color:#1c1917; text-align:center; }
+    .rcx-lcd { margin:14px 0; padding:16px; border-radius:8px; background:#84a98c; border:4px solid #292524; font-family:var(--font-mono); color:#0f172a; box-shadow:inset 0 3px 8px rgba(0,0,0,.35); }
+    .rcx-btns { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; }
+    .rcx-btn { padding:8px 4px; border-radius:8px; border:2px solid #44403c; font-weight:800; font-size:11px; cursor:pointer; color:#fff; }
+    .rcx-code { max-width:680px; margin:18px auto; padding:16px; border-radius:12px; background:#091018; border:1px solid var(--line); font-family:var(--font-mono); font-size:13px; color:#a9ec70; white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / SINCE 1999</span></a>
+    <nav><a href="index.html#labs">返回 Physical AI Playground ↗</a></nav>
+  </header>
+  <main style="max-width:860px;margin:auto;padding:24px">
+    <div style="text-align:center">
+      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.5);color:#fde047;font-family:var(--font-mono);font-size:12px;font-weight:700">🎉 SECRET MILESTONE UNLOCKED · 探索滿 10 個 Lab 的隱藏彩蛋</span>
+      <h1 style="margin:12px 0">1999 年的 LEGO Mindstorms RCX — CAVEDU 機器人教育的起點</h1>
+      <p style="font-size:15px;color:var(--muted);line-height:1.75;max-width:680px;margin:0 auto">
+        在還沒有 MuJoCo、VLA、NVIDIA Cosmos 的年代，<strong>1999 年</strong> CAVEDU 教育團隊正是從這顆黃色的 <strong>LEGO Mindstorms RCX</strong>（Hitachi H8/300 8-bit 微處理器 + 紅外線發射塔 + 6 顆 3 號電池）開始，寫下第一行機器人循跡程式，踏入了長達二十多年的台灣機器人與 AI 教育之路。
+      </p>
+    </div>
+
+    <div class="rcx-brick">
+      <div style="font-weight:900;letter-spacing:.1em;font-size:13px">LEGO MINDSTORMS RCX 1.0</div>
+      <div class="rcx-lcd">
+        <div style="font-size:11px;display:flex;justify-content:space-between"><span>PRGM 1</span><span id="rcx-ir">IR ●</span></div>
+        <div id="rcx-screen" style="font-size:26px;font-weight:900;margin:8px 0">1999 · 00</div>
+        <div id="rcx-sub" style="font-size:11px">SENSOR-1: LIGHT 42</div>
+      </div>
+      <div class="rcx-btns">
+        <button class="rcx-btn" style="background:#ef4444" onclick="rcxBeep(440,'ON/OFF')">On-Off</button>
+        <button class="rcx-btn" style="background:#64748b" onclick="rcxBeep(587,'PRGM')">Prgm</button>
+        <button class="rcx-btn" style="background:#0f172a" onclick="rcxBeep(659,'VIEW')">View</button>
+        <button class="rcx-btn" style="background:#16a34a" onclick="rcxRun()">Run ▶</button>
+      </div>
+    </div>
+
+    <pre class="rcx-code">// 1999 年經典 NQC (Not Quite C) 機器人循跡入門程式
+task main() {
+  SetSensor(SENSOR_1, SENSOR_LIGHT);
+  while (true) {
+    if (SENSOR_1 &lt; 40) { OnFwd(OUT_A); Off(OUT_C); }
+    else { OnFwd(OUT_C); Off(OUT_A); }
+  }
+}</pre>
+
+    <div style="text-align:center;margin-top:20px">
+      <a class="btn" href="robotics-timeline.html">📜 查看完整機器人發展編年史 (1954–2026) ↗</a>
+      <a class="btn secondary" href="jetbot-race.html">🏎️ 體驗現代版：JetBot AI 賽道循跡 ↗</a>
+    </div>
+  </main>
+  <script>
+    let ctx;
+    function rcxBeep(freq, label) {
+      try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'square'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.08, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+        o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.1);
+      } catch {}
+      document.getElementById('rcx-sub').textContent = 'BTN: ' + label;
+    }
+    let running = false, tick = 0;
+    function rcxRun() {
+      running = !running;
+      rcxBeep(running ? 880 : 330, running ? 'RUNNING' : 'STOPPED');
+    }
+    setInterval(() => {
+      if (!running) return;
+      tick = (tick + 1) % 100;
+      document.getElementById('rcx-screen').textContent = 'RUN · ' + String(tick).padStart(2, '0');
+    }, 350);
+  </script>
+</body>
+</html>

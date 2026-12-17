@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sensor Fusion 多感測器融合實驗室 (Camera + LiDAR + IMU) | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .sf-stage { position:relative; border-radius:14px; border:1px solid rgba(148,184,209,.24); background:#091018; overflow:hidden; }
+    .sf-stage canvas { width:100%; height:auto; display:block; }
+    .env-btns { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin:8px 0 12px; }
+    .env-btn { padding:8px; border-radius:8px; border:1px solid var(--line); background:rgba(15,23,42,.7); color:var(--fg); font-size:12px; cursor:pointer; }
+    .env-btn.is-active { border-color:#38bdf8; background:rgba(56,189,248,.18); }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div>
+      <small>SENSOR FUSION · CAMERA + LIDAR + IMU · KALMAN FILTER</small>
+      <h2>Sensor Fusion 多感測器融合實驗室：關燈與煙霧抗干擾對照</h2>
+      <p>同時整合 <strong>RGB 視覺</strong>、<strong>2D LiDAR 測距</strong> 與 <strong>IMU 慣性計量</strong>！試著突然「關燈全黑」或「開啟濃霧」，比較單靠攝影機失明撞牆 vs 開啟卡爾曼多感測器融合如何穩定估測真實位置並安全繞行。</p>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="sf-stage">
+          <canvas id="sf-canvas" width="760" height="440"></canvas>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>環境干擾與融合權重</h3>
+          <span class="mode-pill" id="sf-pill">FUSION ACTIVE</span>
+        </div>
+        <div class="env-btns">
+          <button type="button" class="env-btn is-active" data-env="normal">☀️ 正常照明</button>
+          <button type="button" class="env-btn" data-env="dark">🌑 突然關燈（Camera 失效）</button>
+          <button type="button" class="env-btn" data-env="fog">🌫️ 濃霧遮蔽（LiDAR 雜訊）</button>
+          <button type="button" class="env-btn" data-env="slip">🧊 地面打滑（IMU 漂移）</button>
+        </div>
+
+        <label><span class="slider-head"><span>Camera 視覺權重</span><output id="w-cam-v">0.40</output></span>
+          <input id="w-cam" type="range" min="0" max="1" step="0.05" value="0.40">
+        </label>
+        <label><span class="slider-head"><span>LiDAR 雷射權重</span><output id="w-lid-v">0.40</output></span>
+          <input id="w-lid" type="range" min="0" max="1" step="0.05" value="0.40">
+        </label>
+        <label><span class="slider-head"><span>IMU 慣性權重</span><output id="w-imu-v">0.20</output></span>
+          <input id="w-imu" type="range" min="0" max="1" step="0.05" value="0.20">
+        </label>
+
+        <div class="console-section" style="margin-top:12px;font-family:var(--font-mono);font-size:12px;line-height:1.7">
+          <div>定位估測誤差：<b id="sf-err" style="color:#a9ec70">2.1 px</b></div>
+          <div>Camera 狀態：<b id="sf-cam-st">OK</b></div>
+          <div>LiDAR 狀態：<b id="sf-lid-st">OK</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="sensor-fusion.js?v=1"></script>
+  <script src="tech-info.js?v=6" data-lab="sensor_fusion"></script>
+</body>
+</html>

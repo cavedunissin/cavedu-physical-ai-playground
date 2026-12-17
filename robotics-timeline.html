@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>機器人發展重要編年史 (1954–2026) | CAVEDU Physical AI</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .tl-wrap { position:relative; max-width:920px; margin:24px auto; padding-left:28px; border-left:2px solid rgba(56,189,248,.4); display:grid; gap:18px; }
+    .tl-item { position:relative; padding:16px 18px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
+    .tl-item::before { content:""; position:absolute; left:-37px; top:20px; width:14px; height:14px; border-radius:50%; background:#38bdf8; border:3px solid #070b10; box-shadow:0 0 10px #38bdf8; }
+    .tl-item.cavedu::before { background:#facc15; box-shadow:0 0 14px #facc15; }
+    .tl-year { font-family:var(--font-mono); font-size:12px; font-weight:700; color:#a9ec70; }
+    .tl-item h3 { margin:4px 0 6px; font-size:17px; }
+    .tl-item p { margin:0 0 10px; font-size:13.5px; color:var(--muted); line-height:1.6; }
+    .tl-link { display:inline-block; font-size:12.5px; font-weight:700; color:#38bdf8; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <small>HISTORY OF ROBOTICS &amp; PHYSICAL AI · 1954 – 2026</small>
+    <h2>機器人發展重要編年史：從第一支工業手臂到 Physical AI</h2>
+    <p>從機械自動化、積木機器人教育啟蒙（1999 LEGO RCX），一路走到今天的 MuJoCo、VLA 與世界基礎模型。</p>
+
+    <div class="tl-wrap">
+      <div class="tl-item"><span class="tl-year">1954 – 1961</span><h3>Unimate 第一台工業機械手臂</h3><p>George Devol 與 Joseph Engelberger 打造全球第一台可程式化工業手臂 Unimate，進駐通用汽車產線執行壓鑄搬運。</p><a class="tl-link" href="industrial-arms.html">前往體驗：工業手臂工作室 ↗</a></div>
+      <div class="tl-item"><span class="tl-year">1966 – 1972</span><h3>Shakey 史上第一台智慧移動機器人</h3><p>史丹佛 SRI 打造，首次將攝影機視覺、測距與邏輯規劃（A* 演算法誕生於此！）整合進實體輪型機器人。</p><a class="tl-link" href="lab.html?id=slam">前往體驗：SLAM 建圖與 A* 探索 ↗</a></div>
+      <div class="tl-item cavedu"><span class="tl-year">1998 – 1999 · 🌟 CAVEDU 初心起點</span><h3>LEGO Mindstorms RCX 登場</h3><p>MIT Media Lab 與樂高推出可程式化黃色積木主機 RCX，讓全球師生不用焊錫就能做機器人——也是 CAVEDU 教育團隊從 1999 年踏入機器人教育的起點！</p><a class="tl-link" href="rcx-easter-egg.html">🧱 開啟 1999 LEGO RCX 紀念互動彩蛋 ↗</a></div>
+      <div class="tl-item"><span class="tl-year">2007</span><h3>ROS (Robot Operating System) 開源發布</h3><p>Willow Garage 推動 ROS，建立節點通訊與封包標準，成為全球機器人軟體與 SLAM 的共同語言。</p><a class="tl-link" href="lab.html?id=fleet">前往體驗：多機器人協作與導航 ↗</a></div>
+      <div class="tl-item"><span class="tl-year">2013 – 2016</span><h3>Boston Dynamics Atlas 與深度強化學習崛起</h3><p>液壓 Atlas 展示高難度雙足平衡與跑酷；MuJoCo 與 PPO 推動模擬器內大規模強化學習訓練。</p><a class="tl-link" href="humanoid-arena.html">前往體驗：世界級人形機器人展示館 ↗</a></div>
+      <div class="tl-item"><span class="tl-year">2018 – 2020</span><h3>NVIDIA Jetson 邊緣運算與 JetBot</h3><p>將 CUDA GPU 算力放進掌心大小的開發板，讓學生能在小車與機器人上即時跑起 CNN、YOLO 與 SLAM。</p><a class="tl-link" href="jetbot-race.html">前往體驗：JetBot × Duckietown 賽道 ↗</a></div>
+      <div class="tl-item"><span class="tl-year">2022 – 2024</span><h3>VLA 視覺語言動作與低成本開源手臂 SO-101</h3><p>RT-1 / OpenVLA / Hugging Face LeRobot 與 SO-101 讓模仿學習硬體成本降至數千元台幣，人人都能在家訓練機械手臂。</p><a class="tl-link" href="so101.html">前往體驗：SO-101 MuJoCo 動力學 ↗</a></div>
+      <div class="tl-item"><span class="tl-year">2025 – 2026</span><h3>Physical AI：世界模型、Gemini Robotics 與 GR00T N1</h3><p>Meta V-JEPA 2、NVIDIA Cosmos 與 GR00T 雙系統架構結合語意推理與毫秒級動作控制，開啟通用具身智慧時代。</p><a class="tl-link" href="groot-dual.html">前往體驗：GR00T System 2 + 1 雙系統視覺化 ↗</a></div>
+    </div>
+  </main>
+  <script src="tech-info.js?v=6" data-lab="robotics_timeline"></script>
+</body>
+</html>

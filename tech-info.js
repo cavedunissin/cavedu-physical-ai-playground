@@ -109,6 +109,11 @@
     live_vlm: 'Canvas 2D / WebRTC Webcam、非同步抽幀與本機 Ollama / Jetson VLM API 串接',
     vss_agent: '時間軸事件檢索、傳統單幀 CV 誤報對比與 VLM 上下文事件驗證',
     jetson_edge_loop: '延遲緩衝區積分、控制頻率 (Hz) 與 Action Chunk Horizon 相位誤差模擬',
+    jetbot_race: 'Duckietown 黃線循跡、Pure Pursuit 轉向控制與 AI 模型 FPS/車速耦合模擬',
+    sensor_fusion: 'Camera / 2D LiDAR / IMU 逆變異數加權感測融合與退化遮蔽補償',
+    groot_dual: 'NVIDIA GR00T N1 System 2 慢速 VLM 規劃 × System 1 高頻反應避障雙系統架構',
+    robotics_timeline: '1954–2026 機器人發展編年史互動時間軸與對應 Lab 傳送門',
+    rcx_easter_egg: '1999 LEGO Mindstorms RCX 互動模擬器（LCD + NQC 循跡程式 + 蜂鳴器）',
     home: 'HTML、CSS、JavaScript、GitHub Pages'
   };
 
@@ -1017,6 +1022,10 @@
     live_vlm: { title: 'Live VLM WebUI 邊緣串流', url: 'live-vlm.html', tag: 'Live VLM', todo: '模擬攝影機串流安全監控（支援連線本機 Ollama）與即時觸發 E-STOP 急停。' },
     vss_agent: { title: 'VSS 機器人影片事件檢索', url: 'vss-agent.html', tag: 'VSS Agent', todo: '用自然語言檢索機械臂作業片段，並體會 VLM 如何過濾光影誤報。' },
     jetson_edge_loop: { title: 'Jetson Orin 邊緣控制延遲實驗', url: 'jetson-edge-loop.html', tag: 'Edge Latency', todo: '實測高延遲與低頻率如何讓機械臂追丟移動目標。' },
+    jetbot_race: { title: 'JetBot × Duckietown 虛擬賽車', url: 'jetbot-race.html', tag: 'AI 賽車與 FPS', todo: '切換 ResNet-18 / NanoOWL / VLM 7B，觀察推論幀率與車速上限的關係。' },
+    sensor_fusion: { title: 'Sensor Fusion 多感測器融合', url: 'sensor-fusion.html', tag: '感測融合', todo: '關閉攝影機或製造打滑，體驗 LiDAR + IMU 如何挽救定位誤差。' },
+    groot_dual: { title: 'NVIDIA GR00T System 2+1 雙系統', url: 'groot-dual.html', tag: 'System 2 + 1', todo: '拖曳目標或突然丟入障礙物，觀察 System 1 如何在 System 2 還沒思考完前避障。' },
+    robotics_timeline: { title: '機器人發展重要編年史 (1954–2026)', url: 'robotics-timeline.html', tag: '編年史', todo: '從 Unimate、1999 LEGO RCX 到 NVIDIA GR00T，一鍵跳轉對應的互動 Lab。' },
     world_models: { title: 'World Models (V-JEPA 2 × Cosmos)', url: 'world-models.html', tag: '物理世界模型', todo: '拖放障礙物測試 3 條平行宇宙後，到 Gemini Robotics 展示廳看多機規劃。' },
     parallel_rl: { title: '256 隻小鴨 GPU 平行 RL 牆', url: 'parallel-rl.html', tag: '平行強化學習', todo: '到 Pollen MicroDuck 單機模擬器用鍵盤 WASD 親自測試抗干擾恢復！' },
     world: { title: '文字生成模擬世界', url: 'worldforge/index.html', tag: '場景生成', todo: '場景生成後，利用 NVIDIA 5-Step SimReady 管線為物件加入物理材質與凸包。' },
@@ -1051,6 +1060,10 @@
     live_vlm: ['vss_agent', 'perception_grasp', 'gemini'],
     vss_agent: ['live_vlm', 'leisaac', 'world_models'],
     jetson_edge_loop: ['so101', 'vla', 'perception_grasp'],
+    jetbot_race: ['sensor_fusion', 'jetson_edge_loop', 'drive'],
+    sensor_fusion: ['jetbot_race', 'slam', 'tactile'],
+    groot_dual: ['vla', 'humanoid_arena', 'world_models'],
+    robotics_timeline: ['jetbot_race', 'so101', 'groot_dual'],
     air: ['thermal', 'wind', 'photo'],
     thermal: ['hvac', 'thermal3d', 'factory'],
     hvac: ['thermal', 'thermal3d', 'air'],
@@ -1142,6 +1155,10 @@
     live_vlm: { title: 'NVIDIA Jetson Orin Nano Super 邊緣 VLM 開發套件（67 TOPS）', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin+Nano', searchUrl: 'https://robotkingdom.com.tw/products/?q=攝影機', note: '開箱即可運行 Live VLM WebUI 與 Ollama 本地多模態串流問答。' },
     vss_agent: { title: 'Jetson Orin ＋ AI 深度攝影機邊緣影像分析套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=攝影機', note: '支援邊緣端影片檢索、事件驗證與智慧監控 Agent 部署。' },
     jetson_edge_loop: { title: 'Jetson Orin Nano Super ＋ SO-ARM101 低延遲控制套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', note: '以 67 TOPS 邊緣算力實現低延遲高頻率閉迴路機械臂控制。' },
+    jetbot_race: { title: 'NVIDIA JetBot AI 視覺自走車套件', url: 'https://robotkingdom.com.tw/products/?q=JetBot', searchUrl: 'https://robotkingdom.com.tw/products/?q=Jetson', note: '搭載廣角攝影機與差速輪，實作 Duckietown 道路循跡與邊緣推論加速。' },
+    sensor_fusion: { title: 'ROS 2 多感測器融合開發套件（LiDAR + IMU + 相機）', url: 'https://robotkingdom.com.tw/products/?q=LiDAR', searchUrl: 'https://robotkingdom.com.tw/products/?q=ROS2', note: '結合光達、慣性測量單元與視覺攝影機，實現抗遮蔽與全天候精準定位。' },
+    groot_dual: { title: 'Jetson Orin × 人形 / 雙臂 VLA 開發套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '對應 GR00T N1 System 2 語意推理與 System 1 高頻低階控制架構。' },
+    robotics_timeline: { title: 'CAVEDU 機器人教育實作套件專區', url: 'https://robotkingdom.com.tw/products/?q=ROS2', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '從經典教育機器人到現代 ROS 2 與 Physical AI 實體開發套件。' },
     arm: { title: 'RK-MeArm / SO-ARM 開源教育機械手臂', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=MeArm', note: '適合課堂入門逆向運動學（IK）與多軸伺服馬達控制的實體手臂。' },
     hand: { title: 'AI 手勢控制機械手臂入門套件', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '用電腦攝影機與 MediaPipe 手勢遙操作真實桌面機械手臂。' },
     industrial_arms: { title: '高自由度工業與協作機械手臂選購專區', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '從教育型 6-DOF 機械臂進階至工業自動化手臂與夾爪周邊。' },
@@ -1201,6 +1218,11 @@
     live_vlm: { tier: 'hybrid', badge: '🔵 HYBRID · Demo / 真實 Ollama VLM', limit: '預設為安全監控示範；填入本機或 Jetson 上的 Ollama URL 後可真實進行 Webcam 串流多模態問答。' },
     vss_agent: { tier: 'concept', badge: '🟣 CONCEPTUAL DEMO · VSS 事件檢索示意', limit: '示範傳統 CV 單幀誤報與 VLM 上下文驗證的差異；影片片段與檢索分數為教學預設範例。' },
     jetson_edge_loop: { tier: 'real', badge: '🟢 REAL CONTROL · 延遲控制迴路積分', limit: '真實以觀測延遲緩衝與 Action Chunk 週期積分追蹤誤差；用於量化邊緣算力延遲對控制穩定度的影響。' },
+    jetbot_race: { tier: 'real', badge: '🟢 REAL CONTROL · Pure Pursuit + FPS/速度耦合', limit: '真實計算賽道循跡轉向增益與不同模型推論延遲造成的過衝與偏離；視覺辨識延遲採實測級數值模型。' },
+    sensor_fusion: { tier: 'real', badge: '🟢 REAL ALGO · 逆變異數感測融合', limit: '真實以 σ⁻² 反比權重融合 Camera / LiDAR / IMU 觀測並計算漂移與協方差橢圓；屬 2D 平面運動學簡化。' },
+    groot_dual: { tier: 'concept', badge: '🟣 CONCEPTUAL DEMO · GR00T System 2+1 雙系統示意', limit: '概念性展示 NVIDIA GR00T N1 慢速推理 (System 2) 與高頻避障 (System 1) 的分工；未載入真實大模型權重。' },
+    robotics_timeline: { tier: 'concept', badge: '🟣 CURATED TIMELINE · 機器人發展編年史', limit: '彙整 1954–2026 關鍵機器人與 Physical AI 里程碑，並串連本站對應之互動實驗室。' },
+    rcx_easter_egg: { tier: 'concept', badge: '🟡 SECRET UNLOCKED · 1999 LEGO RCX 紀念彩蛋', limit: '完成 10 個 Lab 探索解鎖之 CAVEDU 1999 起點互動紀念頁。' },
     engineering: { tier: 'real', badge: '🟢 REAL TOOLCHAIN · OpenFOAM 腳本', limit: '依輸入計算雷諾數並產生標準 OpenFOAM 字典與執行腳本；實際求解需於外部本機 OpenFOAM 執行。' },
     arm: { tier: 'real', badge: '🟢 REAL MATH · 平面 2-DOF IK', limit: '精確解析式平面逆向運動學計算與誤差追蹤；未包含多軸動力學慣量與碰撞。' },
     slam: { tier: 'real', badge: '🟢 REAL ALGO · 射線佔據網格', limit: '真實幾何射線掃描更新佔據機率網格與 A* 繞行；定位採理想里程計假設（無漂移）。' },
@@ -1275,6 +1297,10 @@
     live_vlm: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['perception_grasp', 'live_vlm', 'vss_agent', 'gemini'] },
     vss_agent: { stars: 3, time: '8 分鐘', level: '進階整合', path: ['live_vlm', 'vss_agent', 'world_models'] },
     jetson_edge_loop: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['drone', 'jetson_edge_loop', 'so101', 'vla'] },
+    jetbot_race: { stars: 2, time: '10 分鐘', level: '基礎實作', path: ['drive', 'jetbot_race', 'sensor_fusion', 'jetson_edge_loop'] },
+    sensor_fusion: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['jetbot_race', 'sensor_fusion', 'slam', 'tactile'] },
+    groot_dual: { stars: 4, time: '10 分鐘', level: '系統應用', path: ['vla', 'groot_dual', 'humanoid_arena', 'world_models'] },
+    robotics_timeline: { stars: 1, time: '8 分鐘', level: '入門體驗', path: ['robotics_timeline', 'jetbot_race', 'so101', 'groot_dual'] },
     air: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['air', 'thermal', 'wind', 'photo'] },
     thermal: { stars: 2, time: '10 分鐘', level: '基礎實作', path: ['air', 'thermal', 'hvac', 'thermal3d'] },
     hvac: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['air', 'thermal', 'hvac', 'factory'] },
@@ -1335,14 +1361,32 @@
   }
 
   // Record cross-tab visited state into shared localStorage so index "已體驗" stays accurate
+  let visitedCount = 0;
   try {
     const vk = 'cavedu_visited_labs_v1';
     const arr = JSON.parse(localStorage.getItem(vk) || '[]');
-    if (id !== 'home' && !arr.includes(id)) {
+    if (id !== 'home' && id !== 'rcx_easter_egg' && !arr.includes(id)) {
       arr.push(id);
       localStorage.setItem(vk, JSON.stringify(arr));
     }
+    visitedCount = arr.length;
   } catch {}
+
+  if (mainEl && id !== 'home') {
+    const unlocked = visitedCount >= 10;
+    const rcxBar = document.createElement('div');
+    rcxBar.style.cssText = 'margin:6px 0 4px;padding:7px 12px;border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;' +
+      (unlocked
+        ? 'background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);color:#fde047;'
+        : 'background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.22);color:#cbd5e1;');
+    rcxBar.innerHTML = unlocked
+      ? '<span>🧱 <strong>已解鎖 10-Lab 大彩蛋！</strong>探索 CAVEDU 1999 年從 LEGO Mindstorms RCX 踏入機器人教育的起點</span>' +
+        '<span style="display:flex;gap:8px;flex-wrap:wrap"><a href="' + prefix + 'rcx-easter-egg.html" style="padding:3px 10px;border-radius:999px;background:#facc15;color:#0f172a;font-weight:800;text-decoration:none">開啟 1999 RCX 彩蛋頁 →</a>' +
+        '<a href="' + prefix + 'robotics-timeline.html" style="padding:3px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.35);color:#e2e8f0;text-decoration:none">📜 編年史</a></span>'
+      : '<span>🧱 <strong>CAVEDU 隱藏彩蛋進度：</strong>已探索 <strong style="color:#fde047">' + visitedCount + ' / 10</strong> 個 Lab（玩滿 10 個解鎖 1999 LEGO RCX 特別頁！）</span>' +
+        '<a href="' + prefix + 'robotics-timeline.html" style="padding:2px 9px;border-radius:999px;border:1px solid rgba(148,163,184,.35);color:#7dd3fc;text-decoration:none">📜 機器人編年史 →</a>';
+    topBanner.after(rcxBar);
+  }
 
   // Real cross-visitor view counter via Abacus (session-deduped)
   (() => {
@@ -1368,6 +1412,35 @@
       });
   })();
 
+  const KEY_ONE_LINER = {
+    lab01: { tech: '以半隱式歐拉與連續碰撞偵測 (CCD) 在每步 Δt 解算重力與接觸衝量，防止高速夾爪穿牆。', code: 'world.step(1/120); // Rapier3D CCD\nbody.applyImpulse({x:0, y:0.4, z:0}, true);' },
+    so101: { tech: '透過鏡頭 2D 座標逆向三角化與阻尼最小平方法 (DLS) IK，將雙指捏合即時映射至 6 軸關節角。', code: 'const dq = J_T.mul(inv(J.mul(J_T) + lambda*I)).mul(err);\nq = q.map((v, i) => v + dq[i]);' },
+    jetbot_race: { tech: '以 Pure Pursuit 前瞻曲率計算雙輪差速，當 AI 模型推論 FPS 過低時，車速必須受限於「延遲×煞停距離」。', code: 'const alpha = Math.atan2(lookY - y, lookX - x) - theta;\nconst vMax = lookAhead / (latencySec + 0.12); // FPS越高車速上限越高' },
+    sensor_fusion: { tech: '逆變異數加權融合（Inverse-Variance Weighting）：各感測器權重正比於其雜訊變異數倒數 1/σ²。', code: 'const wCam = camOk ? 1/(sCam*sCam) : 0;\nconst wLidar = 1/(sLidar*sLidar);\nconst xFused = (wCam*xCam + wLidar*xLidar) / (wCam + wLidar);' },
+    groot_dual: { tech: 'GR00T N1 採雙系統分工：System 2 (VLM) 慢速輸出目標語意，System 1 (擴散動作頭) 高頻即時閃避突發障礙。', code: 'if (distToObs < 0.45) u = system1Avoid(obsVec); // 120Hz 反應\nelse if (tick % 30 === 0) goal = system2Plan(vlmObs); // 4Hz 規劃' },
+    perception_grasp: { tech: '圖像分類只知道「是什麼」，物件偵測給出 BBox，而實例分割 Mask + PCA 才能算出斜放物體的真實夾取旋轉角。', code: 'const theta = 0.5 * Math.atan2(2 * mu11, mu20 - mu02); // Mask PCA 主軸角' },
+    live_vlm: { tech: '以非同步抽幀（Non-blocking Frame Sampling）呼叫邊緣 VLM，讓安全監控與緊急停止 E-STOP 不阻塞主影像串流。', code: 'if (!inflight && now - last > intervalMs) {\n  fetch(ollamaUrl, { method: "POST", body: frameB64 });\n}' },
+    vss_agent: { tech: '結合 VLM 時序上下文推論與向量檢索，過濾單幀 CV 因陰影或反光造成的假警報 (False Positive)。', code: 'const hits = timeline.filter(e => cosineSim(queryEmb, e.vlmEmb) > 0.78);' },
+    jetson_edge_loop: { tech: '閉迴路穩定度取決於「控制週期 + 推論延遲」的總相位落後；Action Chunking 可一次吐出未來 H 步減緩通訊瓶頸。', code: 'const obs = historyBuffer[Math.max(0, t - delaySteps)];\nconst action = policy.predictChunk(obs)[step % H];' },
+    world_models: { tech: '在潛在空間 (Latent Space) 滾動預測多條未來軌跡，於物理碰撞發生前先選出低風險的安全路徑。', code: 'const best = rollouts.sort((a,b) => a.risk - b.risk)[0];' },
+    parallel_rl: { tech: 'GPU 同時平行模擬數百個環境收集 PPO 樣本，但若 Reward 函數有漏洞，Agent 會學到「原地刷分」的作弊行為。', code: 'reward = 1.0 * forwardVel - 0.01 * energy; // 若只給存活獎賞會學到躺平' },
+    xlerobot: { tech: '將攝影機雙手 21 關節關鍵點映射至左右兩支 SO-101 機械臂末端，實現第一人稱居家雙臂遙操作。', code: 'leftArmIK(mpLeftWrist, pinchRatioL);\nrightArmIK(mpRightWrist, pinchRatioR);' },
+    mug_haptics: { tech: '透過彈簧阻尼滯後與碰撞音效/畫面微震動（Pseudo-Haptics），無需實體力回饋手套就能在大腦產生重量錯覺。', code: 'vel += (targetPos - pos) * stiffness - vel * damping;\nshakeAmp = Math.min(1, impactSpeed * 0.2);' },
+    robotics_timeline: { tech: '從 1954 工業機械臂、1999 LEGO RCX 到 2026 Physical AI 基礎模型，算力與軟體抽象層的演進決定了機器人普及速度。', code: 'milestone.year >= 2024 ? "VLA / World Model" : "Classical Control";' },
+    rcx_easter_egg: { tech: '1999 年 LEGO RCX 以 8-bit H8/300 MCU 加上光感測器與 NQC 程式，開啟了無數台灣學生的第一堂機器人課。', code: 'task main() { SetSensor(SENSOR_2, SENSOR_LIGHT);\n  while(true) { if(SENSOR_2 < 45) OnFwd(OUT_A); } }' }
+  };
+  const kol = KEY_ONE_LINER[id] || {
+    tech: '將物理狀態轉化為可微調的數學模型與控制迴路，透過即時互動視覺化驗證參數對系統穩定度的影響。',
+    code: '// 核心控制與模擬迴路\nfunction step(state, dt) {\n  const action = controller(state);\n  return integratePhysics(state, action, dt);\n}'
+  };
+  const codeCardHtml =
+    '<div style="margin:12px 0;padding:11px 14px;border-radius:10px;background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.32)">' +
+      '<div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">💡 關鍵技術一句話</div>' +
+      '<p style="margin:0 0 8px;color:#e2e8f0;font-size:13px;line-height:1.55">' + esc(kol.tech) + '</p>' +
+      '<div style="font-size:11.5px;font-weight:700;color:#a9ec70;margin-bottom:4px">&lt;/&gt; 核心實作程式概念</div>' +
+      '<pre style="margin:0;padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(148,163,184,.2);color:#cbd5e1;font-family:var(--font-mono);font-size:11.5px;overflow-x:auto;line-height:1.45"><code>' + esc(kol.code) + '</code></pre>' +
+    '</div>';
+
   const info = document.createElement('section');
   info.className = 'tech-info-panel';
   if (mainEl && getComputedStyle(mainEl).display === 'grid') {
@@ -1376,6 +1449,7 @@
   info.innerHTML =
     '<h3>技術與模組套件</h3>' +
     execBadgeHtml +
+    codeCardHtml +
     '<p>JavaScript · ' + esc(m[id] || m.home) + '</p>' +
     rkHtml +
     nextSectionHtml +

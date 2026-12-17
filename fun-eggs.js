@@ -8,6 +8,10 @@
   if (id === 'thermal-mode') id = qs.get('mode') || 'thermal';
 
   const EGGS = {
+    jetbot_race: { label: '🦆 黃色小鴨極速漂移', sound: 'quack', effect: 'confetti', quote: 'JetBot 切換 60 FPS 狂飆模式：鴨鴨賽車手準備過彎超車！' },
+    sensor_fusion: { label: '🦇 蝙蝠超音波模式', sound: 'laser', effect: 'neon', quote: '攝影機全黑也沒關係！LiDAR + IMU 蝙蝠雷達接管全場！' },
+    groot_dual: { label: '⚡ 反射神經覺醒', sound: 'laser', effect: 'neon', quote: 'System 1 速度拉滿：System 2 還在想中午吃什麼，手已經閃完障礙了！' },
+    robotics_timeline: { label: '🧱 1999 RCX 懷舊嗶聲', sound: 'chime', effect: 'confetti', quote: '還記得 1999 年紅外線傳輸頭對著 LEGO RCX 上傳 NQC 程式的感動嗎？' },
     so101: { label: '🎄 聖誕樹紅綠金塗裝', sound: 'chime', effect: 'snow', quote: 'SO-101 聖誕樹限定版啟動！頂端已掛上許願星星 ✨' },
     microduck: { label: '🎅 幫小鴨戴聖誕帽', sound: 'quack', effect: 'confetti', quote: '呱呱！MicroDuck 戴上聖誕帽，平衡感 +100%（心理作用）🦆' },
     quadruped: { label: '🦌 變身聖誕麋鹿犬', sound: 'chime', effect: 'snow', quote: 'Unitree Go2 魯道夫模式：紅鼻子防撞雷達已亮起！' },

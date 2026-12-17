@@ -436,6 +436,46 @@ const LABS = [
     desc: '調整推論延遲 (ms)、控制頻率 (Hz) 與 Action Chunk 長度，親眼驗證為何實體機器人需要高算力 Jetson Orin Super。',
     href: 'jetson-edge-loop.html',
     badge: 'NEW · Edge Loop'
+  },
+  {
+    id: 'jetbot_race',
+    name: 'JetBot × Duckietown 虛擬賽車與 AI FPS 對決',
+    category: '視覺自走車與算力',
+    group: 'robotics',
+    tags: ['JetBot', 'Duckietown', 'FPS vs Speed'],
+    desc: '在 Duckietown 黃線賽道比較 ResNet-18 (60 FPS)、NanoOWL (24 FPS) 與 VLM 7B (4 FPS) 的推論幀率對極速與撞牆率的真實影響！支援 WASD 手動飆車。',
+    href: 'jetbot-race.html',
+    badge: 'NEW · JetBot Race'
+  },
+  {
+    id: 'sensor_fusion',
+    name: '多感測器融合實驗室 (Camera × LiDAR × IMU)',
+    category: '感測融合與抗退化',
+    group: 'perception',
+    tags: ['Sensor Fusion', 'LiDAR + IMU', 'Inverse Variance'],
+    desc: '切換強光/黑夜遮蔽攝影機、起霧干擾 LiDAR 或路面打滑，親眼驗證逆變異數加權融合如何把多感測器誤差壓到最低。',
+    href: 'sensor-fusion.html',
+    badge: 'NEW · Sensor Fusion'
+  },
+  {
+    id: 'groot_dual',
+    name: 'NVIDIA GR00T N1：System 2 + System 1 雙系統視覺化',
+    category: '雙系統具身大腦',
+    group: 'perception',
+    tags: ['GR00T N1', 'System 2 + 1', 'Fast Avoidance'],
+    desc: '體驗人類與 GR00T N1 的快慢雙系統協作：拖曳目標或突然丟入障礙物，看 System 1 (120Hz) 如何在 System 2 (4Hz VLM) 還沒思考完前閃避！',
+    href: 'groot-dual.html',
+    badge: 'NEW · GR00T N1'
+  },
+  {
+    id: 'robotics_timeline',
+    name: '機器人發展重要編年史 (1954–2026) 互動時間軸',
+    category: '機器人歷史與里程碑',
+    group: 'robotics',
+    tags: ['1999 LEGO RCX', 'ROS', 'Physical AI'],
+    desc: '從 1954 Unimate、1999 LEGO Mindstorms RCX（CAVEDU 起點）到 2026 NVIDIA GR00T，一鍵跳轉對應的互動實驗室。',
+    href: 'robotics-timeline.html',
+    badge: 'TIMELINE · 1954–2026'
   }
 ];
 
@@ -493,7 +533,11 @@ const CAVEDU_REFS = {
   perception_grasp: ['CAVEDU Jetson Orin 與 NanoSAM 教學', 'https://blog.cavedu.com/?s=NanoSAM'],
   live_vlm: ['CAVEDU Live VLM WebUI 與 Ollama 教學', 'https://blog.cavedu.com/?s=VLM'],
   vss_agent: ['CAVEDU Jetson 影像分析教學', 'https://blog.cavedu.com/category/jetson/'],
-  jetson_edge_loop: ['CAVEDU Jetson Orin 邊緣 AI 教學', 'https://blog.cavedu.com/category/jetson/']
+  jetson_edge_loop: ['CAVEDU Jetson Orin 邊緣 AI 教學', 'https://blog.cavedu.com/category/jetson/'],
+  jetbot_race: ['CAVEDU JetBot 與 DonkeyCar 教學', 'https://blog.cavedu.com/?s=JetBot'],
+  sensor_fusion: ['CAVEDU ROS 2 與 LiDAR 感測器教學', 'https://blog.cavedu.com/?s=LiDAR'],
+  groot_dual: ['CAVEDU NVIDIA Isaac GR00T 專題', 'https://blog.cavedu.com/?s=GR00T'],
+  robotics_timeline: ['CAVEDU 機器人教育起點與里程碑', 'https://blog.cavedu.com/']
 };
 
 const NVIDIA_REFS = {
@@ -542,7 +586,11 @@ const NVIDIA_REFS = {
   perception_grasp: ['NVIDIA Jetson AI Lab (NanoOWL / NanoSAM)', 'https://www.jetson-ai-lab.com/'],
   live_vlm: ['NVIDIA Jetson AI Lab — Live VLM WebUI', 'https://www.jetson-ai-lab.com/'],
   vss_agent: ['NVIDIA Jetson AI Lab — VSS Agent', 'https://www.jetson-ai-lab.com/'],
-  jetson_edge_loop: ['NVIDIA Jetson AI Lab — LeRobot / OpenPi', 'https://www.jetson-ai-lab.com/']
+  jetson_edge_loop: ['NVIDIA Jetson AI Lab — LeRobot / OpenPi', 'https://www.jetson-ai-lab.com/'],
+  jetbot_race: ['Duckietown & NVIDIA JetBot', 'https://duckietown.com/'],
+  sensor_fusion: ['Isaac ROS Sensor Fusion / Nvblox', 'https://nvidia-isaac-ros.github.io/'],
+  groot_dual: ['NVIDIA Project GR00T N1', 'https://github.com/NVIDIA/Isaac-GR00T'],
+  robotics_timeline: ['NVIDIA Physical AI Overview', 'https://www.nvidia.com/en-us/ai/cosmos/']
 };
 
 function resourceLinks(id) {
@@ -1665,6 +1713,41 @@ function thumbnail(c, id, t = 0) {
     x.fillStyle = '#f59e0b'; x.beginPath(); x.arc(134, 88, 10, 0, Math.PI * 2); x.fill();
     x.strokeStyle = '#f59e0b'; x.lineWidth = 2; x.beginPath(); x.moveTo(134, 88); x.lineTo(216, 76); x.stroke();
     x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('JETSON ORIN · LATENCY LOOP', 20, 24);
+  } else if (id === 'jetbot_race') {
+    // Duckietown dashed yellow lane + JetBot
+    x.strokeStyle = '#475569'; x.lineWidth = 28;
+    x.beginPath(); x.ellipse(160, 82, 105, 42, 0, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = '#facc15'; x.lineWidth = 3; x.setLineDash([8, 6]);
+    x.beginPath(); x.ellipse(160, 82, 105, 42, 0, 0, Math.PI * 2); x.stroke();
+    x.setLineDash([]);
+    x.fillStyle = '#a9ec70'; x.fillRect(216, 40, 22, 14);
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('JETBOT × DUCKIETOWN · FPS', 20, 24);
+  } else if (id === 'sensor_fusion') {
+    // Camera + LiDAR + IMU weighted fusion ellipse
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 1.6;
+    x.beginPath(); x.ellipse(125, 84, 48, 26, 0.2, 0, Math.PI * 2); x.stroke();
+    x.strokeStyle = '#a9ec70';
+    x.beginPath(); x.ellipse(178, 76, 36, 32, -0.3, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#facc15'; x.beginPath(); x.arc(154, 80, 7, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('CAM + LIDAR + IMU FUSION', 20, 24);
+  } else if (id === 'groot_dual') {
+    // GR00T System 2 slow arc vs System 1 fast dodge
+    x.strokeStyle = '#a78bfa'; x.lineWidth = 2; x.setLineDash([5, 4]);
+    x.beginPath(); x.moveTo(46, 108); x.quadraticCurveTo(160, 36, 274, 88); x.stroke();
+    x.setLineDash([]);
+    x.fillStyle = '#ef4444'; x.beginPath(); x.arc(158, 72, 13, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(46, 108); x.quadraticCurveTo(160, 126, 274, 88); x.stroke();
+    x.fillStyle = '#d8b4fe'; x.font = '10px monospace'; x.fillText('GR00T N1 · SYSTEM 2 + 1', 20, 24);
+  } else if (id === 'robotics_timeline') {
+    // 1954 -> 1999 RCX -> 2026 Physical AI timeline
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 2.5;
+    x.beginPath(); x.moveTo(32, 86); x.lineTo(288, 86); x.stroke();
+    [48, 128, 208, 270].forEach((px, idx) => {
+      x.fillStyle = idx === 1 ? '#facc15' : '#a9ec70';
+      x.beginPath(); x.arc(px, 86, 7, 0, Math.PI * 2); x.fill();
+    });
+    x.fillStyle = '#fde047'; x.font = '10px monospace'; x.fillText('1954 → 1999 RCX → 2026 AI', 20, 24);
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';
