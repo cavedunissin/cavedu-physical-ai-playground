@@ -1380,8 +1380,12 @@ function setEmbodiment(embId, { keepPlan = false, showGate = false } = {}) {
   if (embId === 'go2') loadGo2();
   if (embId === 'microduck') loadMicroDuck();
 
-  applyPropLayout(embId, showGate);
-  resetRobotPose(embId);
+  if (!keepPlan) {
+    applyPropLayout(embId, showGate);
+    resetRobotPose(embId);
+  } else {
+    gateGroup.visible = showGate;
+  }
   animateCameraTo(currentView, embId);
 
   if (!keepPlan) {
@@ -2263,12 +2267,52 @@ const pipelineState = {
   safetyAlertFlash: 0
 };
 
+function buildDynamicSO101Keyframes(baseKfs, targetPos, destPos) {
+  const kfs = baseKfs.map(k => ({ t: k.t, q: k.q.slice(), grip: k.grip }));
+  const pickYaw = clamp(Math.atan2(-targetPos.z, targetPos.x), -2.4, 2.4);
+  const placeYaw = clamp(Math.atan2(-destPos.z, destPos.x), -2.4, 2.4);
+  const midYaw = (pickYaw + placeYaw) * 0.5;
+  const pickR = clamp(Math.hypot(targetPos.x, targetPos.z), 0.14, 0.36);
+  const placeR = clamp(Math.hypot(destPos.x, destPos.z), 0.14, 0.36);
+  const pickReach = (pickR - 0.24) * 1.4;
+  const placeReach = (placeR - 0.24) * 1.4;
+
+  // Update pick (indices 1,2,3), mid-lift (4), place (5,6), retreat (7)
+  [1, 2, 3].forEach(i => {
+    if (!kfs[i]) return;
+    kfs[i].q[0] = pickYaw;
+    if (i >= 2) kfs[i].q[1] = clamp(kfs[i].q[1] + pickReach, -0.4, 1.15);
+  });
+  if (kfs[4]) kfs[4].q[0] = midYaw;
+  [5, 6].forEach(i => {
+    if (!kfs[i]) return;
+    kfs[i].q[0] = placeYaw;
+    kfs[i].q[1] = clamp(kfs[i].q[1] + placeReach, -0.4, 1.15);
+  });
+  if (kfs[7]) kfs[7].q[0] = placeYaw * 0.75;
+  return kfs;
+}
+
 function startPlanExecution(plan, sourceLabel = 'BUILT-IN ER') {
   const showGate = Boolean(plan.showGate);
-  setEmbodiment(plan.embodiment, { keepPlan: true, showGate });
+  const switchedRobot = plan.embodiment !== activeEmbodiment;
+  setEmbodiment(plan.embodiment, { keepPlan: !switchedRobot, showGate });
+
+  // Clone plan & dynamically retarget SO-101 keyframes & waypoints to current dragged prop positions!
+  const activePlan = { ...plan, steps: (plan.steps || []).slice() };
+  const tObj = SCENE_OBJECTS[activePlan.target]?.obj;
+  const dObj = SCENE_OBJECTS[activePlan.destination]?.obj;
+  if (activePlan.embodiment === 'so101' && tObj && dObj) {
+    activePlan.so101Keyframes = buildDynamicSO101Keyframes(
+      activePlan.so101Keyframes || SCENARIOS.cube_to_blue.so101Keyframes,
+      tObj.position,
+      dObj.position
+    );
+    activePlan.steps[0] = `01 視覺感知：即時鎖定 ${activePlan.target} (${tObj.position.x.toFixed(2)}, ${tObj.position.z.toFixed(2)}) → ${activePlan.destination} (${dObj.position.x.toFixed(2)}, ${dObj.position.z.toFixed(2)})`;
+  }
 
   pipelineState.active = true;
-  pipelineState.plan = plan;
+  pipelineState.plan = activePlan;
   pipelineState.stage = 0;
   pipelineState.stageElapsed = 0;
   pipelineState.execDuration = plan.embodiment === 'go2' ? 5.0 : plan.embodiment === 'microduck' ? 4.8 : 4.2;
