@@ -10,6 +10,38 @@
     document.head.append(fe);
   }
 
+  // Global Light / Dark Theme Toggle (persisted in localStorage)
+  (() => {
+    const saved = localStorage.getItem('cavedu-theme') || 'dark';
+    const applyTheme = (mode) => {
+      document.documentElement.setAttribute('data-theme', mode);
+      localStorage.setItem('cavedu-theme', mode);
+      const b = document.getElementById('cavedu-theme-toggle');
+      if (b) b.textContent = mode === 'light' ? '🌙 暗色' : '☀️ 亮色';
+    };
+    applyTheme(saved);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'cavedu-theme-toggle';
+    btn.className = 'theme-toggle-btn';
+    btn.textContent = saved === 'light' ? '🌙 暗色' : '☀️ 亮色';
+    btn.title = '切換亮色 / 暗色介面';
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+    });
+    const nav = document.querySelector('header nav');
+    if (nav) {
+      nav.prepend(btn);
+    } else {
+      btn.style.position = 'fixed';
+      btn.style.top = '12px';
+      btn.style.right = '14px';
+      btn.style.zIndex = '9999';
+      document.body.append(btn);
+    }
+  })();
+
   const qs = new URLSearchParams(location.search);
   const isEmbed = qs.get('embed') === '1';
   if (isEmbed) {
