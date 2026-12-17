@@ -1202,13 +1202,13 @@ function updateSimulation(dt) {
     simHud.textContent = `256 MICRODUCKS · ISAAC LAB / MJX · ${simFps} SIM FPS`;
 
     if (duckLoadState === 'loading') {
-      statusEl.textContent = '載入 Pollen Robotics 官方 MicroDuck 3D 模型並烘焙 256 隻 GPU 實例中…';
+      statusEl.textContent = '載入 Pollen Robotics 原廠 MicroDuck 3D 模型並烘焙 256 隻 GPU 實例中…';
     } else if (policyInfo.mode !== 'healthy') {
       statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · ⚠ 偵測到獎勵漏洞 (${policyInfo.label})`;
     } else if (autoTrain && generation < MAX_GEN) {
       statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · PPO 平行演化中… 存活率 ${survivalPct.toFixed(0)}%`;
     } else if (generation >= MAX_GEN) {
-      statusEl.textContent = `Gen 200 / 200 · 策略收斂！256 隻官方 MicroDuck 同步快走中`;
+      statusEl.textContent = `Gen 200 / 200 · 策略收斂！256 隻原廠 MicroDuck 同步快走中`;
     } else {
       statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · 存活率 ${survivalPct.toFixed(0)}% · 可拖曳滑桿或啟動演化`;
     }

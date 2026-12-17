@@ -1348,7 +1348,7 @@ requestAnimationFrame(animate);
     await loadOfficialSO101();
     simDot.classList.add('live');
     simHud.textContent = 'LIVE · SO-101 STL · 6-DOF';
-    statusEl.textContent = `官方 SO-101 STL 已載入（${joints.length} 軸精確運動學）· 選擇任務與策略即可評估`;
+    statusEl.textContent = `原廠 SO-101 STL 已載入（${joints.length} 軸精確運動學）· 選擇任務與策略即可評估`;
   } catch (err) {
     buildFallbackSO101();
     simDot.classList.add('live');

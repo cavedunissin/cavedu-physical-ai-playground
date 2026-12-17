@@ -570,7 +570,7 @@ async function loadOfficialSO101Meshes() {
           stlCache.set(file, geo);
           done++;
           if (!meshesLoaded && $('status')) {
-            $('status').textContent = `載入官方 SO-101 雙臂 STL 模型 (${done}/${SO101_STL_FILES.length})…`;
+            $('status').textContent = `載入原廠 SO-101 雙臂 STL 模型 (${done}/${SO101_STL_FILES.length})…`;
           }
         })
       )

@@ -5,7 +5,7 @@ description: CAVEDU Physical AI Playground — 41 個免安裝瀏覽器 3D 機�
 # CAVEDU Physical AI Playground
 
 {% hint style="success" %}
-**免安裝、免 GPU、瀏覽器即開即玩！** 共收錄 **41 個互動實驗**，涵蓋官方真實 3D 機器人（SO-101、XLeRobot、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics-ER 1.5、V-JEPA 2 × NVIDIA Cosmos 世界模型、256 隻小鴨平行 RL 與流體熱傳模擬。
+**免安裝、免 GPU、瀏覽器即開即玩！** 共收錄 **41 個互動實驗**，涵蓋原廠真實 3D 機器人（SO-101、XLeRobot、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics-ER 1.5、V-JEPA 2 × NVIDIA Cosmos 世界模型、256 隻小鴨平行 RL 與流體熱傳模擬。
 {% endhint %}
 
 ## 🎵 Welcome Showcase：四機節拍派對舞台
@@ -41,20 +41,20 @@ SO-101 × Unitree Go2 × Pollen MicroDuck × Wonik Allegro 機器人節拍派對
       <td><a href="labs/xlerobot.md">labs/xlerobot.md</a></td>
     </tr>
     <tr>
-      <td><strong>Pollen MicroDuck 官方 3D 模擬器</strong></td>
-      <td>官方 GLB 模型、WASD 步態 IK、地面 CoM 支撐多邊形、鴨眼 POV 與 Isaac Lab 語意分割／深度圖。</td>
+      <td><strong>Pollen MicroDuck 原廠 3D 模擬器</strong></td>
+      <td>原廠 GLB 模型、WASD 步態 IK、地面 CoM 支撐多邊形、鴨眼 POV 與 Isaac Lab 語意分割／深度圖。</td>
       <td><a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/thumbs/microduck.jpg">microduck.jpg</a></td>
       <td><a href="labs/microduck.md">labs/microduck.md</a></td>
     </tr>
     <tr>
-      <td><strong>Unitree Go2 官方 12-DOF 步態實驗</strong></td>
-      <td>官方 16 個 OBJ 網格、Trot / Walk / Bound 切換、斜坡階梯越障與側向推擠恢復。</td>
+      <td><strong>Unitree Go2 原廠 12-DOF 步態實驗</strong></td>
+      <td>原廠 16 個 OBJ 網格、Trot / Walk / Bound 切換、斜坡階梯越障與側向推擠恢復。</td>
       <td><a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/thumbs/quadruped.jpg">quadruped.jpg</a></td>
       <td><a href="labs/quadruped.md">labs/quadruped.md</a></td>
     </tr>
     <tr>
       <td><strong>SO-101 MuJoCo WASM 動力學</strong></td>
-      <td>官方 21 零件 STL 網格＋MediaPipe 21 點手勢子母畫面遙操作與姿態預設。</td>
+      <td>原廠 21 零件 STL 網格＋MediaPipe 21 點手勢子母畫面遙操作與姿態預設。</td>
       <td><a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/thumbs/so101.jpg">so101.jpg</a></td>
       <td><a href="labs/so101.md">labs/so101.md</a></td>
     </tr>

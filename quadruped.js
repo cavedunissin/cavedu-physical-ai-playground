@@ -403,7 +403,7 @@ async function loadGo2Meshes() {
   let failedCount = 0;
   const total = GO2_MESH_FILES.length;
   if (statusEl) {
-    statusEl.textContent = `載入 Unitree Go2 官方 3D 模型中 (0/${total})…`;
+    statusEl.textContent = `載入 Unitree Go2 原廠 3D 模型中 (0/${total})…`;
   }
 
   // Fetch all 16 OBJ files in parallel, parse & attach each immediately on arrival
@@ -417,7 +417,7 @@ async function loadGo2Meshes() {
         attachGo2Mesh(name, template);
         loadedCount++;
         if (statusEl && loadedCount < total) {
-          statusEl.textContent = `載入 Unitree Go2 官方 3D 模型中 (${loadedCount}/${total})…`;
+          statusEl.textContent = `載入 Unitree Go2 原廠 3D 模型中 (${loadedCount}/${total})…`;
         }
       } catch (err) {
         failedCount++;
@@ -429,7 +429,7 @@ async function loadGo2Meshes() {
   go2MeshesLoaded = loadedCount > 0;
   if (statusEl) {
     statusEl.textContent = failedCount === 0
-      ? `Unitree Go2 官方 12-DOF 模型就緒 · 步態：${GAITS[state.gait].zh}`
+      ? `Unitree Go2 原廠 12-DOF 模型就緒 · 步態：${GAITS[state.gait].zh}`
       : `Unitree Go2 模型部分載入 (${loadedCount}/${total}) · 步態：${GAITS[state.gait].zh}`;
   }
 }

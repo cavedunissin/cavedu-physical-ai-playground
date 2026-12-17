@@ -451,7 +451,7 @@ async function load() {
   if (overlayLoad) overlayLoad.hidden = true;
   if (spinner) spinner.hidden = false;
   if (overlayTitle) overlayTitle.textContent = '正在載入 MuJoCo WASM…';
-  if (overlayDesc) overlayDesc.textContent = '並行下載官方物理引擎與 SO-101 原始 STL 網格資產中，請稍候…';
+  if (overlayDesc) overlayDesc.textContent = '並行下載原廠物理引擎與 SO-101 原始 STL 網格資產中，請稍候…';
   let vfs;
   try {
     $('status').textContent = '並行下載 MuJoCo WASM 與 SO-101 原始資產…';

@@ -648,7 +648,7 @@ async function loadSO101() {
     applySO101Joints(so101State.q);
     if (simDot) simDot.classList.add('live');
     if (simHud) simHud.textContent = 'LIVE · SO-101 6-DOF';
-    if (statusEl) statusEl.textContent = '官方 SO-101 STL 已就緒 · 按「執行世界模型規劃」或切換架構開始比較';
+    if (statusEl) statusEl.textContent = '原廠 SO-101 STL 已就緒 · 按「執行世界模型規劃」或切換架構開始比較';
   } catch (err) {
     console.error('[SO-101] load error:', err);
     if (simHud) simHud.textContent = 'ERROR · SO-101';

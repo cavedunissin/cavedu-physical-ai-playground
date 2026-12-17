@@ -366,7 +366,7 @@ async function loadOfficialSO101Meshes() {
       stlCache.set(file, geo);
       doneCount++;
       if (!meshesLoaded && $('status')) {
-        $('status').textContent = `載入官方 SO-101 STL 模型中 (${doneCount}/${SO101_STL_FILES.length})...`;
+        $('status').textContent = `載入原廠 SO-101 STL 模型中 (${doneCount}/${SO101_STL_FILES.length})...`;
       }
     })
   );

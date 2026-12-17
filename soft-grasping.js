@@ -850,7 +850,7 @@ async function loadRobotiq(epoch) {
     robotiqRig = { root: robotiqRoot, S, sides, theta0 };
     updateRobotiqLinkage(robotiqRig, Math.max(0.04, gap / 2 - profile[2]));
 
-    $('assetstatus').textContent = 'Robotiq 2F-85 官方 STL 已載入（MuJoCo Menagerie 8 零件四連桿機構；碰撞仍使用教學模型）';
+    $('assetstatus').textContent = 'Robotiq 2F-85 原廠 STL 已載入（MuJoCo Menagerie 8 零件四連桿機構；碰撞仍使用教學模型）';
   } catch (e) {
     if (epoch === assetEpoch) $('assetstatus').textContent = 'Robotiq 2F-85 模型載入失敗，保留程序化夾爪';
   }
@@ -918,7 +918,7 @@ async function loadSO101(epoch) {
     rig.add(so101Pivot);
 
     hideFallback();
-    $('assetstatus').textContent = 'SO-101 官方 STL 已載入（Wrist Roll Follower 固定顎＋Moving Jaw，Apache-2.0；碰撞仍使用教學模型）';
+    $('assetstatus').textContent = 'SO-101 原廠 STL 已載入（Wrist Roll Follower 固定顎＋Moving Jaw，Apache-2.0；碰撞仍使用教學模型）';
   } catch (e) {
     if (epoch === assetEpoch) $('assetstatus').textContent = 'SO-101 模型載入失敗，保留程序化夾爪';
   }

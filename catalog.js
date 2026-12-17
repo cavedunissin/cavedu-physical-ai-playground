@@ -168,7 +168,7 @@ const LABS = [
     category: '機器人動力學',
     group: 'robotics',
     tags: ['MuJoCo WASM', 'MJCF', '6-DOF'],
-    desc: '在瀏覽器載入官方 MuJoCo WASM 與 SO-101 原始 MJCF 模型，支援六軸致動器與手勢映射。',
+    desc: '在瀏覽器載入原廠 MuJoCo WASM 與 SO-101 原始 MJCF 模型，支援六軸致動器與手勢映射。',
     href: 'so101.html',
     featured: true,
     badge: 'MuJoCo WASM'
@@ -216,22 +216,22 @@ const LABS = [
   },
   {
     id: 'microduck',
-    name: 'Pollen MicroDuck 官方 3D 雙足模擬器',
+    name: 'Pollen MicroDuck 原廠 3D 雙足模擬器',
     category: '雙足步態與平衡',
     group: 'robotics',
     tags: ['Pollen GLB', 'Bipedal IK', 'CoM / ZMP'],
-    desc: '載入 Pollen Robotics 官方 MicroDuck 3D 網格與運動學結構：WASD 行走轉向、天線與頭部表情、支撐多邊形與「推一下」抗干擾恢復。',
+    desc: '載入 Pollen Robotics 原廠 MicroDuck 3D 網格與運動學結構：WASD 行走轉向、天線與頭部表情、支撐多邊形與「推一下」抗干擾恢復。',
     href: 'microduck.html',
     featured: true,
     badge: 'NEW · Pollen MicroDuck'
   },
   {
     id: 'quadruped',
-    name: 'Unitree Go2 官方 3D 步態與抗推擠實驗室',
+    name: 'Unitree Go2 原廠 3D 步態與抗推擠實驗室',
     category: '四足運動控制',
     group: 'robotics',
     tags: ['Unitree Go2 OBJ', '12-DOF IK', 'Trot / Bound'],
-    desc: '載入 MuJoCo Menagerie 官方 Unitree Go2 3D 網格：切換 Trot / Walk / Bound 步態、斜坡與階梯越障、側向推擠恢復與即時四足接觸相位圖。',
+    desc: '載入 MuJoCo Menagerie 原廠 Unitree Go2 3D 網格：切換 Trot / Walk / Bound 步態、斜坡與階梯越障、側向推擠恢復與即時四足接觸相位圖。',
     href: 'quadruped.html',
     featured: true,
     badge: 'NEW · Unitree Go2'
@@ -268,11 +268,11 @@ const LABS = [
   },
   {
     id: 'dexhand',
-    name: 'Wonik Allegro 官方 16-DOF 靈巧手＋手勢遙操作',
+    name: 'Wonik Allegro 原廠 16-DOF 靈巧手＋手勢遙操作',
     category: '靈巧手操作',
     group: 'robotics',
     tags: ['Allegro STL', 'MediaPipe 21pt', 'Friction Cone'],
-    desc: '載入 MuJoCo Menagerie 官方 Wonik Allegro Hand STL：MediaPipe 21 點即時手指重定向遙操作、自動三軸翻轉與 3D 庫侖摩擦錐視覺化。',
+    desc: '載入 MuJoCo Menagerie 原廠 Wonik Allegro Hand STL：MediaPipe 21 點即時手指重定向遙操作、自動三軸翻轉與 3D 庫侖摩擦錐視覺化。',
     href: 'dexterous-hand.html',
     badge: 'NEW · Allegro Hand'
   },
@@ -303,7 +303,7 @@ const LABS = [
     category: 'Foundation Policy',
     group: 'perception',
     tags: ['Skild S1', '0/1/3-Shot', 'Cross-Attention'],
-    desc: '免權重更新（Frozen Backbone）少樣本即時適應：將 1–3 組示範放進 Context Buffer，觀察官方 SO-101 立即學會顏色反轉、高弧避障與堆疊新規則與 Cross-Attention 權重。',
+    desc: '免權重更新（Frozen Backbone）少樣本即時適應：將 1–3 組示範放進 Context Buffer，觀察原廠 SO-101 立即學會顏色反轉、高弧避障與堆疊新規則與 Cross-Attention 權重。',
     href: 'in-context.html',
     badge: 'NEW · Skild S1 ICL'
   },
@@ -313,9 +313,9 @@ const LABS = [
     category: '人形機器人與 VLA',
     group: 'robotics',
     tags: ['Unitree G1', 'Apptronik Apollo', 'MPC / Helix / E2E'],
-    desc: '載入 MuJoCo Menagerie 官方真實人形 3D 網格：單一舞台比較 Whole-Body MPC、Helix 雙系統 VLA（7Hz+200Hz）與端到端視覺神經網路控制架構。',
+    desc: '載入 MuJoCo Menagerie 原廠真實人形 3D 網格：單一舞台比較 Whole-Body MPC、Helix 雙系統 VLA（7Hz+200Hz）與端到端視覺神經網路控制架構。',
     href: 'humanoid-arena.html',
-    badge: 'NEW · 官方人形展示館'
+    badge: 'NEW · 原廠人形展示館'
   },
   {
     id: 'industrial_arms',
@@ -323,7 +323,7 @@ const LABS = [
     category: '工業機械手臂',
     group: 'robotics',
     tags: ['UR10e OBJ', 'KUKA iiwa 14', 'Franka FR3'],
-    desc: '載入 MuJoCo Menagerie 官方真實 3D 網格：同場比較 Universal Robots UR10e、KUKA LBR iiwa 14、Franka FR3 與 ABB IRB 1200 的工作空間包絡球、6/7-DOF 與載重規格。',
+    desc: '載入 MuJoCo Menagerie 原廠真實 3D 網格：同場比較 Universal Robots UR10e、KUKA LBR iiwa 14、Franka FR3 與 ABB IRB 1200 的工作空間包絡球、6/7-DOF 與載重規格。',
     href: 'industrial-arms.html',
     badge: 'NEW · UR10e/KUKA/FR3/ABB'
   },
@@ -343,7 +343,7 @@ const LABS = [
     category: '雲端策略評估',
     group: 'perception',
     tags: ['LeRobot EnvHub', 'LeIsaac', 'ACT / SmolVLA / GR00T'],
-    desc: '搭載官方 SO-101 3D STL 與 Front/Wrist 即時雙鏡頭：切換 3 種 LeIsaac 任務與 4 種策略（ACT / Diffusion / SmolVLA / GR00T N1.5），一鍵執行 10 回合基準評估與複製 lerobot-eval 指令。',
+    desc: '搭載原廠 SO-101 3D STL 與 Front/Wrist 即時雙鏡頭：切換 3 種 LeIsaac 任務與 4 種策略（ACT / Diffusion / SmolVLA / GR00T N1.5），一鍵執行 10 回合基準評估與複製 lerobot-eval 指令。',
     href: 'leisaac-hub.html',
     badge: 'NEW · LeIsaac EnvHub'
   },
@@ -373,7 +373,7 @@ const LABS = [
     category: '跨形態互動展演',
     group: 'robotics',
     tags: ['4 Real Robots', 'Web Audio Synth', 'Mic FFT Sync'],
-    desc: '四台官方真實 3D 機器人同台霓虹派對！內建 Web Audio 合成節拍器與現場麥克風 FFT 音樂同步，跟隨 BPM 即時點頭、踏步、揮爪與 3D 頻譜柱共舞——演講開場神物。',
+    desc: '四台原廠真實 3D 機器人同台霓虹派對！內建 Web Audio 合成節拍器與現場麥克風 FFT 音樂同步，跟隨 BPM 即時點頭、踏步、揮爪與 3D 頻譜柱共舞——演講開場神物。',
     href: 'beat-party.html',
     badge: 'WELCOME · 節拍派對'
   },
@@ -383,7 +383,7 @@ const LABS = [
     category: '第一人稱雙臂遙操作',
     group: 'robotics',
     tags: ['XLeRobot POV', 'MediaPipe 2-Hands', '6 Household Tasks'],
-    desc: '以 XLeRobot 頭部攝影機第一人稱視角操作兩支官方 SO-101 機械臂！支援 MediaPipe 雙手同時追蹤，挑戰開冰箱拿飲料、拉抽屜、擦桌面污漬、澆花、摘水果與雙手桌面電子鼓。',
+    desc: '以 XLeRobot 頭部攝影機第一人稱視角操作兩支原廠 SO-101 機械臂！支援 MediaPipe 雙手同時追蹤，挑戰開冰箱拿飲料、拉抽屜、擦桌面污漬、澆花、摘水果與雙手桌面電子鼓。',
     href: 'xlerobot.html',
     badge: 'NEW · XLeRobot POV'
   },
@@ -453,9 +453,9 @@ const CAVEDU_REFS = {
 };
 
 const NVIDIA_REFS = {
-  world: ['Isaac Sim 官方文件', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
+  world: ['Isaac Sim 原廠文件', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
   asset: ['機器人剛體與碰撞設定', 'https://docs.isaacsim.omniverse.nvidia.com/6.0.1/robot_setup_tutorials/tutorial_intro_assemble_robot.html'],
-  lab01: ['Isaac Sim 官方文件', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
+  lab01: ['Isaac Sim 原廠文件', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'],
   arm: ['機械手臂 URDF 至抓取搬運', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html'],
   slam: ['Isaac ROS Nvblox 建圖', 'https://nvidia-isaac-ros.github.io/repositories_and_packages/isaac_ros_nvblox/index.html'],
   fleet: ['Isaac ROS 套件與導航', 'https://nvidia-isaac-ros.github.io/repositories_and_packages/'],
@@ -466,15 +466,15 @@ const NVIDIA_REFS = {
   drone: ['Isaac Lab 機器人學習框架（延伸）', 'https://isaac-sim.github.io/IsaacLab/main/'],
   gap: ['Isaac Lab Sim2Real 訓練', 'https://isaac-sim.github.io/IsaacLab/develop/source/policy_deployment/04_reach/reach_policy.html'],
   factory: ['Isaac Sim 場景式合成資料', 'https://docs.isaacsim.omniverse.nvidia.com/latest/replicator_tutorials/tutorial_replicator_scene_based_sdg.html'],
-  air: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
-  thermal: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
-  hvac: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
-  wind: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
-  hand: ['Isaac Lab 官方文件', 'https://isaac-sim.github.io/IsaacLab/main/'],
-  engineering: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
-  so101: ['Isaac Lab 官方文件', 'https://isaac-sim.github.io/IsaacLab/main/'],
-  thermal3d: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
-  photo: ['PhysicsNeMo 官方文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  air: ['PhysicsNeMo 原廠文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  thermal: ['PhysicsNeMo 原廠文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  hvac: ['PhysicsNeMo 原廠文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  wind: ['PhysicsNeMo 原廠文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  hand: ['Isaac Lab 原廠文件', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  engineering: ['PhysicsNeMo 原廠文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  so101: ['Isaac Lab 原廠文件', 'https://isaac-sim.github.io/IsaacLab/main/'],
+  thermal3d: ['PhysicsNeMo 原廠文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
+  photo: ['PhysicsNeMo 原廠文件', 'https://docs.nvidia.com/physicsnemo/latest/'],
   softgrasp: ['Isaac Lab 延伸學習', 'https://isaac-sim.github.io/IsaacLab/main/'],
   vla: ['NVIDIA Isaac GR00T', 'https://github.com/NVIDIA/Isaac-GR00T'],
   microduck: ['Isaac Lab 雙足步態訓練', 'https://isaac-sim.github.io/IsaacLab/main/'],
@@ -499,7 +499,7 @@ const NVIDIA_REFS = {
 
 function resourceLinks(id) {
   const c = CAVEDU_REFS[id] || ['CAVEDU 技術部落格', 'https://blog.cavedu.com/'];
-  const n = NVIDIA_REFS[id] || ['Isaac Sim 官方文件（延伸學習）', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'];
+  const n = NVIDIA_REFS[id] || ['Isaac Sim 原廠文件（延伸學習）', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'];
   return (
     '<p class="ref-links">' +
     '<a href="' + c[1] + '" target="_blank" rel="noopener">CAVEDU：' + c[0] + '</a><br>' +

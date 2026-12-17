@@ -846,7 +846,7 @@ async function loadSO101() {
     applySO101Joints(so101State.q);
     if (tag) tag.textContent = '6-DOF READY';
     if (activeEmbodiment === 'so101' && statusEl) {
-      statusEl.textContent = 'SO-101 官方 STL 模型已就緒 · 選擇情境或輸入指令開始具身推理';
+      statusEl.textContent = 'SO-101 原廠 STL 模型已就緒 · 選擇情境或輸入指令開始具身推理';
     }
   } catch (err) {
     console.error('[SO-101] load error:', err);
@@ -1043,7 +1043,7 @@ async function loadGo2() {
     updateGo2Pose(0.016);
     if (tag) tag.textContent = '12-DOF READY';
     if (activeEmbodiment === 'go2' && statusEl) {
-      statusEl.textContent = 'Unitree Go2 官方 OBJ 模型已就緒 · 選擇四足情境開始具身推理';
+      statusEl.textContent = 'Unitree Go2 原廠 OBJ 模型已就緒 · 選擇四足情境開始具身推理';
     }
   } catch (err) {
     console.error('[Go2] load error:', err);
@@ -1331,7 +1331,7 @@ async function loadMicroDuck() {
     updateDuckPose(0.016, performance.now());
     if (tag) tag.textContent = '14-DOF READY';
     if (activeEmbodiment === 'microduck' && statusEl) {
-      statusEl.textContent = 'Pollen MicroDuck 官方 GLB 模型已就緒 · 選擇雙足情境開始具身推理';
+      statusEl.textContent = 'Pollen MicroDuck 原廠 GLB 模型已就緒 · 選擇雙足情境開始具身推理';
     }
   } catch (err) {
     console.error('[MicroDuck] load error:', err);

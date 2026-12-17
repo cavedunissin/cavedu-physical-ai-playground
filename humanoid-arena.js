@@ -707,7 +707,7 @@ async function loadMenagerieRobot(robotId) {
     rig.ready = true;
     updateProgressHud();
     if (activeRobot === robotId) {
-      setStatus(`${cfg.name} (${mCfg.dof}-DoF 官方 MJCF + ${rig.totalMeshes} STL) 載入完成：${stageHud.textContent}`);
+      setStatus(`${cfg.name} (${mCfg.dof}-DoF 原廠 MJCF + ${rig.totalMeshes} STL) 載入完成：${stageHud.textContent}`);
     }
     return rig;
   })();

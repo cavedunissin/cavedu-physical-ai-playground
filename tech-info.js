@@ -102,8 +102,8 @@
     leisaac: 'LeRobot 資料格式、Isaac Lab / MuJoCo 模擬、遙操作與策略評估、Sim-to-Real 工作流',
     world_models: '潛在空間動態預測、動作條件影片生成、JEPA 表徵學習、想像規劃 (MPC)',
     parallel_rl: 'Three.js InstancedMesh (256 Envs)、PPO 平行強化學習概念、Reward Hacking 視覺化',
-    beat_party: 'Three.js PBR、SO-101/Go2/MicroDuck/Allegro 官方模型、Web Audio 合成器、即時麥克風 FFT',
-    xlerobot: 'Three.js PBR、雙官方 SO-101 STL、MediaPipe 雙手 (numHands=2) 遙操作、第一人稱頭部視角',
+    beat_party: 'Three.js PBR、SO-101/Go2/MicroDuck/Allegro 原廠模型、Web Audio 合成器、即時麥克風 FFT',
+    xlerobot: 'Three.js PBR、雙原廠 SO-101 STL、MediaPipe 雙手 (numHands=2) 遙操作、第一人稱頭部視角',
     mug_haptics: 'Three.js 0.169.0 (GLTFLoader / USDZLoader)、MediaPipe HandLandmarker (numHands=2)、彈簧阻尼力回饋、Web Audio 陶瓷音效',
     home: 'HTML、CSS、JavaScript、GitHub Pages'
   };
@@ -149,7 +149,7 @@
     leisaac: ['LeRobot Dataset v2 序列資料結構', '模擬遙操作錄製與自動回放驗證', '視覺領域隨機化 (光影／紋理) 強度', 'ACT / Diffusion / SmolVLA 策略跨場景評估', '低成本 SO-101 模擬與實體關節對齊', '資料集回合數與策略泛化曲線'],
     world_models: ['動作條件未來影格預測一致性', '長程展開 (Rollout) 下的物理誤差累積', '潛在空間規劃 vs 像素空間生成', '反事實動作推演 (Counterfactual Rollout)', '物體遮擋後的恆常性保持', '世界模型輔助策略評估與資料擴增'],
     parallel_rl: ['256 平行環境與樣本效率加速', 'Gen 1 到 Gen 200 的步態收斂過程', '耗能懲罰過高導致集體躺平省電 (Reward Hacking)', '跳躍獎勵過高導致彈簧腿原地刷分', '移除姿態懲罰後的側滾作弊行為', '獎勵權重平衡與健康 PPO 策略'],
-    beat_party: ['多形態機器人節拍同步編排', 'BPM 速度與關節反應延遲', 'Web Audio 合成節拍 vs 現場麥克風 FFT 頻譜', '四台官方開源模型同台渲染效能'],
+    beat_party: ['多形態機器人節拍同步編排', 'BPM 速度與關節反應延遲', 'Web Audio 合成節拍 vs 現場麥克風 FFT 頻譜', '四台原廠開源模型同台渲染效能'],
     xlerobot: ['第一人稱頭部攝影機視角與雙臂工作空間', '雙手協作開冰箱門並取出飲料罐', '拉開抽屜與精準取物協調', '擦拭桌面污漬覆蓋率與軌跡規劃', '傾斜澆花壺角度與水滴粒子澆灌', '雙手敲擊桌面電子鼓節奏同步']
   };
 
@@ -1195,9 +1195,9 @@
     world: { tier: 'real', badge: '🟢 REAL ALGO · A* 倉儲生成', limit: '依文字規則解析產生地圖並執行真實 A* 路徑搜尋。' },
     asset: { tier: 'real', badge: '🟢 REAL ENGINE · Three.js + Rapier', limit: '使用 Rapier 物理測試剛體質量與摩擦係數對碰撞的影響。' },
     hand: { tier: 'real', badge: '🟢 REAL TRACKING · MediaPipe + 2D IK', limit: '即時執行 MediaPipe 手部追蹤並映射平面機械臂關節。' },
-    microduck: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 雙足平衡示意', limit: '載入 Pollen MicroDuck 官方 GLB 網格，步態與抗推擠採用解析 IK 與彈簧阻尼平衡近似，非完整物理引擎訓練。' },
-    quadruped: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 12-DOF 步態近似', limit: '載入 Unitree Go2 官方 OBJ 網格，步態切換與推擠恢復採彈簧阻尼近似（非完整足底接觸動力學）。' },
-    bimanual: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 雙臂交接示意', limit: '使用官方 SO-101 網格展示雙臂空中交接時序與空間間距；物體交接採運動學附著近似。' },
+    microduck: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 雙足平衡示意', limit: '載入 Pollen MicroDuck 原廠 GLB 網格，步態與抗推擠採用解析 IK 與彈簧阻尼平衡近似，非完整物理引擎訓練。' },
+    quadruped: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 12-DOF 步態近似', limit: '載入 Unitree Go2 原廠 OBJ 網格，步態切換與推擠恢復採彈簧阻尼近似（非完整足底接觸動力學）。' },
+    bimanual: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 雙臂交接示意', limit: '使用原廠 SO-101 網格展示雙臂空中交接時序與空間間距；物體交接採運動學附著近似。' },
     quadrotor: { tier: 'approx', badge: '🟡 KINEMATIC / PID · 四軸軌跡近似', limit: '使用簡化 6-DoF 剛體與串級 PID 示範側風穿環追蹤。' },
     dexhand: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · MediaPipe 靈巧手', limit: '即時 MediaPipe 關鍵點映射 Wonik Allegro 16-DOF 網格；未執行完整指尖摩擦力閉合求解。' },
     softgrasp: { tier: 'approx', badge: '🟡 PBD APPROX · 柔體形變近似', limit: '以 PBD 質點距離約束近似草莓壓縮形變與夾力回授，非有限元素法 (FEM)。' },
@@ -1207,7 +1207,7 @@
     industrial_arms: { tier: 'approx', badge: '🟡 KINEMATIC WORKSPACE · 工業臂選型', limit: '演示 UR10e / KUKA / FR3 / ABB 幾何工作包絡與節拍概念，非原廠控制器精確碰撞驗證。' },
     simready_pipeline: { tier: 'approx', badge: '🟡 WORKFLOW DEMO · 5-Step SimReady', limit: '展示 5 步驟資產標準化流程與簡化落體測試；網頁端未執行真實 CoACD 凸分解演算法。' },
     photo: { tier: 'approx', badge: '🟡 2D PROJECTION + D2Q9 LBM', limit: '單張照片依輪廓提取 2D 阻礙物遮罩並執行真實 D2Q9 流場，非真實三維重建 CFD。' },
-    beat_party: { tier: 'approx', badge: '🟡 AUDIO REACTIVE · 麥克風 FFT 展演', limit: '真實 Web Audio 即時麥克風頻譜驅動 4 台官方 3D 機器人律動，純屬舞台展演互動。' },
+    beat_party: { tier: 'approx', badge: '🟡 AUDIO REACTIVE · 麥克風 FFT 展演', limit: '真實 Web Audio 即時麥克風頻譜驅動 4 台原廠 3D 機器人律動，純屬舞台展演互動。' },
     gemini: { tier: 'hybrid', badge: '🔵 HYBRID · 內建展示 / Live Gemini BYOK', limit: '預設為 ZERO-KEY 內建具身規劃示範；填入個人 Gemini API Key 後可切換為真實 VLM 影像空間推理。' },
     xlerobot: { tier: 'hybrid', badge: '🔵 HYBRID · MediaPipe + 真機 WS Bridge', limit: '支援 MediaPipe 真實雙手追蹤與 WebSocket 真機連線（ws://localhost:8765）；場景物件互動採位置附著近似。' },
     vla: { tier: 'hybrid', badge: '🔵 HYBRID · 規則示範 / Remote JSON Adapter', limit: '未連接遠端 VLA Server 時以規則示範 Action Chunk；可接外部真實 VLA 推論端點。' },

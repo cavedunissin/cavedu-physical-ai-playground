@@ -591,7 +591,7 @@
           <span class="arena-grad-text">世界級人形機器人與具身 AI 展示館</span>
           <span class="arena-badge">UNITREE G1 · APPTRONIK APOLLO · UNITREE H1</span>
         </h2>
-        <p>載入 <strong>Google DeepMind MuJoCo Menagerie 官方 3D 人形機器人模型（真實 MJCF 關節樹＋STL 網格）</strong>，在單一 Three.js PBR 舞台即時展示三大業界控制架構：<strong>Unitree G1</strong>（Boston Dynamics Atlas 風格 500 Hz Whole-Body MPC）、<strong>Apptronik Apollo</strong>（Figure Helix 風格 S2 7 Hz + S1 200 Hz 雙系統 VLA）與 <strong>Unitree H1</strong>（Tesla Optimus 風格 100 Hz 端到端視覺＋3D 佔據網格）。</p>
+        <p>載入 <strong>Google DeepMind MuJoCo Menagerie 原廠 3D 人形機器人模型（真實 MJCF 關節樹＋STL 網格）</strong>，在單一 Three.js PBR 舞台即時展示三大業界控制架構：<strong>Unitree G1</strong>（Boston Dynamics Atlas 風格 500 Hz Whole-Body MPC）、<strong>Apptronik Apollo</strong>（Figure Helix 風格 S2 7 Hz + S1 200 Hz 雙系統 VLA）與 <strong>Unitree H1</strong>（Tesla Optimus 風格 100 Hz 端到端視覺＋3D 佔據網格）。</p>
       </div>
     </div>
 
@@ -627,7 +627,7 @@
           <div class="hud-top-left">
             <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">UNITREE G1 · Whole-Body MPC (500 Hz)</span></span>
             <span class="hud-pill stage-pill" id="stage-hud">動態深蹲與全身平衡</span>
-            <span class="hud-pill" id="mesh-hud" style="color:#a9ec70;">載入 Menagerie 官方 3D 模型…</span>
+            <span class="hud-pill" id="mesh-hud" style="color:#a9ec70;">載入 Menagerie 原廠 3D 模型…</span>
           </div>
 
           <div class="hud-top-right" role="group" aria-label="攝影機視角">
@@ -654,7 +654,7 @@
             <button type="button" id="toggle-vision" class="toggle-chip is-on">視覺 / 語意疊層</button>
             <button type="button" id="toggle-traj" class="toggle-chip is-on">3D 動作軌跡</button>
           </div>
-          <p id="status" role="status">正在從 MuJoCo Menagerie 載入 Unitree G1 官方 3D 模型（29-DoF MJCF + STL）…</p>
+          <p id="status" role="status">正在從 MuJoCo Menagerie 載入 Unitree G1 原廠 3D 模型（29-DoF MJCF + STL）…</p>
         </div>
       </section>
 
@@ -726,10 +726,10 @@
           <span>三大架構橫向比較</span>
           <span>COMPARISON</span>
         </div>
-        <table class="cmp-table" aria-label="三大官方人形機器人與控制架構比較">
+        <table class="cmp-table" aria-label="三大原廠人形機器人與控制架構比較">
           <thead>
             <tr>
-              <th>官方模型</th>
+              <th>原廠模型</th>
               <th>示範架構</th>
               <th>頻率</th>
               <th>自由度 / 任務</th>
@@ -758,7 +758,7 @@
         </table>
 
         <div class="console-meta">
-          <p>官方 3D 模型來源：
+          <p>原廠 3D 模型來源：
             <a href="https://github.com/google-deepmind/mujoco_menagerie" target="_blank" rel="noopener">Google DeepMind MuJoCo Menagerie</a>（
             <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_g1" target="_blank" rel="noopener">unitree_g1</a> ·
             <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/apptronik_apollo" target="_blank" rel="noopener">apptronik_apollo</a> ·

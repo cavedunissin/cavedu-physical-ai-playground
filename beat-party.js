@@ -574,15 +574,15 @@ function setRobotStatus(id, label, ready = false) {
 function updateOverallLoadStatus() {
   if (!statusEl) return;
   if (state.loadErrors.length > 0 && state.loadedCount + state.failedCount === 4) {
-    statusEl.textContent = `已載入 ${state.loadedCount}/4 官方模型 · 錯誤：${state.loadErrors.join('；')}`;
+    statusEl.textContent = `已載入 ${state.loadedCount}/4 原廠模型 · 錯誤：${state.loadErrors.join('；')}`;
     return;
   }
   if (state.loadedCount === 4) {
-    statusEl.textContent = '4/4 官方開源機器人模型全數就緒！按下「▶ 啟動節拍派對」或「🎤 麥克風音樂同步」引爆全場';
+    statusEl.textContent = '4/4 原廠開源機器人模型全數就緒！按下「▶ 啟動節拍派對」或「🎤 麥克風音樂同步」引爆全場';
   } else if (state.loadErrors.length > 0) {
     statusEl.textContent = `並行載入中 (${state.loadedCount}/4) · ${state.loadErrors[state.loadErrors.length - 1]}`;
   } else {
-    statusEl.textContent = `並行載入官方開源模型中…（已就緒 ${state.loadedCount}/4，舞台已即時律動）`;
+    statusEl.textContent = `並行載入原廠開源模型中…（已就緒 ${state.loadedCount}/4，舞台已即時律動）`;
   }
 }
 
@@ -849,7 +849,7 @@ async function loadMicroDuck() {
   } catch (err) {
     state.failedCount++;
     setRobotStatus('duck', '載入失敗', false);
-    reportLoadError('Pollen MicroDuck', err?.message || '無法連線取得官方 GLB');
+    reportLoadError('Pollen MicroDuck', err?.message || '無法連線取得原廠 GLB');
   }
 }
 
@@ -1046,7 +1046,7 @@ async function loadGo2() {
   } else {
     state.failedCount++;
     setRobotStatus('go2', '載入失敗', false);
-    reportLoadError('Unitree Go2', lastErr?.message || '無法連線取得官方 OBJ');
+    reportLoadError('Unitree Go2', lastErr?.message || '無法連線取得原廠 OBJ');
   }
 }
 
@@ -1218,7 +1218,7 @@ async function loadSO101() {
   } catch (err) {
     state.failedCount++;
     setRobotStatus('so101', '載入失敗', false);
-    reportLoadError('SO-101', err?.message || '無法連線取得官方 STL');
+    reportLoadError('SO-101', err?.message || '無法連線取得原廠 STL');
   }
 }
 

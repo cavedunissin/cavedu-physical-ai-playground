@@ -1447,9 +1447,9 @@ async function selectRobot(robotId) {
     overlay.hidden = false;
     loadSpinner.hidden = false;
     overlayChip.textContent = robot.sourceTag;
-    overlayTitle.textContent = `正在載入 ${robot.fullName} 官方 3D 模型…`;
+    overlayTitle.textContent = `正在載入 ${robot.fullName} 原廠 3D 模型…`;
     overlayDesc.textContent = '從 Google DeepMind MuJoCo Menagerie 並行下載高解析度 OBJ 網格中…';
-    statusEl.textContent = `正在下載 ${robot.name} 官方網格資產…`;
+    statusEl.textContent = `正在下載 ${robot.name} 原廠網格資產…`;
   }
 
   try {
@@ -1457,7 +1457,7 @@ async function selectRobot(robotId) {
       ? buildAbbIrb1200(robot)
       : await buildMenagerieRobot(robot, (done, total) => {
           if (token !== loadToken) return;
-          overlayDesc.textContent = `已下載 ${done} / ${total} 個官方 MuJoCo Menagerie OBJ 網格…`;
+          overlayDesc.textContent = `已下載 ${done} / ${total} 個原廠 MuJoCo Menagerie OBJ 網格…`;
         });
 
     if (token !== loadToken) return;
@@ -1492,7 +1492,7 @@ async function selectRobot(robotId) {
     simHud.textContent = `LIVE · ${robot.name} · ${robot.dof}-DOF`;
     statusEl.textContent = robot.procedural
       ? `已載入 ${robot.fullName}（${robot.dof}-DOF · 臂展 ${robot.reachMm} mm · PBR 工業精雕模型）`
-      : `已載入 ${robot.fullName} 官方 Menagerie 實模（${built.meshCount} 個 OBJ 網格 · ${robot.dof}-DOF）`;
+      : `已載入 ${robot.fullName} 原廠 Menagerie 實模（${built.meshCount} 個 OBJ 網格 · ${robot.dof}-DOF）`;
   } catch (err) {
     if (token !== loadToken) return;
     simDot.className = 'hud-dot';

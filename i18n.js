@@ -27,7 +27,7 @@
     // --- Homepage: Welcome Party Banner ---
     '機器人節拍派對歡迎橫幅': 'Robot Beat Party welcome banner',
     'SO-101 × Go2 × MicroDuck × Allegro 機器人節拍派對': 'SO-101 × Go2 × MicroDuck × Allegro Robot Beat Party',
-    '四台官方真實 3D 機器人同台共舞！支援內建 Web Audio 合成節拍與現場麥克風音樂 FFT 即時律動——演講、展場與課堂開場 5 秒直接炸場。':
+    '四台原廠真實 3D 機器人同台共舞！支援內建 Web Audio 合成節拍與現場麥克風音樂 FFT 即時律動——演講、展場與課堂開場 5 秒直接炸場。':
       'Four official 3D robots dancing live on one stage! Built-in Web Audio synth beats + real-time microphone FFT music sync — an instant 5-second showstopper for talks, demos, and classrooms.',
     '🎤 麥克風音樂同步': '🎤 Mic Music Sync',
     '🎵 進入 3D 節拍派對舞台 ↗': '🎵 Enter 3D Beat Party Stage ↗',
@@ -37,7 +37,7 @@
     // --- Homepage: Hero ---
     '讓人工智慧': 'Bring Artificial Intelligence',
     '走進物理世界。': 'into the Physical World.',
-    '四十個免安裝、免 API Key 的瀏覽器互動實驗。涵蓋官方 3D 機器人（SO-101、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics、V-JEPA 2 × Cosmos 世界模型、256 隻小鴨平行 RL 與流體熱傳模擬。':
+    '四十個免安裝、免 API Key 的瀏覽器互動實驗。涵蓋原廠 3D 機器人（SO-101、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics、V-JEPA 2 × Cosmos 世界模型、256 隻小鴨平行 RL 與流體熱傳模擬。':
       '41 zero-install, zero-API-key interactive browser labs covering official 3D robots (SO-101, Unitree Go2, Pollen MicroDuck, UR10e, KUKA, Unitree G1), Gemini Robotics, V-JEPA 2 × Cosmos world models, 256-duck parallel RL, and CFD/thermal simulation.',
     '體驗 Gemini Robotics 展示廳 ↗': 'Try Gemini Robotics Showroom ↗',
     'SO-101 MuJoCo 手勢控制 ↗': 'SO-101 MuJoCo Hand Control ↗',
@@ -94,7 +94,7 @@
     '換一組推薦 ↻': 'Shuffle Picks ↻',
     '立即體驗': 'Try Now',
     '精選旗艦實驗（4 大代表）': 'Flagship Experiences (Top 4)',
-    '精選 4 個最具代表性的官方 3D 實體模型與具身 AI 旗艦模組。':
+    '精選 4 個最具代表性的原廠 3D 實體模型與具身 AI 旗艦模組。':
       'Four flagship modules featuring official 3D robot models and embodied AI workflows.',
     '立即進入實驗': 'Launch Lab',
     '動手實驗，理解物理與控制。': 'Hands-On Labs for Physics & Control.',
@@ -144,12 +144,12 @@
     'Photo-to-CFD 照片到虛擬風洞': 'Photo-to-CFD Virtual Wind Tunnel',
     'Interactive Lab #02：Soft Body 草莓抓取': 'Interactive Lab #02: Soft-Body Strawberry Grasping',
     'VLA 視覺語言動作實驗室': 'VLA Vision-Language-Action Lab',
-    'Pollen MicroDuck 官方 3D 雙足模擬器': 'Pollen MicroDuck Official 3D Bipedal Simulator',
-    'Unitree Go2 官方 3D 步態與抗推擠實驗室': 'Unitree Go2 Official 3D Gait & Push-Recovery Lab',
+    'Pollen MicroDuck 原廠 3D 雙足模擬器': 'Pollen MicroDuck Official 3D Bipedal Simulator',
+    'Unitree Go2 原廠 3D 步態與抗推擠實驗室': 'Unitree Go2 Official 3D Gait & Push-Recovery Lab',
     '雙臂協作（Bi-SO-101 / ALOHA）物體交接': 'Bimanual Collaboration (Bi-SO-101 / ALOHA) Handover',
     'GelSight 視觸覺感測與防滑落實驗室': 'GelSight Visuotactile Sensing & Anti-Slip Lab',
     '3D 四軸無人機風場抗干擾與穿環競速': '3D Quadrotor Crosswind & Gate Racing Lab',
-    'Wonik Allegro 官方 16-DOF 靈巧手＋手勢遙操作': 'Wonik Allegro Official 16-DOF Dexterous Hand + Teleop',
+    'Wonik Allegro 原廠 16-DOF 靈巧手＋手勢遙操作': 'Wonik Allegro Official 16-DOF Dexterous Hand + Teleop',
     'Gemini Robotics 具身推理 3D 展示廳': 'Gemini Robotics Embodied Reasoning 3D Showroom',
     'UMI 手持夾爪資料蒐集與遙操作實驗室': 'UMI Handheld Gripper Data Collection & Teleop Lab',
     'Skild S1 風格：In-Context Learning 少樣本適應': 'Skild S1-Style: In-Context Few-Shot Adaptation',
@@ -201,7 +201,7 @@
     'NEW · 雙臂協作': 'NEW · Bimanual',
     'NEW · 視觸覺': 'NEW · Visuotactile',
     'NEW · 3D 競速無人機': 'NEW · 3D Racing Drone',
-    'NEW · 官方人形展示館': 'NEW · Humanoid Arena',
+    'NEW · 原廠人形展示館': 'NEW · Humanoid Arena',
     'WELCOME · 節拍派對': 'WELCOME · Beat Party',
 
     // --- ALL 41 LABS: Descriptions ---
@@ -243,7 +243,7 @@
       'Control a planar arm and gripper with local webcam MediaPipe hand tracking, with trajectory recording and replay.',
     '即時計算雷諾數並產出 OpenFOAM 矩形流道案例腳本，銜接真實工程 CFD 與 PhysicsNeMo。':
       'Compute Reynolds numbers live and generate OpenFOAM 2D channel scripts bridging to production CFD and PhysicsNeMo.',
-    '在瀏覽器載入官方 MuJoCo WASM 與 SO-101 原始 MJCF 模型，支援六軸致動器與手勢映射。':
+    '在瀏覽器載入原廠 MuJoCo WASM 與 SO-101 原始 MJCF 模型，支援六軸致動器與手勢映射。':
       'Load official MuJoCo WASM and the original SO-101 MJCF model in-browser with 6-DOF actuators and hand gesture mapping.',
     '利用 WebGPU Compute Shader 加速 64×40×24 三維對流擴散計算與互動高度切片檢視。':
       'Accelerate 64×40×24 3D advection-diffusion on WebGPU Compute Shaders with interactive height-slice visualization.',
@@ -253,9 +253,9 @@
       'Grasp delicate strawberries and 5 other fragile items across 5 grippers — explore PBD deformation, stress heatmaps, force feedback, and safe-force search.',
     '六模式 VLA 教學沙盒：自然語言指令規劃、Action Chunk 視野、224×224 觀測與遠端 JSON 推論介面。':
       '6-mode VLA sandbox: natural language planning, action-chunk horizon, 224×224 RGB observation, and remote JSON inference adapter.',
-    '載入 Pollen Robotics 官方 MicroDuck 3D 網格與運動學結構：WASD 行走轉向、天線與頭部表情、支撐多邊形與「推一下」抗干擾恢復。':
+    '載入 Pollen Robotics 原廠 MicroDuck 3D 網格與運動學結構：WASD 行走轉向、天線與頭部表情、支撐多邊形與「推一下」抗干擾恢復。':
       'Load official Pollen Robotics MicroDuck 3D meshes: WASD walking & turning, expressive antennas/head, support polygon, and push-recovery testing.',
-    '載入 MuJoCo Menagerie 官方 Unitree Go2 3D 網格：切換 Trot / Walk / Bound 步態、斜坡與階梯越障、側向推擠恢復與即時四足接觸相位圖。':
+    '載入 MuJoCo Menagerie 原廠 Unitree Go2 3D 網格：切換 Trot / Walk / Bound 步態、斜坡與階梯越障、側向推擠恢復與即時四足接觸相位圖。':
       'Load official MuJoCo Menagerie Unitree Go2 meshes: switch Trot/Walk/Bound gaits, climb ramps/stairs, test lateral push recovery, and inspect foot contact phases.',
     '左右雙臂對向協作工作台：自動編排 Pick → 空中交接 → Place 流程、3D 末端軌跡與即時雙臂安全間距（Clearance）監測。':
       'Dual opposing SO-101 workbench: automated Pick → Mid-Air Handover → Place orchestration, 3D end-effector trails, and live clearance monitoring.',
@@ -263,29 +263,29 @@
       '3D elastomeric fingertip pressing four surface textures with live RGB photometric-stereo tactile images, slip optical flow, and closed-loop anti-slip control.',
     '6-DOF 四軸無人機串級 PID 飛行模擬：3D 陣風側風粒子干擾、動態馬達推力向量與自動穿過 6 座競速門框軌跡追蹤。':
       '6-DOF cascaded-PID quadrotor simulator with 3D crosswind gusts, dynamic motor thrust vectors, and autonomous 6-gate racing trajectory tracking.',
-    '載入 MuJoCo Menagerie 官方 Wonik Allegro Hand STL：MediaPipe 21 點即時手指重定向遙操作、自動三軸翻轉與 3D 庫侖摩擦錐視覺化。':
+    '載入 MuJoCo Menagerie 原廠 Wonik Allegro Hand STL：MediaPipe 21 點即時手指重定向遙操作、自動三軸翻轉與 3D 庫侖摩擦錐視覺化。':
       'Official MuJoCo Menagerie Wonik Allegro Hand STL: MediaPipe 21-point finger retargeting teleop, 3-axis in-hand reorientation, and 3D Coulomb friction cones.',
     'DeepMind Gemini Robotics 風格展示廳：同一舞台切換 SO-101 / Unitree Go2 / Pollen MicroDuck，視覺化 3D 語意框、抓取 Affordance、軌跡點、安全護欄與可選即時 Gemini API。':
       'DeepMind Gemini Robotics-style showroom: switch SO-101, Unitree Go2, and Pollen MicroDuck on one stage with 3D semantic boxes, grasp affordances, trajectory points, safety guardrails, and optional live Gemini API.',
     'Stanford UMI 手持夾爪 3D 實體還原（黃色 TPU 指墊＋復位彈簧＋3 張 ArUco）：即時 115° 廣角腕部魚眼視角、光學夾寬量測、手勢遙操作與示範資料集匯出。':
       '3D replica of Stanford UMI handheld gripper (yellow TPU pads, return springs, 3 ArUco markers) with 115° wrist fisheye view, optical width measurement, hand teleop, and dataset export.',
-    '免權重更新（Frozen Backbone）少樣本即時適應：將 1–3 組示範放進 Context Buffer，觀察官方 SO-101 立即學會顏色反轉、高弧避障與堆疊新規則與 Cross-Attention 權重。':
+    '免權重更新（Frozen Backbone）少樣本即時適應：將 1–3 組示範放進 Context Buffer，觀察原廠 SO-101 立即學會顏色反轉、高弧避障與堆疊新規則與 Cross-Attention 權重。':
       'Zero-gradient frozen-backbone few-shot adaptation: place 1–3 demos into the context buffer and watch SO-101 immediately adapt to color-swap, obstacle-arc, and stacking rules with live cross-attention weights.',
-    '載入 MuJoCo Menagerie 官方真實人形 3D 網格：單一舞台比較 Whole-Body MPC、Helix 雙系統 VLA（7Hz+200Hz）與端到端視覺神經網路控制架構。':
+    '載入 MuJoCo Menagerie 原廠真實人形 3D 網格：單一舞台比較 Whole-Body MPC、Helix 雙系統 VLA（7Hz+200Hz）與端到端視覺神經網路控制架構。':
       'Official MuJoCo Menagerie humanoid 3D meshes: compare Whole-Body MPC, Helix dual-system VLA (7Hz+200Hz), and end-to-end vision neural control on one stage.',
-    '載入 MuJoCo Menagerie 官方真實 3D 網格：同場比較 Universal Robots UR10e、KUKA LBR iiwa 14、Franka FR3 與 ABB IRB 1200 的工作空間包絡球、6/7-DOF 與載重規格。':
+    '載入 MuJoCo Menagerie 原廠真實 3D 網格：同場比較 Universal Robots UR10e、KUKA LBR iiwa 14、Franka FR3 與 ABB IRB 1200 的工作空間包絡球、6/7-DOF 與載重規格。':
       'Official MuJoCo Menagerie industrial meshes: compare UR10e, KUKA LBR iiwa 14, Franka FR3, and ABB IRB 1200 workspace envelopes, 6/7-DOF kinematics, and payload specs.',
     '互動體驗 NVIDIA 5 步驟前沿 AI 資產自動化：生成網格 → 尺度對齊 → CoACD 凸包碰撞分解 → PBR 與物理參數 → 落體驗證並一鍵匯出 OpenUSD 與 MuJoCo XML。':
       'Interactive NVIDIA 5-step frontier AI asset pipeline: mesh generation → scale alignment → CoACD convex decomposition → PBR & physics → drop validation with OpenUSD & MuJoCo XML export.',
-    '搭載官方 SO-101 3D STL 與 Front/Wrist 即時雙鏡頭：切換 3 種 LeIsaac 任務與 4 種策略（ACT / Diffusion / SmolVLA / GR00T N1.5），一鍵執行 10 回合基準評估與複製 lerobot-eval 指令。':
+    '搭載原廠 SO-101 3D STL 與 Front/Wrist 即時雙鏡頭：切換 3 種 LeIsaac 任務與 4 種策略（ACT / Diffusion / SmolVLA / GR00T N1.5），一鍵執行 10 回合基準評估與複製 lerobot-eval 指令。':
       'Official SO-101 3D STL with live Front/Wrist dual cameras: test 3 LeIsaac tasks and 4 policies (ACT / Diffusion / SmolVLA / GR00T N1.5), run 10-episode benchmarks, and copy lerobot-eval commands.',
     '同台對比兩大世界模型架構：開啟背景雜訊干擾比較 V-JEPA 2 潛在空間 CEM 能量收斂 vs 像素預測崩潰，並體驗 NVIDIA Cosmos 3 條平行宇宙未來預演與評分。':
       'Compare two world-model paradigms side-by-side: toggle background noise to pit V-JEPA 2 latent CEM planning against pixel prediction collapse, plus NVIDIA Cosmos 3-branch future rollouts.',
     '單一畫布同時運行 256 隻平行訓練小鴨：觀察從 Gen 1 集體亂摔演化到 Gen 200 齊步衝刺，並即時調爆獎勵權重親眼目擊集體躺平省電、彈簧腿狂跳等 Reward Hacking 名場面。':
       'Run 256 parallel RL ducks on one canvas: evolve from Gen 1 faceplants to Gen 200 synchronized sprinting, and crank reward weights to trigger classic Reward Hacking exploits live.',
-    '四台官方真實 3D 機器人同台霓虹派對！內建 Web Audio 合成節拍器與現場麥克風 FFT 音樂同步，跟隨 BPM 即時點頭、踏步、揮爪與 3D 頻譜柱共舞——演講開場神物。':
+    '四台原廠真實 3D 機器人同台霓虹派對！內建 Web Audio 合成節拍器與現場麥克風 FFT 音樂同步，跟隨 BPM 即時點頭、踏步、揮爪與 3D 頻譜柱共舞——演講開場神物。':
       'Four official 3D robots on a neon concert stage! Built-in Web Audio synth beats and live mic FFT music sync drive head bobs, trotting, waving, and 3D spectrum bars — built for keynote openers.',
-    '以 XLeRobot 頭部攝影機第一人稱視角操作兩支官方 SO-101 機械臂！支援 MediaPipe 雙手同時追蹤，挑戰開冰箱拿飲料、拉抽屜、擦桌面污漬、澆花、摘水果與雙手桌面電子鼓。':
+    '以 XLeRobot 頭部攝影機第一人稱視角操作兩支原廠 SO-101 機械臂！支援 MediaPipe 雙手同時追蹤，挑戰開冰箱拿飲料、拉抽屜、擦桌面污漬、澆花、摘水果與雙手桌面電子鼓。':
       'Operate dual official SO-101 arms from XLeRobot’s first-person head camera! Supports dual-hand MediaPipe tracking across 6 household tasks: fridge drink, drawer, table wipe, watering, fruit picking, and desktop drums.',
 
     // --- tech-info.js Panel ---
@@ -410,8 +410,8 @@
     '顯示 Collision Mesh': 'Show Collision Mesh',
     'CAVEDU 教學': 'CAVEDU Tutorial',
     'CAVEDU 文章搜尋': 'CAVEDU Article Search',
-    'NVIDIA PhysicsNeMo 官方文件': 'NVIDIA PhysicsNeMo Official Docs',
-    '官方模擬器（Apache 2.0）': 'Official Simulator (Apache 2.0)',
+    'NVIDIA PhysicsNeMo 原廠文件': 'NVIDIA PhysicsNeMo Official Docs',
+    '原廠模擬器（Apache 2.0）': 'Official Simulator (Apache 2.0)',
     '夾爪：張開': 'Gripper: Open',
     '夾爪：閉合': 'Gripper: Closed',
     '左右 X': 'Left / Right X',
@@ -519,7 +519,7 @@
     'Isaac Lab 平行強化學習教學': 'Isaac Lab Parallel RL Tutorials',
     'CAVEDU 機器人互動展演教學': 'CAVEDU Interactive Robot Showcase',
     'SO-101 雙臂與居家機器人教學': 'SO-101 Bimanual & Home Robotics',
-    'Isaac Sim 官方文件': 'Isaac Sim Official Docs',
+    'Isaac Sim 原廠文件': 'Isaac Sim Official Docs',
     '機器人剛體與碰撞設定': 'Robot Rigid-Body & Collision Setup',
     '機械手臂 URDF 至抓取搬運': 'Manipulator URDF to Pick-and-Place',
     'Isaac ROS Nvblox 建圖': 'Isaac ROS Nvblox Mapping',
@@ -531,8 +531,8 @@
     'Isaac Lab 機器人學習框架（延伸）': 'Isaac Lab Framework (Extended)',
     'Isaac Lab Sim2Real 訓練': 'Isaac Lab Sim2Real Training',
     'Isaac Sim 場景式合成資料': 'Isaac Sim Scene-Based SDG',
-    'PhysicsNeMo 官方文件': 'PhysicsNeMo Official Docs',
-    'Isaac Lab 官方文件': 'Isaac Lab Official Docs',
+    'PhysicsNeMo 原廠文件': 'PhysicsNeMo Official Docs',
+    'Isaac Lab 原廠文件': 'Isaac Lab Official Docs',
     'Isaac Lab 延伸學習': 'Isaac Lab Further Reading',
     'Isaac Lab 雙足步態訓練': 'Isaac Lab Bipedal Locomotion',
     'Isaac Lab 四足強化學習': 'Isaac Lab Quadruped RL',

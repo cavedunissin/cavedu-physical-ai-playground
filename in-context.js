@@ -1695,7 +1695,7 @@ function frame(now) {
     if (overlay) overlay.hidden = true;
     if (simDot) simDot.classList.add('live');
     if (simHud) simHud.textContent = 'LIVE · 60 FPS · SO-101 STL';
-    if (statusEl) statusEl.textContent = `官方 SO-101 載入完成（${count} 組 STL 網格）· 可直接點「執行推論」或加入示範`;
+    if (statusEl) statusEl.textContent = `原廠 SO-101 載入完成（${count} 組 STL 網格）· 可直接點「執行推論」或加入示範`;
   } catch (err) {
     buildFallbackSO101();
     robotReady = true;
