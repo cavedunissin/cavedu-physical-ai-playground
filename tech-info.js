@@ -927,7 +927,7 @@
     },
     home: {
       keyTech: ['Physical AI 具身智慧', '瀏覽器端即時物理模擬 (MuJoCo / Rapier / LBM)', 'VLA 與模仿學習', 'Sim-to-Real 數位分身'],
-      summary: 'CAVEDU Physical AI Playground 整合 38 個互動式物理與機器人實驗，涵蓋從基礎運動學、流體熱傳到 VLA、靈巧手、人形控制與世界模型的完整技術光譜。',
+      summary: 'CAVEDU Physical AI Playground 整合 42 個互動式物理與機器人實驗，涵蓋從基礎運動學、流體熱傳到 VLA、靈巧手、人形控制、世界模型與擬真力回饋的完整技術光譜。',
       papers: [
         { title: 'MuJoCo: A physics engine for model-based control', venue: 'Todorov, Erez & Tassa · IROS 2012', url: 'https://doi.org/10.1109/IROS.2012.6386109' },
         { title: 'Cosmos World Foundation Model Platform for Physical AI', venue: 'NVIDIA · arXiv 2025', url: 'https://arxiv.org/abs/2501.03575' },
@@ -1172,10 +1172,78 @@
       '</div>' +
     '</div>';
 
+  const EXEC_MODES = {
+    lab01: { tier: 'real', badge: '🟢 REAL ENGINE · Rapier3D', limit: '使用 Rapier 0.14.0 剛體物理與 CCD 連續碰撞；夾爪採運動學控制，未包含真實馬達電流扭矩限制。' },
+    so101: { tier: 'real', badge: '🟢 REAL ENGINE · MuJoCo WASM', limit: '瀏覽器執行真實 MuJoCo mj_step 求解 MJCF 動力學；視覺手勢追蹤依賴 Webcam 光線與解析度。' },
+    thermal3d: { tier: 'real', badge: '🟢 REAL SOLVER · WebGPU 3D', limit: '使用 WebGPU WGSL Compute Shader 真實求解三維純量對流擴散；未包含浮力與完整紊流模型。' },
+    air: { tier: 'real', badge: '🟢 REAL SOLVER · D2Q9 LBM', limit: '真實執行二維 D2Q9 格子波茲曼流場計算；為二維不可壓縮近似，不可直接作為三維工程預測。' },
+    thermal: { tier: 'real', badge: '🟢 REAL SOLVER · D2Q9 LBM', limit: '真實 D2Q9 LBM 結合被動溫度純量求解；未包含輻射熱傳與真實熱功率校正。' },
+    hvac: { tier: 'real', badge: '🟢 REAL SOLVER · D2Q9 LBM', limit: '同網格與邊界條件下的左右送風 AB 對照求解；屬二維等溫近似。' },
+    wind: { tier: 'real', badge: '🟢 REAL SOLVER · D2Q9 LBM', limit: '真實 D2Q9 計算圓柱繞流與卡門渦街尾流；解析度受限於即時網頁效能。' },
+    mug_haptics: { tier: 'real', badge: '🟢 REAL ENGINE · MediaPipe + 彈簧阻尼', limit: '使用 MediaPipe 雙手 21 關節追蹤與真實彈簧阻尼動力學、Web Audio 合成音效；單目鏡頭深度為 2D 像素估算。' },
+    engineering: { tier: 'real', badge: '🟢 REAL TOOLCHAIN · OpenFOAM 腳本', limit: '依輸入計算雷諾數並產生標準 OpenFOAM 字典與執行腳本；實際求解需於外部本機 OpenFOAM 執行。' },
+    arm: { tier: 'real', badge: '🟢 REAL MATH · 平面 2-DOF IK', limit: '精確解析式平面逆向運動學計算與誤差追蹤；未包含多軸動力學慣量與碰撞。' },
+    slam: { tier: 'real', badge: '🟢 REAL ALGO · 射線佔據網格', limit: '真實幾何射線掃描更新佔據機率網格與 A* 繞行；定位採理想里程計假設（無漂移）。' },
+    learn: { tier: 'real', badge: '🟢 REAL ALGO · 表格式 Q-learning', limit: '真實執行 Bellman Q-table 更新與 ε-greedy 探索；狀態空間為離散網格。' },
+    data: { tier: 'real', badge: '🟢 REAL TOOL · 2D 合成資料標註', limit: '真實計算生成物件 2D Bounding Box 並匯出 JSON；屬二維平面 Domain Randomization。' },
+    drive: { tier: 'real', badge: '🟢 REAL CONTROL · Pure Pursuit + 煞停', limit: '真實幾何轉向增益與制動距離積分；未包含輪胎側偏力與濕滑路面摩擦模型。' },
+    human: { tier: 'real', badge: '🟢 REAL STATICS · 靜態 CoM 投影', limit: '依軀幹、膝蓋與手臂角度真實計算質心與支撐多邊形；屬靜態平衡近似（非 ZMP 動態步行）。' },
+    drone: { tier: 'real', badge: '🟢 REAL CONTROL · 垂直 PD + 推力上限', limit: '真實質點動力學積分含空氣阻力與推力飽和限制。' },
+    gap: { tier: 'real', badge: '🟢 REAL COMPARE · 雙系統擾動對照', limit: '同時積分基準系統與質量偏移系統的 PD 響應，演示 Sim2Real 參數落差概念。' },
+    fleet: { tier: 'real', badge: '🟢 REAL ALGO · 多代理局部避讓', limit: '真實多機位置積分與局部斥力避讓計算；不保證極端高密度下絕對無死鎖。' },
+    factory: { tier: 'real', badge: '🟢 REAL DES · 離散事件排程', limit: '真實離散佇列與輪詢／最短佇列派工模擬；故障率與抵達率為可調參數。' },
+    world: { tier: 'real', badge: '🟢 REAL ALGO · A* 倉儲生成', limit: '依文字規則解析產生地圖並執行真實 A* 路徑搜尋。' },
+    asset: { tier: 'real', badge: '🟢 REAL ENGINE · Three.js + Rapier', limit: '使用 Rapier 物理測試剛體質量與摩擦係數對碰撞的影響。' },
+    hand: { tier: 'real', badge: '🟢 REAL TRACKING · MediaPipe + 2D IK', limit: '即時執行 MediaPipe 手部追蹤並映射平面機械臂關節。' },
+    microduck: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 雙足平衡示意', limit: '載入 Pollen MicroDuck 官方 GLB 網格，步態與抗推擠採用解析 IK 與彈簧阻尼平衡近似，非完整物理引擎訓練。' },
+    quadruped: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 12-DOF 步態近似', limit: '載入 Unitree Go2 官方 OBJ 網格，步態切換與推擠恢復採彈簧阻尼近似（非完整足底接觸動力學）。' },
+    bimanual: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · 雙臂交接示意', limit: '使用官方 SO-101 網格展示雙臂空中交接時序與空間間距；物體交接採運動學附著近似。' },
+    quadrotor: { tier: 'approx', badge: '🟡 KINEMATIC / PID · 四軸軌跡近似', limit: '使用簡化 6-DoF 剛體與串級 PID 示範側風穿環追蹤。' },
+    dexhand: { tier: 'approx', badge: '🟡 KINEMATIC APPROX · MediaPipe 靈巧手', limit: '即時 MediaPipe 關鍵點映射 Wonik Allegro 16-DOF 網格；未執行完整指尖摩擦力閉合求解。' },
+    softgrasp: { tier: 'approx', badge: '🟡 PBD APPROX · 柔體形變近似', limit: '以 PBD 質點距離約束近似草莓壓縮形變與夾力回授，非有限元素法 (FEM)。' },
+    tactile: { tier: 'approx', badge: '🟡 SYNTHETIC SIGNAL · GelSight 示意', limit: '視觸覺光學形變影像為程式合成近似訊號，用於演示滑動偵測概念。' },
+    umi: { tier: 'approx', badge: '🟡 DATA WORKFLOW · UMI 採集示意', limit: '展示手持夾爪魚眼視角與示範格式匯出結構；Trajectory 為示範模擬。' },
+    humanoid_arena: { tier: 'approx', badge: '🟡 CONCEPTUAL SHOWCASE · 人形對照展示', limit: '以三種人形外觀對照演示不同控制架構概念，動作採預設軌跡與近似平衡，非真實 MPC 或 VLA 推論。' },
+    industrial_arms: { tier: 'approx', badge: '🟡 KINEMATIC WORKSPACE · 工業臂選型', limit: '演示 UR10e / KUKA / FR3 / ABB 幾何工作包絡與節拍概念，非原廠控制器精確碰撞驗證。' },
+    simready_pipeline: { tier: 'approx', badge: '🟡 WORKFLOW DEMO · 5-Step SimReady', limit: '展示 5 步驟資產標準化流程與簡化落體測試；網頁端未執行真實 CoACD 凸分解演算法。' },
+    photo: { tier: 'approx', badge: '🟡 2D PROJECTION + D2Q9 LBM', limit: '單張照片依輪廓提取 2D 阻礙物遮罩並執行真實 D2Q9 流場，非真實三維重建 CFD。' },
+    beat_party: { tier: 'approx', badge: '🟡 AUDIO REACTIVE · 麥克風 FFT 展演', limit: '真實 Web Audio 即時麥克風頻譜驅動 4 台官方 3D 機器人律動，純屬舞台展演互動。' },
+    gemini: { tier: 'hybrid', badge: '🔵 HYBRID · 內建展示 / Live Gemini BYOK', limit: '預設為 ZERO-KEY 內建具身規劃示範；填入個人 Gemini API Key 後可切換為真實 VLM 影像空間推理。' },
+    xlerobot: { tier: 'hybrid', badge: '🔵 HYBRID · MediaPipe + 真機 WS Bridge', limit: '支援 MediaPipe 真實雙手追蹤與 WebSocket 真機連線（ws://localhost:8765）；場景物件互動採位置附著近似。' },
+    vla: { tier: 'hybrid', badge: '🔵 HYBRID · 規則示範 / Remote JSON Adapter', limit: '未連接遠端 VLA Server 時以規則示範 Action Chunk；可接外部真實 VLA 推論端點。' },
+    parallel_rl: { tier: 'concept', badge: '🟣 CONCEPTUAL DEMO · 獎勵漏洞概念示意', limit: '本頁為「256 環境平行訓練與 Reward Hacking」教學概念視覺化，世代與獎勵曲線由公式塑形，瀏覽器未執行真實 GPU PPO 訓練。' },
+    leisaac: { tier: 'concept', badge: '🟣 CONCEPTUAL DEMO · 策略評估模擬參考', limit: '回合成功率與排行榜為基於預設分布的模擬參考展示，非實際運行 Isaac Lab / LeRobot GPU 策略推論之實測數據。' },
+    incontext: { tier: 'concept', badge: '🟣 CONCEPTUAL DEMO · 少樣本注意力示意', limit: '注意力矩陣與跨任務適應軌跡為預設情境組合示意，瀏覽器未載入 Skild S1 真實模型權重。' },
+    world_models: { tier: 'concept', badge: '🟣 CONCEPTUAL DEMO · 世界模型推演示意', limit: '3 條平行 Rollout 與抗干擾評分為幾何與啟發式公式視覺化，非真實 Meta V-JEPA 2 / NVIDIA Cosmos 推論引擎。' },
+    home: { tier: 'real', badge: '🟢 CAVEDU PHYSICAL AI STUDIO', limit: '整合真實物理引擎（MuJoCo/Rapier/WebGPU/D2Q9）、近似運動學與概念示意，每頁皆清楚標示實作等級。' }
+  };
+  const em = EXEC_MODES[id] || EXEC_MODES.home;
+  const modeColors = {
+    real: { bg: 'rgba(16,185,129,.14)', bd: 'rgba(52,211,153,.45)', fg: '#6ee7b7' },
+    approx: { bg: 'rgba(245,158,11,.14)', bd: 'rgba(251,191,36,.45)', fg: '#fcd34d' },
+    hybrid: { bg: 'rgba(56,189,248,.14)', bd: 'rgba(56,189,248,.45)', fg: '#7dd3fc' },
+    concept: { bg: 'rgba(168,85,247,.16)', bd: 'rgba(192,132,252,.5)', fg: '#d8b4fe' }
+  }[em.tier];
+  const execBadgeHtml =
+    '<div style="margin:0 0 14px;padding:11px 14px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:flex;flex-wrap:wrap;align-items:center;gap:10px">' +
+      '<span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</span>' +
+      '<span style="font-size:12.5px;color:#e2e8f0;line-height:1.45">' + esc(em.limit) + '</span>' +
+    '</div>';
+
+  const topBanner = document.createElement('div');
+  topBanner.style.cssText = 'margin:10px 0 4px;padding:8px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;';
+  topBanner.innerHTML = '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong><span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span>';
+  const mainEl = document.querySelector('main');
+  const firstBlock = mainEl?.firstElementChild;
+  if (mainEl && firstBlock && id !== 'home') {
+    firstBlock.after(topBanner);
+  }
+
   const info = document.createElement('section');
   info.className = 'tech-info-panel';
   info.innerHTML =
     '<h3>技術與模組套件</h3>' +
+    execBadgeHtml +
     '<p>JavaScript · ' + esc(m[id] || m.home) + '</p>' +
     rkHtml +
     nextSectionHtml +

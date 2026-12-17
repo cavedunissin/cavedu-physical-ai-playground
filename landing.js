@@ -21,6 +21,19 @@
 
   const visitedLabs = loadVisited();
 
+  // Sync dynamic LABS.length across homepage badges and copy
+  if (typeof LABS !== 'undefined' && Array.isArray(LABS)) {
+    const n = LABS.length;
+    const navPill = document.getElementById('nav-lab-count');
+    const heroCnt = document.getElementById('hero-lab-count');
+    const leadCnt = document.getElementById('hero-lead-count');
+    const browseBtn = document.getElementById('hero-browse-btn');
+    if (navPill) navPill.textContent = `${n} LABS · IN-BROWSER`;
+    if (heroCnt) heroCnt.textContent = String(n);
+    if (leadCnt) leadCnt.textContent = String(n);
+    if (browseBtn) browseBtn.textContent = `瀏覽全部 ${n} 個實驗 ↓`;
+  }
+
   // ---------------------------------------------------------------------------
   // 0. Mobile Navigation Drawer + Scroll Progress + Scroll-Spy + Back to Top
   // ---------------------------------------------------------------------------
