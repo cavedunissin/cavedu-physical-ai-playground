@@ -1081,11 +1081,71 @@
   const embedUrl = embedUrlObj.toString();
   const embedIframe = '<iframe src="' + embedUrl + '" width="100%" height="680" style="border:0;border-radius:12px;" allowfullscreen></iframe>';
 
+  const ROBOTKINGDOM_PRODUCTS = {
+    so101: { title: 'WOWOROBO SO-ARM101 AI 機械手臂實驗 PRO 套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '專為 Hugging Face LeRobot 與模仿學習打造，含伺服馬達、控制板與 3D 列印結構件。' },
+    bimanual: { title: 'WOWOROBO SO-ARM101 雙臂協作實驗套件（建議 2 組）', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '搭配雙組 SO-ARM101 即可在桌面實作 ALOHA / Bi-SO-101 雙臂空中交接。' },
+    xlerobot: { title: 'WOWOROBO SO-ARM101 AI 機械手臂實驗 PRO 套件（XLeRobot 雙臂核心）', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: 'XLeRobot 開源雙臂居家機器人核心手臂，支援網頁 WebSocket 真機遙操作控制！' },
+    umi: { title: 'SO-ARM101 夾爪與 UMI 資料蒐集實作套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '結合夾爪硬體與攝影機採集真實示範軌跡，訓練 Diffusion Policy。' },
+    gemini: { title: 'SO-ARM101 AI 手臂 ＋ Jetson Orin 具身推理套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', note: '將 Gemini Robotics-ER 空間推理結果直接部署至實體 SO-ARM101 機械臂。' },
+    vla: { title: 'SO-ARM101 VLA 視覺語言動作實驗套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '實作 OpenVLA / LeRobot π0 / SmolVLA 等 VLA 策略真機部署的標準入門手臂。' },
+    incontext: { title: 'SO-ARM101 少樣本模仿學習實驗套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '實際測試 In-Context Few-Shot 跨任務適應與策略遷移。' },
+    leisaac: { title: 'SO-ARM101 × LeRobot × Isaac Lab 虛實整合套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: 'LeIsaac 模擬評估後的 Sim2Real 真機對接硬體首選。' },
+    dexhand: { title: 'Amazing Hand 開源靈巧手與手掌開發套件', url: 'https://robotkingdom.com.tw/products/?q=Amazing+Hand', searchUrl: 'https://robotkingdom.com.tw/products/?q=機械手', note: '開源多自由度機器手掌套件，適合手勢遙操作與靈巧抓取教學。' },
+    tactile: { title: '靈巧手與觸覺／力量感測器開發套件', url: 'https://robotkingdom.com.tw/products/?q=Amazing+Hand', searchUrl: 'https://robotkingdom.com.tw/products/?q=感測器', note: '搭配壓力／觸覺感測模組實作防滑落閉迴路夾持控制。' },
+    softgrasp: { title: '柔體夾爪與靈巧抓取感測套件', url: 'https://robotkingdom.com.tw/products/?q=夾爪', searchUrl: 'https://robotkingdom.com.tw/products/?q=機械手臂', note: '探討不同夾持力與軟性接觸下的抓取穩定度。' },
+    mug_haptics: { title: 'Amazing Hand 靈巧手 ／ SO-ARM101 夾取開發套件', url: 'https://robotkingdom.com.tw/products/?q=Amazing+Hand', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '將瀏覽器 MediaPipe 手勢追蹤延伸至真實機械手掌與馬克杯抓取實驗。' },
+    arm: { title: 'RK-MeArm / SO-ARM 開源教育機械手臂', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=MeArm', note: '適合課堂入門逆向運動學（IK）與多軸伺服馬達控制的實體手臂。' },
+    hand: { title: 'AI 手勢控制機械手臂入門套件', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '用電腦攝影機與 MediaPipe 手勢遙操作真實桌面機械手臂。' },
+    industrial_arms: { title: '高自由度工業與協作機械手臂選購專區', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '從教育型 6-DOF 機械臂進階至工業自動化手臂與夾爪周邊。' },
+    slam: { title: 'RK-ROS2 核心系統 ＋ LiDAR / ZED 2i SLAM 套件', url: 'https://robotkingdom.com.tw/products/?q=ROS2', searchUrl: 'https://robotkingdom.com.tw/products/?q=LiDAR', note: '預載 ROS 2 與 Jetson Orin Nano Super，直接開箱實作光達建圖與導航。' },
+    drive: { title: 'ROS 2 自走車與視覺循跡開發套件', url: 'https://robotkingdom.com.tw/products/?q=自走車', searchUrl: 'https://robotkingdom.com.tw/products/?q=ROS2', note: '搭載馬達驅動與感測器，將模擬器的 Pure Pursuit 轉向控制搬上真實車體。' },
+    fleet: { title: '多機協作與自走車群體導航套件', url: 'https://robotkingdom.com.tw/products/?q=自走車', searchUrl: 'https://robotkingdom.com.tw/products/?q=ROS2', note: '多台行動機器人協作避障與 ROS 2 多機通訊實戰。' },
+    world: { title: 'ROS 2 自主移動機器人 (AMR) 開發平台', url: 'https://robotkingdom.com.tw/products/?q=ROS2', searchUrl: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', note: '將文字生成的倉庫路徑規劃部署至 Jetson 邊緣運算行動車。' },
+    microduck: { title: 'NVIDIA Jetson Orin Nano Super & 機器人開發套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=伺服馬達', note: '提供 67 TOPS AI 算力與高扭力伺服機，適合雙足機器人與強化學習邊緣部署。' },
+    quadruped: { title: 'NVIDIA Jetson Orin 邊緣運算與四足機器人周邊', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=ROS2', note: 'Jetson Orin Super 與深度攝影機、光達模組，支援四足機器人自主導航與二次開發。' },
+    human: { title: '雙足與人形機器人機構與平衡感測套件', url: 'https://robotkingdom.com.tw/products/?q=伺服馬達', searchUrl: 'https://robotkingdom.com.tw/products/?q=陀螺儀', note: '從高扭力數位舵機與 IMU 姿態感測器開始打造雙足平衡結構。' },
+    humanoid_arena: { title: 'NVIDIA Jetson Orin 具身 AI 核心開發套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=機器人', note: '人形機器人與全身控制（WBC）邊緣推論的高算力核心平台。' },
+    beat_party: { title: 'SO-ARM101 × Jetson 機器人互動展演套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=機器人', note: '打造結合音樂節奏與多機聯動的 Physical AI 展演舞台。' },
+    parallel_rl: { title: 'NVIDIA Jetson Orin Nano Super 開發者套件（67 TOPS）', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin+Nano', searchUrl: 'https://robotkingdom.com.tw/products/?q=Jetson', note: '將平行強化學習訓練完成的輕量化策略（Policy）部署到實體邊緣裝置。' },
+    world_models: { title: 'NVIDIA Jetson Orin 邊緣視覺與世界模型開發套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=攝影機', note: '高速邊緣 AI 平台，支援視覺表徵推論與即時環境預測。' },
+    drone: { title: '無人機與姿態感測（IMU / 超音波 / TOF）模組專區', url: 'https://robotkingdom.com.tw/products/?q=感測器', searchUrl: 'https://robotkingdom.com.tw/products/?q=陀螺儀', note: '學習高度控制、PID 調參與六軸姿態感測的必備硬體感測模組。' },
+    quadrotor: { title: '飛控感測（IMU / 氣壓計 / 光流）與無線通訊模組', url: 'https://robotkingdom.com.tw/products/?q=陀螺儀', searchUrl: 'https://robotkingdom.com.tw/products/?q=感測器', note: '實作空間姿態估測與抗風干擾演算法的實體感測器選購。' },
+    lab01: { title: 'BOSON 科學與物理探究電子積木套件', url: 'https://robotkingdom.com.tw/products/?q=BOSON', searchUrl: 'https://robotkingdom.com.tw/products/?q=感測器', note: '免焊接隨插即用，適合搭配物理碰撞與基礎機電控制課堂教學。' },
+    learn: { title: 'NVIDIA Jetson Orin Nano Super AI 學習套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=AI', note: '從基礎 Q-learning 進階到邊緣端深度強化學習實作。' },
+    data: { title: 'AI 視覺攝影機與邊緣合成資料開發套件', url: 'https://robotkingdom.com.tw/products/?q=攝影機', searchUrl: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', note: '搭配真實攝影機與 Jetson 平台驗證 Domain Randomization 訓練成效。' },
+    gap: { title: 'Jetson Orin 邊緣運算與實體感測校準套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=感測器', note: '親手量測實體馬達與感測器誤差，克服 Sim-to-Real 虛實落差。' },
+    factory: { title: 'AIoT 智慧工廠感測與自動控制套件', url: 'https://robotkingdom.com.tw/products/?q=AIoT', searchUrl: 'https://robotkingdom.com.tw/products/?q=ROS2', note: '結合 Raspberry Pi Pico W / Arduino 與工業感測器建構智慧產線。' },
+    simready_pipeline: { title: 'SO-ARM101 與邊緣視覺 3D 數位孿生實驗套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', note: '為真實硬體場景掃描並建立高物理保真度的 SimReady 3D 資產。' },
+    asset: { title: 'Jetson Orin ＋ 深度攝影機資產建模套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=攝影機', note: '從真實物體採集與模擬測試剛體碰撞與摩擦力參數。' },
+    air: { title: '溫溼度／氣壓／風速環境感測與開發板套件', url: 'https://robotkingdom.com.tw/products/?q=溫溼度', searchUrl: 'https://robotkingdom.com.tw/products/?q=感測器', note: '將二維流體模擬延伸至真實教室／實驗室氣流與環境監測。' },
+    thermal: { title: 'AIoT 溫度／紅外測溫與風扇散熱控制套件', url: 'https://robotkingdom.com.tw/products/?q=溫度', searchUrl: 'https://robotkingdom.com.tw/products/?q=BOSON', note: '搭配 MLX90614 紅外線測溫與風扇模組，打造真實熱流數位孿生。' },
+    hvac: { title: '智慧空調環境感測（溫溼度 / CO2 / 風扇）套件', url: 'https://robotkingdom.com.tw/products/?q=溫溼度', searchUrl: 'https://robotkingdom.com.tw/products/?q=AIoT', note: '量測真實室內溫溼度分佈並驗證空調配置最佳化效果。' },
+    wind: { title: 'BOSON 與 Arduino 氣壓／流速感測實作套件', url: 'https://robotkingdom.com.tw/products/?q=BOSON', searchUrl: 'https://robotkingdom.com.tw/products/?q=感測器', note: '從虛擬風洞尾流觀測延伸到實體感測數據採集。' },
+    thermal3d: { title: 'NVIDIA Jetson Orin Super 高效能邊緣運算套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin+Nano', searchUrl: 'https://robotkingdom.com.tw/products/?q=溫度', note: '以高效能 GPU 邊緣平台加速物理計算與即時三維熱場推論。' },
+    photo: { title: 'AI 視覺攝影機與 3D 重建／感測實驗套件', url: 'https://robotkingdom.com.tw/products/?q=攝影機', searchUrl: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', note: '拍攝真實物件輪廓與環境，結合邊緣 AI 進行快速物理分析。' },
+    engineering: { title: 'NVIDIA Jetson Orin 科學計算與工程實作套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=AIoT', note: '從 OpenFOAM 數值案例到邊緣端感測數據融合與代理模型推論。' },
+    home: { title: 'RobotKingdom 機器人王國商城（Physical AI 實體硬體總覽）', url: 'https://robotkingdom.com.tw/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '提供 SO-ARM101、Jetson Orin Super、ROS2 套件、Amazing Hand 與各類教學材料包。' }
+  };
+  const rk = ROBOTKINGDOM_PRODUCTS[id] || ROBOTKINGDOM_PRODUCTS.home;
+  const rkHtml =
+    '<div class="tir-card" style="margin:14px 0;background:linear-gradient(135deg,rgba(30,41,59,.88),rgba(17,24,39,.92));border:1px solid rgba(251,191,36,.38);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">' +
+      '<div style="flex:1;min-width:240px">' +
+        '<div style="font-size:.75rem;font-weight:700;color:#fbbf24;letter-spacing:.04em;margin-bottom:3px">🛒 對應實體硬體與課程套件 · ROBOTKINGDOM 機器人王國</div>' +
+        '<strong style="color:#f8fafc;font-size:.95rem">' + esc(rk.title) + '</strong>' +
+        '<div style="font-size:.82rem;color:#cbd5e1;margin-top:4px;line-height:1.45">' + esc(rk.note) + '</div>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+        '<a class="btn secondary" style="background:linear-gradient(135deg,#f59e0b,#d97706);border-color:rgba(251,191,36,.6);color:#0f172a;font-weight:700" href="' + esc(rk.url) + '" target="_blank" rel="noopener noreferrer">🛒 前往選購對應套件 ↗</a>' +
+        '<a class="btn ghost" href="' + esc(rk.searchUrl) + '" target="_blank" rel="noopener noreferrer">🔍 更多相關商品 ↗</a>' +
+      '</div>' +
+    '</div>';
+
   const info = document.createElement('section');
   info.className = 'tech-info-panel';
   info.innerHTML =
     '<h3>技術與模組套件</h3>' +
     '<p>JavaScript · ' + esc(m[id] || m.home) + '</p>' +
+    rkHtml +
     nextSectionHtml +
     researchHtml +
     '<div class="tir-card" style="margin:14px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">' +
