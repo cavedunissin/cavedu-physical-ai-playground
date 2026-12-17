@@ -50,6 +50,7 @@ jobs:
       - run: node --input-type=module --check < beat-party.js
       - run: node --input-type=module --check < xlerobot.js
       - run: node --input-type=module --check < mug-haptics.js
+      - run: node --input-type=module --check < perception-grasp.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:

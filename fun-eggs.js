@@ -16,6 +16,7 @@
     parallel_rl: { label: '👑 黃金作弊鴨模式', sound: 'quack', effect: 'confetti', quote: '256 隻小鴨同時發現：只要原地抽搐就能刷到 +999 分！' },
     beat_party: { label: '🪩 霓虹失控迪斯可', sound: 'chime', effect: 'neon', quote: 'BPM 突破天際！全體機器人進入週末狂熱狀態！' },
     mug_haptics: { label: '☕ 咖啡拉花彩蛋盃', sound: 'chime', effect: 'confetti', quote: '小心別摔破！這杯模擬拿鐵裡有滿滿的彈簧阻尼泡沫！' },
+    perception_grasp: { label: '🔍 萬物皆可框模式', sound: 'laser', effect: 'neon', quote: 'NanoOWL 回報：發現 99% 可能是草莓，也有 1% 是聖誕禮物！' },
     world_models: { label: '🔮 平行宇宙開掛眼鏡', sound: 'laser', effect: 'neon', quote: 'V-JEPA 2 表示：第 3 條時間線裡方塊自己飛進去了！' },
     simready_pipeline: { label: '🧱 零重力漂浮資產檢查', sound: 'boing', effect: 'confetti', quote: 'DROP & SETTLE 警告：有人忘記開重力，馬克杯飄走啦！' },
     softgrasp: { label: '🍓 超Q彈果凍草莓', sound: 'boing', effect: 'confetti', quote: '草莓硬度調成 Q 彈軟糖模式，夾太大力會彈飛喔！' },

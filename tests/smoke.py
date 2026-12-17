@@ -57,6 +57,7 @@ STANDALONE_PAGES = [
     ("beat-party.html", "#play-beat"),
     ("xlerobot.html", "#camera"),
     ("mug-haptics.html", "#btn-webcam"),
+    ("perception-grasp.html", "#btn-grasp"),
     ("worldforge/index.html", "#generate"),
 ]
 

@@ -396,6 +396,16 @@ const LABS = [
     desc: '用 Webcam 雙手隔空抓取旋轉 3D 馬克杯！體驗彈簧阻尼重量感、撞擊微震動、接觸壓力光圈與 Web Audio 陶瓷撞擊音效，並支援照片貼圖與 GLB/USDZ 匯入。',
     href: 'mug-haptics.html',
     badge: 'NEW · Pseudo-Haptics'
+  },
+  {
+    id: 'perception_grasp',
+    name: 'NanoOWL × NanoSAM：視覺感知到物理抓取實驗室',
+    category: '感知與抓取閉環',
+    group: 'perception',
+    tags: ['Jetson AI Lab', 'NanoOWL', 'NanoSAM'],
+    desc: '比較圖像分類、NanoOWL 開放詞彙偵測（BBox）與 NanoSAM 實例分割遮罩（Mask）如何決定機械手臂的夾取質心、主軸旋轉角與安全避障膨脹。',
+    href: 'perception-grasp.html',
+    badge: 'NEW · Jetson AI Lab'
   }
 ];
 
@@ -449,7 +459,8 @@ const CAVEDU_REFS = {
   parallel_rl: ['Isaac Lab 平行強化學習教學', 'https://blog.cavedu.com/?s=Isaac+Lab'],
   beat_party: ['CAVEDU 機器人互動展演教學', 'https://blog.cavedu.com/?s=robot'],
   xlerobot: ['SO-101 雙臂與居家機器人教學', 'https://blog.cavedu.com/?s=SO-101'],
-  mug_haptics: ['MediaPipe 與 3D 互動控制教學', 'https://blog.cavedu.com/?s=MediaPipe']
+  mug_haptics: ['MediaPipe 與 3D 互動控制教學', 'https://blog.cavedu.com/?s=MediaPipe'],
+  perception_grasp: ['CAVEDU Jetson Orin 與 NanoSAM 教學', 'https://blog.cavedu.com/?s=NanoSAM']
 };
 
 const NVIDIA_REFS = {
@@ -494,7 +505,8 @@ const NVIDIA_REFS = {
   parallel_rl: ['NVIDIA Isaac Lab Parallel RL', 'https://isaac-sim.github.io/IsaacLab/main/'],
   beat_party: ['Google DeepMind MuJoCo Menagerie', 'https://github.com/google-deepmind/mujoco_menagerie'],
   xlerobot: ['Vector-Wangel XLeRobot & MuJoCo-GS-Web', 'https://github.com/Vector-Wangel/XLeRobot'],
-  mug_haptics: ['CAVEDU mug-pseudo-haptics-studio (Full-Stack)', 'https://github.com/cavedunissin/mug-pseudo-haptics-studio']
+  mug_haptics: ['CAVEDU mug-pseudo-haptics-studio (Full-Stack)', 'https://github.com/cavedunissin/mug-pseudo-haptics-studio'],
+  perception_grasp: ['NVIDIA Jetson AI Lab (NanoOWL / NanoSAM)', 'https://www.jetson-ai-lab.com/']
 };
 
 function resourceLinks(id) {
@@ -1590,6 +1602,13 @@ function thumbnail(c, id, t = 0) {
     x.strokeStyle = '#34d399'; x.lineWidth = 2;
     x.beginPath(); x.arc(124, 82, 14, 0, Math.PI * 2); x.stroke();
     x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('MUG PSEUDO-HAPTICS · 2-HANDS', 20, 24);
+  } else if (id === 'perception_grasp') {
+    // NanoOWL BBox + NanoSAM Segmentation Mask + PCA Grasp Crosshair
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 1.6; x.strokeRect(56, 48, 86, 68);
+    x.fillStyle = 'rgba(169, 236, 112, 0.42)'; x.strokeStyle = '#a9ec70'; x.lineWidth = 2;
+    x.beginPath(); x.ellipse(216, 82, 42, 22, -0.45, 0, Math.PI * 2); x.fill(); x.stroke();
+    x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(202, 82); x.lineTo(230, 82); x.stroke();
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('NANOOWL BBOX × NANOSAM MASK', 20, 24);
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';

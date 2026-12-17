@@ -105,6 +105,7 @@
     beat_party: 'Three.js PBR、SO-101/Go2/MicroDuck/Allegro 原廠模型、Web Audio 合成器、即時麥克風 FFT',
     xlerobot: 'Three.js PBR、雙原廠 SO-101 STL、MediaPipe 雙手 (numHands=2) 遙操作、第一人稱頭部視角',
     mug_haptics: 'Three.js 0.169.0 (GLTFLoader / USDZLoader)、MediaPipe HandLandmarker (numHands=2)、彈簧阻尼力回饋、Web Audio 陶瓷音效',
+    perception_grasp: 'Three.js 3D→2D 投影、圖像分類 Top-K、NanoOWL BBox、NanoSAM 實例分割與 PCA 抓取姿態閉環',
     home: 'HTML、CSS、JavaScript、GitHub Pages'
   };
 
@@ -1009,6 +1010,7 @@
     incontext: { title: 'Skild S1 少樣本 In-Context Learning', url: 'in-context.html', tag: '少樣本適應', todo: '將情境示範與 UMI 手持採集、VLA 動作區塊結合，比較跨任務遷移能力。' },
     leisaac: { title: 'LeRobot EnvHub × NVIDIA LeIsaac', url: 'leisaac-hub.html', tag: '策略評估', todo: '到 XLeRobot 第一人稱實驗室親自遙操作，或用 World Models 預演失敗案例。' },
     mug_haptics: { title: '3D 馬克杯擬真力回饋工作室', url: 'mug-haptics.html', tag: 'Pseudo-Haptics', todo: '用雙手隔空把玩並體驗重量阻尼與陶瓷音效，也可結合 5-Step SimReady 管線測試資產！' },
+    perception_grasp: { title: 'NanoOWL × NanoSAM 視覺感知抓取', url: 'perception-grasp.html', tag: 'Jetson AI Lab', todo: '比較 BBox 與 Segmentation Mask 如何影響斜放物體的夾取精度與避障安全。' },
     world_models: { title: 'World Models (V-JEPA 2 × Cosmos)', url: 'world-models.html', tag: '物理世界模型', todo: '拖放障礙物測試 3 條平行宇宙後，到 Gemini Robotics 展示廳看多機規劃。' },
     parallel_rl: { title: '256 隻小鴨 GPU 平行 RL 牆', url: 'parallel-rl.html', tag: '平行強化學習', todo: '到 Pollen MicroDuck 單機模擬器用鍵盤 WASD 親自測試抗干擾恢復！' },
     world: { title: '文字生成模擬世界', url: 'worldforge/index.html', tag: '場景生成', todo: '場景生成後，利用 NVIDIA 5-Step SimReady 管線為物件加入物理材質與凸包。' },
@@ -1039,6 +1041,7 @@
     beat_party: ['microduck', 'quadruped', 'xlerobot'],
     xlerobot: ['leisaac', 'umi', 'bimanual'],
     mug_haptics: ['dexhand', 'tactile', 'simready_pipeline'],
+    perception_grasp: ['so101', 'vla', 'gemini'],
     air: ['thermal', 'wind', 'photo'],
     thermal: ['hvac', 'thermal3d', 'factory'],
     hvac: ['thermal', 'thermal3d', 'air'],
@@ -1126,6 +1129,7 @@
     tactile: { title: '靈巧手與觸覺／力量感測器開發套件', url: 'https://robotkingdom.com.tw/products/?q=Amazing+Hand', searchUrl: 'https://robotkingdom.com.tw/products/?q=感測器', note: '搭配壓力／觸覺感測模組實作防滑落閉迴路夾持控制。' },
     softgrasp: { title: '柔體夾爪與靈巧抓取感測套件', url: 'https://robotkingdom.com.tw/products/?q=夾爪', searchUrl: 'https://robotkingdom.com.tw/products/?q=機械手臂', note: '探討不同夾持力與軟性接觸下的抓取穩定度。' },
     mug_haptics: { title: 'Amazing Hand 靈巧手 ／ SO-ARM101 夾取開發套件', url: 'https://robotkingdom.com.tw/products/?q=Amazing+Hand', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '將瀏覽器 MediaPipe 手勢追蹤延伸至真實機械手掌與馬克杯抓取實驗。' },
+    perception_grasp: { title: 'NVIDIA Jetson Orin Nano Super ＋ SO-ARM101 邊緣視覺抓取套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', note: '在 Jetson Orin 上實機運行 NanoOWL 與 NanoSAM，並透過 SO-ARM101 完成物理抓取閉環。' },
     arm: { title: 'RK-MeArm / SO-ARM 開源教育機械手臂', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=MeArm', note: '適合課堂入門逆向運動學（IK）與多軸伺服馬達控制的實體手臂。' },
     hand: { title: 'AI 手勢控制機械手臂入門套件', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '用電腦攝影機與 MediaPipe 手勢遙操作真實桌面機械手臂。' },
     industrial_arms: { title: '高自由度工業與協作機械手臂選購專區', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '從教育型 6-DOF 機械臂進階至工業自動化手臂與夾爪周邊。' },
@@ -1181,6 +1185,7 @@
     hvac: { tier: 'real', badge: '🟢 REAL SOLVER · D2Q9 LBM', limit: '同網格與邊界條件下的左右送風 AB 對照求解；屬二維等溫近似。' },
     wind: { tier: 'real', badge: '🟢 REAL SOLVER · D2Q9 LBM', limit: '真實 D2Q9 計算圓柱繞流與卡門渦街尾流；解析度受限於即時網頁效能。' },
     mug_haptics: { tier: 'real', badge: '🟢 REAL ENGINE · MediaPipe + 彈簧阻尼', limit: '使用 MediaPipe 雙手 21 關節追蹤與真實彈簧阻尼動力學、Web Audio 合成音效；單目鏡頭深度為 2D 像素估算。' },
+    perception_grasp: { tier: 'real', badge: '🟢 REAL ALGO · 視覺感知→抓取閉環', limit: '真實計算 3D→2D 相機投影、BBox/Mask 輪廓、障礙物膨脹與機械臂目標角映射；視覺模型信心分數採教學示範值（實機可接 Jetson NanoOWL / NanoSAM）。' },
     engineering: { tier: 'real', badge: '🟢 REAL TOOLCHAIN · OpenFOAM 腳本', limit: '依輸入計算雷諾數並產生標準 OpenFOAM 字典與執行腳本；實際求解需於外部本機 OpenFOAM 執行。' },
     arm: { tier: 'real', badge: '🟢 REAL MATH · 平面 2-DOF IK', limit: '精確解析式平面逆向運動學計算與誤差追蹤；未包含多軸動力學慣量與碰撞。' },
     slam: { tier: 'real', badge: '🟢 REAL ALGO · 射線佔據網格', limit: '真實幾何射線掃描更新佔據機率網格與 A* 繞行；定位採理想里程計假設（無漂移）。' },
@@ -1251,6 +1256,7 @@
     beat_party: { stars: 1, time: '3 分鐘', level: '入門體驗', path: ['beat_party', 'microduck', 'quadruped', 'so101'] },
     xlerobot: { stars: 4, time: '12 分鐘', level: '系統應用', path: ['hand', 'so101', 'bimanual', 'xlerobot'] },
     mug_haptics: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['lab01', 'mug_haptics', 'dexhand', 'tactile'] },
+    perception_grasp: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['data', 'perception_grasp', 'so101', 'gemini'] },
     air: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['air', 'thermal', 'wind', 'photo'] },
     thermal: { stars: 2, time: '10 分鐘', level: '基礎實作', path: ['air', 'thermal', 'hvac', 'thermal3d'] },
     hvac: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['air', 'thermal', 'hvac', 'factory'] },

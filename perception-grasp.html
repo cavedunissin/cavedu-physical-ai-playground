@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NanoOWL × NanoSAM：視覺感知到物理抓取實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .pg-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .pg-header-row p { margin-bottom: 0; }
+    .pg-stage-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 12px;
+    }
+    .pg-box {
+      position: relative;
+      height: 430px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 184, 209, 0.24);
+      background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
+      overflow: hidden;
+    }
+    .pg-box canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: transparent;
+    }
+    .pg-cam-canvas {
+      cursor: crosshair;
+    }
+    .hud-top-left, .hud-top-right {
+      position: absolute;
+      top: 10px;
+      z-index: 4;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-top-left { left: 10px; }
+    .hud-top-right { right: 10px; }
+    .hud-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: #f8fafc;
+      background: rgba(8, 14, 22, 0.8);
+      border: 1px solid rgba(148, 184, 209, 0.25);
+    }
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .mode-tab {
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-tab.is-active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: #38bdf8;
+      color: #f8fafc;
+    }
+    .cls-bars {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .cls-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+    }
+    .cls-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+    .cls-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #a9ec70);
+      transition: width 0.2s;
+    }
+    .stage-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    @media (max-width: 980px) {
+      .pg-stage-grid { grid-template-columns: 1fr; }
+      .mode-tabs { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <div class="pg-header-row">
+      <div>
+        <small>JETSON AI LAB · NANOOWL × NANOSAM · PERCEPTION-TO-GRASP</small>
+        <h2>NanoOWL × NanoSAM：視覺感知到物理抓取實驗室</h2>
+        <p>體驗 Physical AI 的第一關：比較 <strong>圖像分類</strong>、<strong>NanoOWL 開放詞彙偵測（BBox）</strong> 與 <strong>NanoSAM 像素實例分割（Mask）</strong> 如何決定機械手臂的夾取質心、旋轉角與障礙物避讓！在右側相機畫面上點擊任一物體即可進行 SAM 分割並指揮 SO-101 抓取。</p>
+      </div>
+    </div>
+
+    <div class="labgrid">
+      <section>
+        <div class="pg-stage-grid">
+          <div class="pg-box">
+            <canvas id="scene3d"></canvas>
+            <div class="hud-top-left"><span class="hud-pill" id="hud-arm">SO-101 · READY</span></div>
+            <div class="hud-top-right"><span class="hud-pill">3D 物理工作台</span></div>
+          </div>
+          <div class="pg-box">
+            <canvas id="cam2d" class="pg-cam-canvas" width="460" height="430"></canvas>
+            <div class="hud-top-left"><span class="hud-pill" id="hud-cv">MODE · NANOSAM</span></div>
+            <div class="hud-top-right"><span class="hud-pill">點擊物體分割取點</span></div>
+          </div>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab" data-cv="rgb">1. RGB 原始影像</button>
+          <button type="button" class="mode-tab" data-cv="classify">2. 圖像分類 (Top-K)</button>
+          <button type="button" class="mode-tab" data-cv="detect">3. NanoOWL 偵測 (BBox)</button>
+          <button type="button" class="mode-tab is-active" data-cv="segment">4. NanoSAM 分割 + 夾點</button>
+        </div>
+
+        <div class="stage-toolbar">
+          <div class="controls">
+            <button id="btn-grasp">🦾 依目前感知結果執行抓取</button>
+            <button id="btn-randomize" class="secondary">🎲 隨機重排桌面物體</button>
+            <button id="btn-reset" class="ghost">↺ 重置</button>
+          </div>
+          <span id="status-msg" style="font-size:12px;color:var(--muted)">點選右側攝影機畫面中的任意目標物體</span>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>邊緣視覺感知控制台</h3>
+          <span class="mode-pill" id="target-pill">目標：strawberry</span>
+        </div>
+
+        <div class="console-section">
+          <label>
+            <span class="slider-head"><span>NanoOWL 開放詞彙提示詞（Prompt）</span></span>
+            <input id="owl-prompt" type="text" value="strawberry, mug, cube, obstacle" style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#091018;color:var(--fg);font-size:12px">
+          </label>
+          <label>
+            <span class="slider-head"><span>Confidence 信心閾值</span><output id="conf-val">0.55</output></span>
+            <input id="conf-slider" type="range" min="0.20" max="0.95" step="0.05" value="0.55">
+          </label>
+          <label>
+            <span class="slider-head"><span>障礙物遮罩安全膨脹 (Dilation px)</span><output id="dil-val">14 px</output></span>
+            <input id="dil-slider" type="range" min="0" max="36" step="2" value="14">
+          </label>
+        </div>
+
+        <div class="console-section" style="margin-top:12px">
+          <small class="section-label">圖像分類結果（場景屬性與夾力路由）</small>
+          <div id="cls-bars" class="cls-bars"></div>
+        </div>
+
+        <div class="console-section" style="margin-top:12px">
+          <small class="section-label">感知輸出與抓取誤差評估</small>
+          <div id="metrics" class="metrics-box" style="font-family:var(--font-mono);font-size:12px;line-height:1.6">
+            <div>選中目標：<b id="m-target">strawberry</b></div>
+            <div>計算質心：<b id="m-center">--</b></div>
+            <div>預估抓取角：<b id="m-angle">--</b></div>
+            <div>安全評估：<b id="m-safety" style="color:#a9ec70">CLEAR</b></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module" src="perception-grasp.js?v=1"></script>
+  <script src="tech-info.js?v=6" data-lab="perception_grasp"></script>
+</body>
+</html>
