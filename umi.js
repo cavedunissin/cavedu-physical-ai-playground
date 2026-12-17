@@ -911,25 +911,37 @@ $('camera').onclick = async () => {
             const pinchRatio = dist(4, 8) / palmSize;
             drawHandOverlay(p, v, pinchRatio);
 
-            // Map mirrored palm (landmark 9) to UMI X/Y/Z and pinch to gripper width
+            // Map central comfortable camera zone (0.22..0.78) to full tabletop workspace so hand stays inside FOV!
             const handDir = handedness === 'left' ? -1 : 1;
-            const targetX = clamp((0.5 - p[9].x) * 1.1 * handDir, -0.55, 0.55);
-            const targetY = clamp((0.88 - p[9].y) * 0.72, 0.08, 0.60);
-            const targetZ = clamp((palmSize - 0.22) * -1.4, -0.32, 0.32);
-            const targetW = clamp(((pinchRatio - 0.16) / 0.72) * 85, 6, 85);
+            const normX = clamp((0.5 - p[9].x) / 0.28, -1, 1);
+            const normY = clamp((0.55 - p[9].y) / 0.30, -1, 1);
+            const targetX = clamp(normX * 0.50 * handDir, -0.55, 0.55);
+            const targetY = clamp(0.32 + normY * 0.26, 0.08, 0.60);
+            const targetZ = clamp((palmSize - 0.19) * -1.8, -0.32, 0.32);
+            const targetW = clamp(((pinchRatio - 0.16) / 0.68) * 85, 6, 85);
+
+            // Wrist Rotation Mapping (Yaw + Pitch + Roll)
+            const wristYawDeg = clamp(Math.atan2(p[5].z - p[17].z, Math.abs(p[5].x - p[17].x) + 0.04) * (180 / Math.PI) * 1.45 * handDir, -145, 145);
+            const wristPitchDeg = clamp(-35 + (p[0].y - p[9].y - 0.16) * 170, -80, 20);
+            state.roll = (state.roll || 0) + (clamp((p[5].y - p[17].y) * 165 * handDir, -85, 85) - (state.roll || 0)) * 0.25;
 
             state.x += (targetX - state.x) * 0.25;
             state.y += (targetY - state.y) * 0.25;
             state.z += (targetZ - state.z) * 0.20;
+            state.yaw += (wristYawDeg - state.yaw) * 0.24;
+            state.pitch += (wristPitchDeg - state.pitch) * 0.24;
             state.widthMm += (targetW - state.widthMm) * 0.30;
             syncSlidersFromState();
 
+            const nearEdge = p[9].x < 0.14 || p[9].x > 0.86 || p[9].y < 0.14 || p[9].y > 0.86;
             camWrap.classList.add('tracking');
-            camBadge.textContent = '21 點手勢追蹤中';
+            camBadge.textContent = nearEdge ? '⚠️ 手部接近鏡頭邊緣' : '21 點手勢＋手腕旋轉中';
             camBadge.classList.add('active');
             modePill.classList.add('hand');
             modePill.textContent = '手勢 6-DoF 控夾';
-            $('camstatus').textContent = '手勢追蹤中：移動手掌控制位置、捏合收緊夾爪';
+            $('camstatus').textContent = nearEdge
+              ? '手部快超出視野囉，在畫面中央小幅度移動即可到達全桌面！'
+              : '手勢追蹤中：在畫面中央移動、轉動手腕調整角度、捏合夾取方塊';
           } else {
             if (handCtx) handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
             camWrap.classList.remove('tracking');
@@ -1096,7 +1108,7 @@ function stepSim(dt, now) {
 
   // Update UMI 6-DoF pose
   umiRoot.position.set(state.x, state.y, state.z);
-  umiRoot.rotation.set(state.pitch * DEG2RAD, state.yaw * DEG2RAD, 0, 'YXZ');
+  umiRoot.rotation.set(state.pitch * DEG2RAD, state.yaw * DEG2RAD, (state.roll || 0) * DEG2RAD, 'YXZ');
 
   // Update parallel jaws, compressing coil spring, and squeeze trigger
   const halfGapM = (state.widthMm / 1000) * 0.5; // 0.002 .. 0.0425 m
