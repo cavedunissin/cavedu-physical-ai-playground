@@ -1230,9 +1230,75 @@
       '<span style="font-size:12.5px;color:#e2e8f0;line-height:1.45">' + esc(em.limit) + '</span>' +
     '</div>';
 
+  const LAB_DIFFICULTY = {
+    lab01: { stars: 1, time: '5 分鐘', level: '入門體驗', path: ['lab01', 'softgrasp', 'so101', 'simready_pipeline'] },
+    arm: { stars: 1, time: '8 分鐘', level: '入門體驗', path: ['lab01', 'arm', 'hand', 'so101'] },
+    drive: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['drive', 'slam', 'fleet', 'world_models'] },
+    human: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['human', 'microduck', 'humanoid_arena'] },
+    drone: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['drone', 'quadrotor', 'gap'] },
+    gap: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['drone', 'gap', 'leisaac', 'simready_pipeline'] },
+    hand: { stars: 2, time: '5 分鐘', level: '基礎實作', path: ['arm', 'hand', 'dexhand', 'xlerobot'] },
+    so101: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['lab01', 'so101', 'bimanual', 'xlerobot'] },
+    softgrasp: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['lab01', 'softgrasp', 'tactile', 'mug_haptics'] },
+    microduck: { stars: 2, time: '5 分鐘', level: '基礎實作', path: ['human', 'microduck', 'parallel_rl', 'beat_party'] },
+    quadruped: { stars: 3, time: '8 分鐘', level: '進階整合', path: ['microduck', 'quadruped', 'gemini', 'beat_party'] },
+    bimanual: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['so101', 'bimanual', 'xlerobot', 'umi'] },
+    quadrotor: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['drone', 'quadrotor', 'slam', 'fleet'] },
+    dexhand: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['hand', 'dexhand', 'tactile', 'mug_haptics'] },
+    umi: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['so101', 'umi', 'incontext', 'leisaac'] },
+    humanoid_arena: { stars: 3, time: '8 分鐘', level: '進階整合', path: ['human', 'microduck', 'humanoid_arena', 'gemini'] },
+    industrial_arms: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['arm', 'so101', 'industrial_arms', 'simready_pipeline'] },
+    beat_party: { stars: 1, time: '3 分鐘', level: '入門體驗', path: ['beat_party', 'microduck', 'quadruped', 'so101'] },
+    xlerobot: { stars: 4, time: '12 分鐘', level: '系統應用', path: ['hand', 'so101', 'bimanual', 'xlerobot'] },
+    mug_haptics: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['lab01', 'mug_haptics', 'dexhand', 'tactile'] },
+    air: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['air', 'thermal', 'wind', 'photo'] },
+    thermal: { stars: 2, time: '10 分鐘', level: '基礎實作', path: ['air', 'thermal', 'hvac', 'thermal3d'] },
+    hvac: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['air', 'thermal', 'hvac', 'factory'] },
+    wind: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['air', 'wind', 'photo', 'engineering'] },
+    engineering: { stars: 5, time: '15 分鐘', level: '深度前沿', path: ['wind', 'thermal3d', 'engineering'] },
+    thermal3d: { stars: 4, time: '12 分鐘', level: '系統應用', path: ['thermal', 'thermal3d', 'engineering'] },
+    photo: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['wind', 'photo', 'thermal3d', 'simready_pipeline'] },
+    slam: { stars: 2, time: '10 分鐘', level: '基礎實作', path: ['drive', 'slam', 'fleet', 'world'] },
+    learn: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['learn', 'parallel_rl', 'vla', 'incontext'] },
+    data: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['data', 'umi', 'leisaac', 'simready_pipeline'] },
+    vla: { stars: 4, time: '10 分鐘', level: '系統應用', path: ['so101', 'vla', 'gemini', 'incontext'] },
+    tactile: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['softgrasp', 'tactile', 'dexhand', 'mug_haptics'] },
+    gemini: { stars: 4, time: '10 分鐘', level: '系統應用', path: ['so101', 'vla', 'gemini', 'world_models'] },
+    incontext: { stars: 4, time: '10 分鐘', level: '系統應用', path: ['umi', 'incontext', 'vla', 'gemini'] },
+    leisaac: { stars: 4, time: '10 分鐘', level: '系統應用', path: ['so101', 'data', 'leisaac', 'xlerobot'] },
+    world_models: { stars: 5, time: '12 分鐘', level: '深度前沿', path: ['gap', 'gemini', 'world_models', 'parallel_rl'] },
+    parallel_rl: { stars: 5, time: '10 分鐘', level: '深度前沿', path: ['learn', 'microduck', 'parallel_rl', 'world_models'] },
+    world: { stars: 2, time: '10 分鐘', level: '基礎實作', path: ['slam', 'world', 'fleet', 'factory'] },
+    asset: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['lab01', 'asset', 'simready_pipeline'] },
+    fleet: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['slam', 'fleet', 'factory', 'world'] },
+    factory: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['fleet', 'factory', 'thermal', 'industrial_arms'] },
+    simready_pipeline: { stars: 4, time: '12 分鐘', level: '系統應用', path: ['lab01', 'asset', 'simready_pipeline', 'leisaac'] },
+    home: { stars: 1, time: '5 分鐘', level: '入門體驗', path: ['lab01', 'so101', 'gemini', 'xlerobot'] }
+  };
+  const diff = LAB_DIFFICULTY[id] || LAB_DIFFICULTY.home;
+  const starsTxt = '★'.repeat(diff.stars) + '☆'.repeat(5 - diff.stars);
+  const pathHtml = diff.path.map((pk, idx) => {
+    const item = LAB_LINKS[pk];
+    if (!item) return '';
+    const isCur = pk === id;
+    return (idx > 0 ? '<span style="color:#64748b">→</span>' : '') +
+      '<a href="' + prefix + item.url + '" style="padding:2px 8px;border-radius:6px;font-size:11.5px;text-decoration:none;' +
+      (isCur ? 'background:rgba(169,236,112,.18);color:#a9ec70;border:1px solid rgba(169,236,112,.45);font-weight:700' : 'background:rgba(15,23,42,.55);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)') +
+      '">' + esc(item.title.replace(/^Interactive Lab #\d+：/, '')) + '</a>';
+  }).join('');
+
   const topBanner = document.createElement('div');
-  topBanner.style.cssText = 'margin:10px 0 4px;padding:8px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;';
-  topBanner.innerHTML = '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong><span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span><span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(148,184,209,.25);color:#7dd3fc;white-space:nowrap">👁️ 瀏覽統計載入中…</span>';
+  topBanner.style.cssText = 'margin:10px 0 4px;padding:9px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:grid;gap:7px;font-size:12px;';
+  topBanner.innerHTML =
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">' +
+      '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong>' +
+      '<span style="font-family:var(--font-mono);padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.35);color:#fde047;white-space:nowrap">' + starsTxt + ' ' + esc(diff.level) + ' · 約 ' + esc(diff.time) + '</span>' +
+      '<span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span>' +
+      '<span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(148,184,209,.25);color:#7dd3fc;white-space:nowrap">👁️ 瀏覽統計載入中…</span>' +
+    '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' +
+      '<span style="font-size:11.5px;font-weight:700;color:#7dd3fc;white-space:nowrap">🗺️ 建議學習路徑：</span>' + pathHtml +
+    '</div>';
   const mainEl = document.querySelector('main');
   const firstBlock = mainEl?.firstElementChild;
   if (mainEl && id !== 'home') {
