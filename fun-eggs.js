@@ -119,10 +119,10 @@
 
   const st = document.createElement('style');
   st.textContent =
-    '.fun-egg-fab{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.55);color:#fef08a;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 26px rgba(0,0,0,.45);backdrop-filter:blur(8px);transition:transform .15s,background .15s,border-color .15s}' +
-    '.fun-egg-fab:hover{transform:translateY(-2px) scale(1.03);border-color:#fde047}' +
+    '.fun-egg-fab{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.55);color:#fef08a;font-size:12px;font-weight:700;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}' +
+    '.fun-egg-fab:hover{transform:translateY(-1px);border-color:#fde047}' +
     '.fun-egg-fab.active{background:linear-gradient(135deg,#dc2626,#16a34a);color:#fff;border-color:#fef08a}' +
-    '.fun-egg-toast{position:fixed;right:18px;bottom:64px;z-index:9999;max-width:300px;padding:10px 14px;border-radius:12px;background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.45);color:#f8fafc;font-size:12.5px;line-height:1.45;box-shadow:0 10px 28px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}' +
+    '.fun-egg-toast{position:fixed;right:18px;bottom:24px;z-index:9999;max-width:300px;padding:10px 14px;border-radius:12px;background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.45);color:#f8fafc;font-size:12.5px;line-height:1.45;box-shadow:0 10px 28px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}' +
     '.fun-egg-toast.show{opacity:1;transform:translateY(0)}' +
     '.fun-particle{position:fixed;top:-24px;z-index:9998;pointer-events:none;font-size:18px;animation:fun-fall 3.2s linear forwards}' +
     '@keyframes fun-fall{to{transform:translateY(105vh) rotate(360deg);opacity:.2}}' +
@@ -133,7 +133,15 @@
   btn.type = 'button';
   btn.className = 'fun-egg-fab';
   btn.textContent = egg.label;
-  document.body.append(btn);
+  // Mount inline inside header nav or tech-info panel so it NEVER overlaps panels or links!
+  const mountTarget = document.querySelector('header nav') || document.querySelector('header .header-right') || document.querySelector('.tech-info-panel');
+  if (mountTarget) {
+    mountTarget.prepend(btn);
+  } else {
+    btn.style.margin = '12px auto';
+    btn.style.display = 'flex';
+    (document.querySelector('main') || document.body).append(btn);
+  }
 
   const toast = document.createElement('div');
   toast.className = 'fun-egg-toast';

@@ -28,7 +28,7 @@ const HAND_CONNECTIONS = [
 const FINGERTIPS = new Set([4, 8, 12, 16, 20]);
 
 const CAMERA_VIEWS = {
-  iso: { pos: [0.48, 0.36, 0.48], target: [0.05, 0.16, 0.0] },
+  iso: { pos: [0.58, 0.42, 0.58], target: [0.02, 0.16, 0.0] },
   front: { pos: [0.62, 0.24, 0.0], target: [0.02, 0.16, 0.0] },
   side: { pos: [0.06, 0.24, 0.62], target: [0.06, 0.16, 0.0] },
   top: { pos: [0.08, 0.72, 0.12], target: [0.08, 0.06, 0.0] }

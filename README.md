@@ -1,8 +1,17 @@
 # CAVEDU Physical AI Playground
 
-純瀏覽器運行的 Physical AI 開放教育互動實驗室（共 24 個實驗原型），免後端、免 API Key，涵蓋機器人運動學、VLA 視覺語言動作、MuJoCo WASM 動力學、柔體夾取、D2Q9 LBM 流體／熱傳、WebGPU 三維熱傳、強化學習與多代理倉儲模擬。
+純瀏覽器運行的 Physical AI 開放教育互動實驗室（目錄共收錄 42 個互動項目，涵蓋 30 個獨立 HTML 頁面與共用模擬引擎之多任務情境），免安裝環境即可體驗；部分實驗支援選填 API Key（BYOK）、Webcam 手勢遙操作或麥克風 FFT 互動。
 
-線上體驗：<https://cavedunissin.github.io/cavedu-physical-ai-playground/>
+線上體驗：<https://cavedunissin.github.io/cavedu-physical-ai-playground/>  
+GitBook 講義整合：<https://cavedu.gitbook.io/cavedu/physical-ai-labs>
+
+## 實作分級與誠實標示
+
+每個實驗頁頂部皆明確標示執行模式徽章與模型限制：
+- **🟢 REAL ENGINE / SOLVER**：真實物理或數值求解（Rapier3D、MuJoCo WASM、WebGPU 3D 熱傳、D2Q9 LBM、MediaPipe＋彈簧阻尼）。
+- **🟡 KINEMATIC / HEURISTIC APPROX**：原廠 3D 網格搭配解析 IK／彈簧阻尼平衡近似。
+- **🔵 HYBRID / LIVE BYOK**：內建示範情境＋支援真實鏡頭、WebSocket 硬體橋接或個人 API Key。
+- **🟣 CONCEPTUAL DEMO**：教學概念視覺化（World Models、256-Duck RL 牆、In-Context Learning、LeIsaac 評估參考）。
 
 ## 本機啟動
 
@@ -14,14 +23,14 @@ python -m http.server 8000
 
 接著開啟 <http://localhost:8000>。
 
-## 實驗總覽（24 個互動模組）
+## 實驗目錄總覽（42 個項目）
 
-- **旗艦實驗**：Photo-to-CFD 照片到虛擬風洞（`photo-cfd.html`）、柔性物體夾取實驗室（`soft-grasping.html`）、SO-101 MuJoCo 動力學（`so101.html`）。
-- **Interactive Lab #01：物理與碰撞**（`lab01.html`）：Three.js × Rapier 五情境 — Mesh 比較（五種形狀）、自由落體（3.0 m，約 0.74 s）、斜面摩擦（25°，μ 滑桿）、夾爪抓取（放開夾爪讓方塊落回地面）、錯誤 Collider（四種形狀，碰撞體 2 倍大）。方塊開 CCD、物理 120 Hz 子步、地面 0.5 m 厚，低摩擦高速滑動也不穿模。
-- **Interactive Lab #02：Soft Body 草莓抓取**（`soft-grasping.html`）：預設草莓，六種易損物體 × 五種夾爪（Franka 原廠視覺網格，其餘程序化幾何），PBD 質點距離約束柔體變形、接觸負荷熱圖、力回授／手動開合、安全夾力搜尋（取安全區間中點）、Q-learning 策略與手勢控制夾力；負荷以相對壓縮量計算，放置會釋放夾力。
-- **機器人與控制**：機械手臂 2-Link IK、自主駕駛、人形重心平衡、無人機 PD 控制、Sim2Real 擾動比較、MediaPipe 手勢遙操作（`hand.html`）。
-- **流體與熱傳 CFD**：CFD 氣流模擬、廠房熱流數位孿生、空調左右送風比較、虛擬風洞（`thermal.html?mode=...`）、WebGPU 三維熱傳（`thermal3d.html`）、OpenFOAM 工程案例產生器（`engineering.html`）。
-- **感知、強化學習與多代理**：VLA 視覺語言動作六模式沙盒（`vla.html`）、SLAM 佔據網格建圖、表格式 Q-learning、合成資料工廠、群體智慧、AI 智慧工廠、文字生成模擬倉庫（`worldforge/index.html`）、SimReady 資產工作室（`worldforge/index.html`）。
+- **3D 具身與遙操作旗艦**：XLeRobot 第一人稱雙手（`xlerobot.html`）、Gemini Robotics 展示廳（`gemini-robotics.html`）、3D 馬克杯擬真力回饋工作室（`mug-haptics.html`）、SO-101 MuJoCo 動力學（`so101.html`）、雙臂協作 Bi-SO-101（`bimanual.html`）、UMI 手持夾爪（`umi.html`）、Wonik Allegro 16-DOF 靈巧手（`dexterous-hand.html`）、4 機器人節拍派對（`beat-party.html`）。
+- **雙足／四足／人形與工業手臂**：Pollen MicroDuck（`microduck.html`）、Unitree Go2（`quadruped.html`）、世界級人形展示館 Atlas / Figure 02 / Optimus（`humanoid-arena.html`）、工業手臂 UR10e / KUKA / FR3 / ABB（`industrial-arms.html`）。
+- **物理碰撞與柔體／觸覺**：Interactive Lab #01 物理碰撞（`lab01.html`）、Interactive Lab #02 柔體草莓抓取（`soft-grasping.html`）、GelSight 視觸覺防滑（`tactile.html`）、3D 四軸無人機穿環（`quadrotor.html`）。
+- **概念示意與策略／資產管線**：World Models（`world-models.html`）、256 隻小鴨平行 RL 牆（`parallel-rl.html`）、LeIsaac 策略評估（`leisaac-hub.html`）、Skild S1 In-Context（`in-context.html`）、NVIDIA 5-Step SimReady（`simready-pipeline.html`）、WorldForge（`worldforge/index.html`）。
+- **流體與熱傳 CFD**：D2Q9 氣流／廠房熱流／空調對照／虛擬風洞（`thermal.html?mode=...`）、WebGPU 三維熱傳（`thermal3d.html`）、Photo-to-CFD（`photo-cfd.html`）、OpenFOAM 腳本產生器（`engineering.html`）。
+- **共用基礎互動模組（`lab.html?id=...`）**：2-Link IK、SLAM 建圖、群體智慧、Q-learning、合成資料、自主駕駛、Unitree G1 平衡、無人機 PD、Sim2Real、智慧工廠，皆內建 10 分鐘闖關任務與 CSV 實驗記錄。
 
 > 聲明：本站實驗皆為教育用近似模型，旨在建立物理直覺與演算法概念，不作為正式工程設計或實機安全驗證依據。
 

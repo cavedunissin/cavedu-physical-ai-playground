@@ -17,6 +17,8 @@ jobs:
       - run: node --check thermal.js
       - run: node --check engineering.js
       - run: node --check tech-info.js
+      - run: node --check lab-missions.js
+      - run: node --check fun-eggs.js
       - run: node --check i18n.js
       - run: node --check vla.js
       - run: node --check flow.js
@@ -47,6 +49,7 @@ jobs:
       - run: node --input-type=module --check < parallel-rl.js
       - run: node --input-type=module --check < beat-party.js
       - run: node --input-type=module --check < xlerobot.js
+      - run: node --input-type=module --check < mug-haptics.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:

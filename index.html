@@ -71,7 +71,7 @@
         <span class="eyebrow">Open Education · Robotics · Physics · WebGPU</span>
         <h1>讓人工智慧<br><em>走進物理世界。</em></h1>
         <p class="hero-lead">
-          <span id="hero-lead-count">42</span> 個免安裝、免 API Key 的瀏覽器互動實驗。涵蓋原廠 3D 機器人（SO-101、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics、V-JEPA 2 × Cosmos 世界模型、256 隻小鴨平行 RL 與流體熱傳模擬。
+          <span id="hero-lead-count">42</span> 個免安裝瀏覽器互動實驗（含共用模擬引擎之多任務情境；部分實驗支援選填 API Key 或 Webcam 手勢）。涵蓋 3D 機器人（SO-101、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics、世界模型概念示意與流體熱傳模擬。
         </p>
         <div class="hero-actions">
           <a class="btn" href="gemini-robotics.html">體驗 Gemini Robotics 展示廳 ↗</a>
@@ -85,19 +85,19 @@
           </div>
           <div class="hero-stat">
             <strong>0</strong>
-            <span>API Key / 安裝門檻</span>
+            <span>本地環境安裝門檻</span>
           </div>
           <div class="hero-stat">
             <strong>4</strong>
             <span>Physical AI 核心領域</span>
           </div>
           <div class="hero-stat">
-            <strong>100%</strong>
-            <span>瀏覽器本機運算</span>
+            <strong>WASM</strong>
+            <span>Three.js / MuJoCo / LBM</span>
           </div>
           <div class="hero-stat">
             <strong id="hero-visit-count">--</strong>
-            <span>👥 全站累計操作人次</span>
+            <span>👁️ 全站累計瀏覽次數</span>
           </div>
         </div>
       </div>
@@ -121,20 +121,20 @@
         <div class="stage-hud">
           <span id="hero-hud-text">MODE <b>FLEET_NAV</b> · LIVE INTERACTIVE PREVIEW</span>
           <div class="stage-hud-right">
-            <span id="hero-fps">60 FPS</span>
+            <span id="hero-fps">LIVE PREVIEW</span>
             <a id="hero-open-lab" class="stage-open-link" href="lab.html?id=fleet">開啟完整實驗 ↗</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 00. Live Popular Labs Ticker / Spotlight -->
+    <!-- 00. Featured Spotlight & View Counter -->
     <section id="popular-labs" class="section-block" style="padding-top:18px;padding-bottom:10px">
       <div class="section-head" style="margin-bottom:14px">
         <div>
-          <span class="kicker">POPULAR NOW · LIVE COUNTER</span>
-          <h2>🔥 近期大人氣 Lab 即時推播</h2>
-          <p>依真實訪客操作次數即時排行（由瀏覽器跨訪客計數器同步統計）。</p>
+          <span class="kicker">SPOTLIGHT · VIEW COUNTER</span>
+          <h2>⭐ 精選主打推薦與瀏覽參考</h2>
+          <p>精選代表性互動實驗室與全站累計瀏覽參考次數（依各頁載入計數）。</p>
         </div>
       </div>
       <div id="popular-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"></div>

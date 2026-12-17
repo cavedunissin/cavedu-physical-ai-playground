@@ -1075,7 +1075,7 @@
         '<div class="tir-heading" style="margin:0">延伸閱讀：我還可以做什麼（下一步互動挑戰）</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<a class="btn ghost" style="font-size:.8rem;padding:5px 10px" href="' + prefix + LAB_LINKS[randomKey].url + '">🎲 隨機探索下一個 Lab</a>' +
-          '<a class="btn ghost" style="font-size:.8rem;padding:5px 10px" href="' + prefix + 'index.html#labs">📚 全部 41 個實驗</a>' +
+          '<a class="btn ghost" style="font-size:.8rem;padding:5px 10px" href="' + prefix + 'index.html#labs">📚 瀏覽全部實驗</a>' +
         '</div>' +
       '</div>' +
       '<div class="tir-next-grid">' +
@@ -1232,7 +1232,7 @@
 
   const topBanner = document.createElement('div');
   topBanner.style.cssText = 'margin:10px 0 4px;padding:8px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;';
-  topBanner.innerHTML = '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong><span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span><span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(148,184,209,.25);color:#7dd3fc;white-space:nowrap">👥 統計載入中…</span>';
+  topBanner.innerHTML = '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong><span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span><span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(148,184,209,.25);color:#7dd3fc;white-space:nowrap">👁️ 瀏覽統計載入中…</span>';
   const mainEl = document.querySelector('main');
   const firstBlock = mainEl?.firstElementChild;
   if (mainEl && id !== 'home') {
@@ -1244,7 +1244,17 @@
     }
   }
 
-  // Real cross-visitor counter via Abacus (session-deduped)
+  // Record cross-tab visited state into shared localStorage so index "已體驗" stays accurate
+  try {
+    const vk = 'cavedu_visited_labs_v1';
+    const arr = JSON.parse(localStorage.getItem(vk) || '[]');
+    if (id !== 'home' && !arr.includes(id)) {
+      arr.push(id);
+      localStorage.setItem(vk, JSON.stringify(arr));
+    }
+  } catch {}
+
+  // Real cross-visitor view counter via Abacus (session-deduped)
   (() => {
     const NS = 'cavedu-physical-ai-playground';
     const hitOrGet = async (key) => {
@@ -1260,11 +1270,11 @@
     Promise.all([hitOrGet('site-total'), hitOrGet('lab-' + id)])
       .then(([siteVal, labVal]) => {
         const pill = document.getElementById('cavedu-visit-pill');
-        if (pill) pill.textContent = `👥 全站 ${siteVal.toLocaleString()} 人次 ｜ 本 Lab ${labVal.toLocaleString()} 次`;
+        if (pill) pill.textContent = `👁️ 全站瀏覽 ${siteVal.toLocaleString()} 次 ｜ 本頁 ${labVal.toLocaleString()} 次`;
       })
       .catch(() => {
         const pill = document.getElementById('cavedu-visit-pill');
-        if (pill) pill.textContent = '👥 本機體驗模式';
+        if (pill) pill.textContent = '👁️ 瀏覽計數離線';
       });
   })();
 

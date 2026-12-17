@@ -6,7 +6,7 @@ const LABS = [
     group: 'systems',
     tags: ['A*', 'Canvas 2D', 'USD Export'],
     desc: '輸入中英文描述建立智慧倉庫，即時觀察多台自主移動機器人導航、LiDAR 掃描與動態避障。',
-    href: 'worldforge/index.html'
+    href: 'worldforge/index.html?mode=world'
   },
   {
     id: 'asset',
@@ -14,8 +14,8 @@ const LABS = [
     category: '資產與物理',
     group: 'systems',
     tags: ['Three.js', 'Rapier WASM', 'GLB/STL'],
-    desc: '匯入 3D 模型或以照片近似生成容器，配置質量、摩擦係數與碰撞體並測試剛體物理。',
-    href: 'worldforge/index.html'
+    desc: '進入 WorldForge 剛體資產分頁，匯入模型並測試質量、摩擦係數與碰撞體物理。',
+    href: 'worldforge/index.html?mode=asset'
   },
   {
     id: 'lab01',
@@ -502,8 +502,8 @@ function resourceLinks(id) {
   const n = NVIDIA_REFS[id] || ['Isaac Sim 原廠文件（延伸學習）', 'https://docs.isaacsim.omniverse.nvidia.com/latest/index.html'];
   return (
     '<p class="ref-links">' +
-    '<a href="' + c[1] + '" target="_blank" rel="noopener">CAVEDU：' + c[0] + '</a><br>' +
-    '<a href="' + n[1] + '" target="_blank" rel="noopener">NVIDIA：' + n[0] + '</a>' +
+    '<a href="' + c[1] + '" target="_blank" rel="noopener">CAVEDU 相關資源：' + c[0] + '</a><br>' +
+    '<a href="' + n[1] + '" target="_blank" rel="noopener">技術來源：' + n[0] + '</a>' +
     '</p>'
   );
 }
@@ -1529,6 +1529,67 @@ function thumbnail(c, id, t = 0) {
     x.fillStyle = '#e2e8f0';
     x.font = '10px monospace';
     x.fillText('5-STEP SIMREADY · USD/MJCF', 20, 24);
+  } else if (id === 'lab01') {
+    // 3D Physics & Collision: gripper + falling stacked blocks
+    x.fillStyle = '#334155'; x.fillRect(40, 128, 240, 8);
+    x.fillStyle = '#f59e0b'; x.fillRect(110, 96, 32, 32);
+    x.fillStyle = '#38bdf8'; x.fillRect(150, 96, 32, 32);
+    x.fillStyle = '#a9ec70'; x.fillRect(130, 62, 30, 30);
+    x.strokeStyle = '#e2e8f0'; x.lineWidth = 3;
+    x.beginPath(); x.moveTo(145, 22); x.lineTo(145, 42); x.moveTo(124, 42); x.lineTo(166, 42);
+    x.moveTo(124, 42); x.lineTo(124, 62); x.moveTo(166, 42); x.lineTo(166, 62); x.stroke();
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('RAPIER3D · CCD 120HZ', 20, 24);
+  } else if (id === 'leisaac') {
+    // Dual observation camera feed + SO-101 eval leaderboard
+    x.strokeStyle = '#38bdf8'; x.strokeRect(24, 38, 124, 72);
+    x.strokeStyle = '#a9ec70'; x.strokeRect(172, 38, 124, 72);
+    x.fillStyle = '#fb923c'; x.fillRect(74, 72, 22, 22); x.fillRect(222, 68, 26, 26);
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace';
+    x.fillText('FRONT CAM', 44, 54); x.fillText('WRIST CAM', 194, 54);
+    x.fillStyle = '#e2e8f0'; x.fillText('ENVHUB × LEISAAC EVAL', 20, 24);
+  } else if (id === 'world_models') {
+    // 3 Parallel Rollout Trajectories around buzz-wire pylons
+    x.fillStyle = '#f59e0b'; x.fillRect(148, 60, 14, 58); x.fillRect(198, 72, 14, 46);
+    x.strokeStyle = '#f87171'; x.lineWidth = 2; x.beginPath(); x.moveTo(56, 112); x.lineTo(155, 84); x.stroke();
+    x.strokeStyle = '#a9ec70'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(56, 112); x.bezierCurveTo(110, 24, 210, 24, 268, 112); x.stroke();
+    x.strokeStyle = '#38bdf8'; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(56, 112); x.bezierCurveTo(130, 46, 200, 46, 268, 112); x.stroke();
+    x.setLineDash([]); x.fillStyle = '#d8b4fe'; x.font = '10px monospace'; x.fillText('V-JEPA 2 × COSMOS 3-ROLLOUT', 20, 24);
+  } else if (id === 'parallel_rl') {
+    // 256-Duck Grid Wall
+    for (let r = 0; r < 5; r++) {
+      for (let c2 = 0; c2 < 11; c2++) {
+        x.fillStyle = (r * 11 + c2) % 7 === 0 ? '#ef4444' : '#a9ec70';
+        x.fillRect(28 + c2 * 24, 36 + r * 18, 16, 12);
+      }
+    }
+    x.fillStyle = '#d8b4fe'; x.font = '10px monospace'; x.fillText('256 ENVS · REWARD HACKING DEMO', 20, 24);
+  } else if (id === 'beat_party') {
+    // 4-Robot Concert Stage + Audio Spectrum Bars
+    const cols = ['#38bdf8', '#a9ec70', '#f59e0b', '#ec4899'];
+    for (let i = 0; i < 4; i++) {
+      x.strokeStyle = cols[i]; x.lineWidth = 2;
+      x.beginPath(); x.ellipse(62 + i * 65, 116, 22, 8, 0, 0, Math.PI * 2); x.stroke();
+      const bh = 22 + Math.abs(Math.sin(phase + i * 0.9)) * 34;
+      x.fillStyle = cols[i]; x.fillRect(52 + i * 65, 108 - bh, 20, bh);
+    }
+    x.fillStyle = '#f8fafc'; x.font = '10px monospace'; x.fillText('4-ROBOT BEAT PARTY · FFT', 20, 24);
+  } else if (id === 'xlerobot') {
+    // Dual SO-101 First-Person POV + Household Targets
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 2; x.strokeRect(22, 34, 276, 98);
+    x.strokeStyle = '#facc15'; x.lineWidth = 5;
+    x.beginPath(); x.moveTo(48, 126); x.lineTo(108, 86); x.lineTo(132, 74); x.stroke();
+    x.beginPath(); x.moveTo(272, 126); x.lineTo(212, 86); x.lineTo(188, 74); x.stroke();
+    x.fillStyle = '#a9ec70'; x.beginPath(); x.arc(160, 72, 10, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('XLEROBOT 1ST-PERSON DUAL ARM', 20, 24);
+  } else if (id === 'mug_haptics') {
+    // 3D Ceramic Mug + D-Handle + Contact Pressure Halo
+    x.fillStyle = '#e2e8f0'; x.fillRect(126, 48, 52, 66);
+    x.fillStyle = '#0284c7'; x.fillRect(126, 58, 52, 12);
+    x.strokeStyle = '#e2e8f0'; x.lineWidth = 6;
+    x.beginPath(); x.arc(180, 80, 16, -Math.PI / 2, Math.PI / 2); x.stroke();
+    x.strokeStyle = '#34d399'; x.lineWidth = 2;
+    x.beginPath(); x.arc(124, 82, 14, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('MUG PSEUDO-HAPTICS · 2-HANDS', 20, 24);
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';

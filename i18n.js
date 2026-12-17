@@ -1045,7 +1045,10 @@
   }
 
   function mountToggleButton() {
-    injectStyles();
+    // Disabled until full bilingual translation coverage is complete (avoid half-baked EN toggle)
+    const oldBtn = document.getElementById('lang-toggle');
+    if (oldBtn) oldBtn.remove();
+    return;
     let btn = document.getElementById('lang-toggle');
     if (!btn) {
       btn = document.createElement('button');

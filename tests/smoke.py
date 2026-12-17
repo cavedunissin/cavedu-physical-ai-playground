@@ -56,6 +56,7 @@ STANDALONE_PAGES = [
     ("parallel-rl.html", "#run"),
     ("beat-party.html", "#play-beat"),
     ("xlerobot.html", "#camera"),
+    ("mug-haptics.html", "#btn-webcam"),
     ("worldforge/index.html", "#generate"),
 ]
 

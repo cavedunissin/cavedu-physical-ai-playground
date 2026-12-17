@@ -131,7 +131,7 @@ const state = {
 
 // --- Camera Presets ---
 const CAMERA_VIEWS = {
-  stage: { pos: [0.0, 1.05, 2.38], target: [0.0, 0.28, 0.08] },
+  stage: { pos: [0.0, 1.22, 2.95], target: [0.0, 0.28, 0.06] },
   duck:  { pos: [0.22, 0.42, 0.92], target: [0.0, 0.24, 0.24] },
   dj:    { pos: [0.95, 0.56, 1.12], target: [0.46, 0.30, 0.50] },
   orbit: { pos: [0.0, 1.12, 2.32], target: [0.0, 0.28, 0.06] }
