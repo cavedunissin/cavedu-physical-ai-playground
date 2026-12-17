@@ -49,9 +49,9 @@ const MENAGERIE_BASE = 'https://raw.githubusercontent.com/google-deepmind/mujoco
 
 const ROBOT_CONFIG = {
   atlas: {
-    name: 'Unitree G1 官方模型',
-    archName: 'Whole-Body MPC (Atlas 風格)',
-    consoleTitle: 'Unitree G1 · Whole-Body MPC',
+    name: 'Boston Dynamics · Electric Atlas',
+    archName: 'Whole-Body MPC (G1 開源結構演示)',
+    consoleTitle: 'Electric Atlas · Whole-Body MPC',
     pill: 'WHOLE-BODY MPC',
     pillClass: '',
     hudLabel: 'UNITREE G1 · Whole-Body MPC (500 Hz)',
@@ -88,9 +88,9 @@ const ROBOT_CONFIG = {
     }
   },
   figure: {
-    name: 'Apptronik Apollo 官方模型',
-    archName: 'Helix S2+S1 VLA (Figure 風格)',
-    consoleTitle: 'Apptronik Apollo · Helix VLA',
+    name: 'Figure AI · Figure 02 × Helix',
+    archName: 'Helix S2+S1 VLA (Apollo 開源結構演示)',
+    consoleTitle: 'Figure 02 · Helix VLA',
     pill: 'S2 7Hz + S1 200Hz',
     pillClass: 'figure',
     hudLabel: 'APOLLO · Helix S2+S1 VLA',
@@ -126,9 +126,9 @@ const ROBOT_CONFIG = {
     }
   },
   optimus: {
-    name: 'Unitree H1 官方模型',
-    archName: 'E2E Vision NN (Optimus 風格)',
-    consoleTitle: 'Unitree H1 · E2E Vision NN',
+    name: 'Tesla AI · Optimus Gen 2',
+    archName: 'E2E Vision NN (H1 開源結構演示)',
+    consoleTitle: 'Optimus Gen 2 · E2E Vision NN',
     pill: 'E2E NEURAL NET',
     pillClass: 'optimus',
     hudLabel: 'UNITREE H1 · 100 Hz E2E Vision',

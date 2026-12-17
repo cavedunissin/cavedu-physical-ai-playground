@@ -352,6 +352,69 @@ obstaclePylon.add(pylonBase, pylonBody, pylonStripe, pylonBeacon, pylonWarnRing,
 obstaclePylon.position.set(state.pylonX, 0, state.pylonZ);
 scene.add(obstaclePylon);
 
+// Extra Buzz-Wire / Slalom Obstacle Pylons for multi-obstacle presets
+const extraPylonsGroup = new THREE.Group();
+scene.add(extraPylonsGroup);
+const extraPylons = [];
+for (let i = 0; i < 3; i++) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.026, 0.032, 0.012, 20),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.6 })
+  );
+  base.position.y = 0.006;
+  const col = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.016, 0.145, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.2 })
+  );
+  col.position.y = 0.084;
+  col.castShadow = true;
+  const ringTop = new THREE.Mesh(
+    new THREE.TorusGeometry(0.022, 0.0035, 10, 24),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  );
+  ringTop.rotation.x = Math.PI / 2;
+  ringTop.position.y = 0.16;
+  g.add(base, col, ringTop);
+  g.visible = false;
+  extraPylonsGroup.add(g);
+  extraPylons.push(g);
+}
+
+function applyObstacleArenaPreset(preset) {
+  extraPylons.forEach(p => { p.visible = false; });
+  if (preset === 'wire_s') {
+    state.pylonX = 0.205; state.pylonZ = -0.025; state.pylonHeightScale = 1.05;
+    const pts = [[0.145, 0.055, 1.0], [0.255, 0.045, 1.1], [0.185, 0.105, 0.95]];
+    pts.forEach(([x, z, hs], idx) => {
+      extraPylons[idx].visible = true;
+      extraPylons[idx].position.set(x, 0, z);
+      extraPylons[idx].scale.set(1, hs, 1);
+    });
+    if (statusEl) statusEl.textContent = '⚡ 電流急急棒 S 型窄道：4 根感應柱交錯阻擋，考驗 World Model 避障規劃！';
+  } else if (preset === 'slit') {
+    state.pylonX = 0.185; state.pylonZ = 0.03; state.pylonHeightScale = 1.2;
+    const pts = [[0.255, 0.03, 1.2], [0.220, -0.095, 0.9]];
+    pts.forEach(([x, z, hs], idx) => {
+      extraPylons[idx].visible = true;
+      extraPylons[idx].position.set(x, 0, z);
+      extraPylons[idx].scale.set(1, hs, 1);
+    });
+    if (statusEl) statusEl.textContent = '🧱 雙門狹縫：夾爪必須從窄縫中精準穿過或高弧越過！';
+  } else if (preset === 'forest') {
+    state.pylonX = 0.215; state.pylonZ = 0.02; state.pylonHeightScale = 1.1;
+    const pts = [[0.155, -0.05, 0.95], [0.265, -0.04, 1.05], [0.165, 0.095, 1.15]];
+    pts.forEach(([x, z, hs], idx) => {
+      extraPylons[idx].visible = true;
+      extraPylons[idx].position.set(x, 0, z);
+      extraPylons[idx].scale.set(1, hs, 1);
+    });
+    if (statusEl) statusEl.textContent = '🌪️ 密集樁陣：4 柱包圍測試，比較 3 條平行宇宙誰能零碰撞達標！';
+  } else {
+    state.pylonX = 0.215; state.pylonZ = 0.03; state.pylonHeightScale = 1.0;
+  }
+}
+
 // 4. Glowing Drag / Hover Highlight Ring on Tabletop
 const dragRingGroup = new THREE.Group();
 dragRingGroup.visible = false;
@@ -1782,9 +1845,7 @@ if (pylonHSlider) {
 document.querySelectorAll('.pylon-presets .mini-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const preset = btn.dataset.pylon;
-    if (preset === 'center') { state.pylonX = 0.215; state.pylonZ = 0.03; state.pylonHeightScale = 1.0; }
-    else if (preset === 'near') { state.pylonX = 0.165; state.pylonZ = 0.02; state.pylonHeightScale = 0.90; }
-    else if (preset === 'offset') { state.pylonX = 0.235; state.pylonZ = 0.075; state.pylonHeightScale = 1.15; }
+    applyObstacleArenaPreset(preset);
     document.querySelectorAll('.pylon-presets .mini-btn').forEach(b => b.classList.toggle('is-active', b === btn));
     syncPylonFromState();
   });

@@ -350,6 +350,12 @@ async function loadOfficialSO101() {
   const entries = await Promise.all(
     [...uniqueFiles].map(async file => {
       const geo = await loader.loadAsync(SO101_ASSETS + file);
+      geo.computeBoundingBox();
+      const bbSize = new THREE.Vector3();
+      geo.boundingBox?.getSize(bbSize);
+      if (Math.max(bbSize.x, bbSize.y, bbSize.z) > 1.5) {
+        geo.scale(0.001, 0.001, 0.001);
+      }
       geo.computeVertexNormals();
       return [file, geo];
     })

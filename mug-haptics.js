@@ -97,6 +97,93 @@ scene.add(grid);
 const mugRoot = new THREE.Group();
 scene.add(mugRoot);
 
+// Shattered Ceramic Shards System (Dent on medium impact, Shatter on heavy impact!)
+const shatterGroup = new THREE.Group();
+scene.add(shatterGroup);
+let mugHp = 100;
+let isShattered = false;
+const shards = [];
+
+function clearShards() {
+  while (shatterGroup.children.length) shatterGroup.remove(shatterGroup.children[0]);
+  shards.length = 0;
+  isShattered = false;
+  mugHp = 100;
+  mugRoot.visible = true;
+}
+
+function dentMugAtImpact(impulse) {
+  mugHp = Math.max(0, mugHp - Math.round(impulse * 22));
+  const impactAngle = Math.random() * Math.PI * 2;
+  const ix = Math.cos(impactAngle) * 0.04;
+  const iz = Math.sin(impactAngle) * 0.04;
+  const iy = 0.02 + Math.random() * 0.06;
+  const dentDepth = THREE.MathUtils.clamp(impulse * 0.0045, 0.004, 0.014);
+  mugRoot.traverse((n) => {
+    if (!n.isMesh || !n.geometry?.attributes?.position) return;
+    const pos = n.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+      const d = Math.hypot(vx - ix, vy - iy, vz - iz);
+      if (d < 0.036) {
+        const w = (1 - d / 0.036);
+        const rXZ = Math.max(0.001, Math.hypot(vx, vz));
+        pos.setX(i, vx - (vx / rXZ) * dentDepth * w);
+        pos.setZ(i, vz - (vz / rXZ) * dentDepth * w);
+      }
+    }
+    pos.needsUpdate = true;
+    n.geometry.computeVertexNormals();
+  });
+  statusMsg.textContent = `💥 撞擊力道過大（衝量 ${impulse.toFixed(1)}）！杯身已凹陷，剩餘耐久 ${mugHp}%`;
+}
+
+function playCeramicShatter() {
+  unlockAudio();
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  for (let i = 0; i < 6; i++) {
+    setTimeout(() => playCeramicImpact(1.2 + Math.random() * 1.1), i * 32);
+  }
+}
+
+function shatterMug(origin) {
+  if (isShattered) return;
+  isShattered = true;
+  mugHp = 0;
+  mugRoot.visible = false;
+  physState = 'IDLE';
+  grabbingHandId = -1;
+  mouseGrab = false;
+  applyMugHighlight('none', 0);
+  playCeramicShatter();
+  triggerShake(3.2, shakeIntensity);
+
+  const shardMats = [
+    new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, roughness: 0.25, clearcoat: 0.6, side: THREE.DoubleSide }),
+    new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.22, clearcoat: 0.7, side: THREE.DoubleSide })
+  ];
+  for (let i = 0; i < 18; i++) {
+    const geo = new THREE.TetrahedronGeometry(0.014 + Math.random() * 0.014, 0);
+    geo.scale(1.4, 0.35, 1.1);
+    const mesh = new THREE.Mesh(geo, shardMats[i % 5 === 0 ? 1 : 0]);
+    mesh.castShadow = true;
+    mesh.position.set(
+      origin.x + (Math.random() - 0.5) * 0.06,
+      Math.max(0.02, origin.y + 0.03 + Math.random() * 0.06),
+      origin.z + (Math.random() - 0.5) * 0.06
+    );
+    const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.5;
+    const spd = 0.55 + Math.random() * 1.1;
+    shatterGroup.add(mesh);
+    shards.push({
+      mesh,
+      vel: new THREE.Vector3(Math.cos(ang) * spd, 0.6 + Math.random() * 1.1, Math.sin(ang) * spd),
+      rot: new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14)
+    });
+  }
+  statusMsg.textContent = '💥 馬克杯摔破了！請點擊「↺ 復原初始場景」換一個新杯子！';
+}
+
 // Contact / Hover / Grabbed Highlight Halo on tabletop + mug emissive helper
 const contactHaloMat = new THREE.MeshBasicMaterial({
   color: 0x38bdf8,
@@ -562,8 +649,14 @@ function stepPhysics(dt) {
       mugRoot.position.y = 0;
       mugVel.y = 0;
       if (sp > 0.35) {
-        triggerShake(sp * massFactor, shakeIntensity);
-        playCeramicImpact(sp * massFactor);
+        const imp = sp * massFactor;
+        triggerShake(imp, shakeIntensity);
+        playCeramicImpact(imp);
+        if (imp >= 2.8) shatterMug(mugRoot.position);
+        else if (imp >= 1.55) {
+          dentMugAtImpact(imp);
+          if (mugHp <= 0) shatterMug(mugRoot.position);
+        }
       }
     }
     const spdXZ = Math.hypot(mugVel.x, mugVel.z);
@@ -586,6 +679,16 @@ function stepPhysics(dt) {
         const imp = sp * massFactor;
         triggerShake(imp, shakeIntensity);
         playCeramicImpact(imp);
+        if (imp >= 2.8) {
+          shatterMug(mugRoot.position);
+          return;
+        } else if (imp >= 1.55) {
+          dentMugAtImpact(imp);
+          if (mugHp <= 0) {
+            shatterMug(mugRoot.position);
+            return;
+          }
+        }
         mugVel.y = sp * 0.26;
         mugVel.x *= 0.62;
         mugVel.z *= 0.62;
@@ -604,15 +707,17 @@ function stepPhysics(dt) {
     }
   }
 
-  hudState.textContent = physState === 'GRABBED'
-    ? 'GRABBED · 已抓取高亮中'
-    : physState === 'AIRBORNE'
-      ? 'AIRBORNE · 重力落下中'
-      : maxPressure > 0.01
-        ? 'CONTACT · 接觸壓力感測中'
-        : anyHandNear || mouseHoveringMug
-          ? 'READY · 手部已進入抓取範圍'
-          : 'IDLE · 等待抓取';
+  hudState.textContent = isShattered
+    ? '💥 SHATTERED · 杯子已摔破（請按復原）'
+    : physState === 'GRABBED'
+      ? 'GRABBED · 已抓取高亮中'
+      : physState === 'AIRBORNE'
+        ? 'AIRBORNE · 重力落下中'
+        : maxPressure > 0.01
+          ? 'CONTACT · 接觸壓力感測中'
+          : anyHandNear || mouseHoveringMug
+            ? 'READY · 手部已進入抓取範圍'
+            : `IDLE · 耐久 ${mugHp}%`;
   teleDepth.textContent = activeZ !== null ? `${activeZ.toFixed(2)} m` : '-- m';
   telePinch.textContent = minPinch !== null ? minPinch.toFixed(3) : '--';
   telePressure.textContent = `${Math.round(maxPressure * 100)}%`;
@@ -733,6 +838,7 @@ btnReset.onclick = () => {
 };
 
 function resetToInitialScene() {
+  clearShards();
   // 1. Restore default PBR ceramic mug (even if photo/GLB/USDZ was loaded)
   setMugObject(createCeramicMug(), '內建 PBR 陶瓷杯');
   // 2. Reset camera & orbit target
@@ -760,8 +866,9 @@ function resetToInitialScene() {
 }
 btnDropTest.onclick = () => {
   unlockAudio();
-  mugRoot.position.set(0, 0.28, 0);
-  mugVel.set((Math.random() - 0.5) * 0.25, -0.35, (Math.random() - 0.5) * 0.25);
+  if (isShattered) clearShards();
+  mugRoot.position.set(0, 0.52, 0);
+  mugVel.set((Math.random() - 0.5) * 0.3, -2.6, (Math.random() - 0.5) * 0.3);
   physState = 'AIRBORNE';
 };
 
@@ -828,7 +935,24 @@ function animate() {
   if (appliedShake.lengthSq() > 0) { camera.position.sub(appliedShake); appliedShake.set(0, 0, 0); }
   orbit.update();
   updateHands(pinchThreshold);
-  stepPhysics(dt);
+  if (!isShattered) stepPhysics(dt);
+  // Step shattered shards physics
+  if (shards.length) {
+    shards.forEach((s) => {
+      s.vel.y -= 9.81 * dt;
+      s.mesh.position.addScaledVector(s.vel, dt);
+      s.mesh.rotation.x += s.rot.x * dt;
+      s.mesh.rotation.y += s.rot.y * dt;
+      s.mesh.rotation.z += s.rot.z * dt;
+      if (s.mesh.position.y <= 0.008) {
+        s.mesh.position.y = 0.008;
+        s.vel.y = Math.abs(s.vel.y) * 0.28;
+        s.vel.x *= 0.78;
+        s.vel.z *= 0.78;
+        s.rot.multiplyScalar(0.8);
+      }
+    });
+  }
   if (shakeAmp > 0.00015) {
     shakeTime += dt;
     const env = shakeAmp * Math.exp(-14 * shakeTime);
