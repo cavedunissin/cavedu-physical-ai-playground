@@ -1232,12 +1232,36 @@
 
   const topBanner = document.createElement('div');
   topBanner.style.cssText = 'margin:10px 0 4px;padding:8px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;';
-  topBanner.innerHTML = '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong><span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span>';
+  topBanner.innerHTML = '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong><span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span><span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(148,184,209,.25);color:#7dd3fc;white-space:nowrap">👥 統計載入中…</span>';
   const mainEl = document.querySelector('main');
   const firstBlock = mainEl?.firstElementChild;
   if (mainEl && firstBlock && id !== 'home') {
     firstBlock.after(topBanner);
   }
+
+  // Real cross-visitor counter via Abacus (session-deduped)
+  (() => {
+    const NS = 'cavedu-physical-ai-playground';
+    const hitOrGet = async (key) => {
+      const sKey = 'cavedu_cnt_' + key;
+      const hitBefore = sessionStorage.getItem(sKey);
+      const endpoint = hitBefore ? 'get' : 'hit';
+      const r = await fetch(`https://abacus.jasoncameron.dev/${endpoint}/${NS}/${encodeURIComponent(key)}`);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      if (!hitBefore) sessionStorage.setItem(sKey, '1');
+      return Number(d.value || 0);
+    };
+    Promise.all([hitOrGet('site-total'), hitOrGet('lab-' + id)])
+      .then(([siteVal, labVal]) => {
+        const pill = document.getElementById('cavedu-visit-pill');
+        if (pill) pill.textContent = `👥 全站 ${siteVal.toLocaleString()} 人次 ｜ 本 Lab ${labVal.toLocaleString()} 次`;
+      })
+      .catch(() => {
+        const pill = document.getElementById('cavedu-visit-pill');
+        if (pill) pill.textContent = '👥 本機體驗模式';
+      });
+  })();
 
   const info = document.createElement('section');
   info.className = 'tech-info-panel';

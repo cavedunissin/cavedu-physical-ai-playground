@@ -32,6 +32,56 @@
     if (heroCnt) heroCnt.textContent = String(n);
     if (leadCnt) leadCnt.textContent = String(n);
     if (browseBtn) browseBtn.textContent = `瀏覽全部 ${n} 個實驗 ↓`;
+
+    // Live cross-visitor counter & Popular Labs Spotlight
+    const NS = 'cavedu-physical-ai-playground';
+    const hitOrGet = async (key, allowHit = true) => {
+      const sKey = 'cavedu_cnt_' + key;
+      const hitBefore = sessionStorage.getItem(sKey);
+      const endpoint = (allowHit && !hitBefore) ? 'hit' : 'get';
+      const r = await fetch(`https://abacus.jasoncameron.dev/${endpoint}/${NS}/${encodeURIComponent(key)}`);
+      if (!r.ok) return 0;
+      const d = await r.json();
+      if (allowHit && !hitBefore) sessionStorage.setItem(sKey, '1');
+      return Number(d.value || 0);
+    };
+
+    hitOrGet('site-total', true).then((val) => {
+      const vc = document.getElementById('hero-visit-count');
+      if (vc && val > 0) vc.textContent = val.toLocaleString();
+    }).catch(() => {});
+
+    const popularGrid = document.getElementById('popular-grid');
+    if (popularGrid) {
+      const candidateIds = [
+        'xlerobot', 'gemini', 'mug_haptics', 'so101', 'microduck',
+        'quadruped', 'world_models', 'parallel_rl', 'beat_party', 'simready_pipeline'
+      ];
+      const candidates = candidateIds.map(id => LABS.find(l => l.id === id)).filter(Boolean);
+      const renderPopular = (ranked) => {
+        const medals = ['🥇 TOP 1', '🥈 TOP 2', '🥉 TOP 3', '🔥 TOP 4'];
+        popularGrid.innerHTML = ranked.slice(0, 4).map((item, idx) => {
+          const countTxt = item.count > 0 ? `👥 ${item.count.toLocaleString()} 人次操作` : '🌟 精選熱門推薦';
+          return `<a href="${item.lab.href}" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px 16px;border-radius:12px;background:rgba(17,27,38,.86);border:1px solid rgba(56,189,248,.3);text-decoration:none;color:var(--fg);transition:transform .15s,border-color .15s">` +
+            `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">` +
+              `<span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fbbf24">${medals[idx] || '🔥 HOT'}</span>` +
+              `<span style="font-family:var(--font-mono);font-size:11px;color:#7dd3fc">${countTxt}</span>` +
+            `</div>` +
+            `<strong style="font-size:15px;line-height:1.35">${item.lab.name}</strong>` +
+            `<span style="font-size:12px;color:var(--muted);line-height:1.45">${item.lab.desc.slice(0, 56)}…</span>` +
+            `<span style="font-size:12px;font-weight:700;color:var(--accent)">立即體驗 ↗</span>` +
+          `</a>`;
+        }).join('');
+      };
+      // Render initial order immediately, then sort by real live counts
+      renderPopular(candidates.slice(0, 4).map(lab => ({ lab, count: 0 })));
+      Promise.all(
+        candidates.map(async (lab) => ({ lab, count: await hitOrGet('lab-' + lab.id, false).catch(() => 0) }))
+      ).then((items) => {
+        items.sort((a, b) => b.count - a.count);
+        renderPopular(items);
+      }).catch(() => {});
+    }
   }
 
   // ---------------------------------------------------------------------------
