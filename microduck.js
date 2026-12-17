@@ -167,7 +167,7 @@ obstacleCone.userData.semClass = 'obstacle';
 scene.add(obstacleCone);
 
 floor.userData.semClass = 'floor';
-basePad.userData.semClass = 'floor';
+originRing.userData.semClass = 'floor';
 
 // --- Robot Hierarchy Root ---
 // robotRoot: world position (posX, 0, posZ) & heading (yaw), +Z forward, +Y up, +X left
@@ -299,7 +299,7 @@ function computeFootCornersLocal(ankleBody, soleMeshName) {
 }
 
 async function loadOfficialMicroDuck() {
-  if (statusEl) statusEl.textContent = '載入 Pollen Robotics 官方 MicroDuck 3D 模型中…';
+  if (statusEl) statusEl.textContent = '載入 Pollen Robotics 原廠 MicroDuck 3D 模型中…';
   try {
     const [kinResp, gltf] = await Promise.all([
       fetch(KINEMATICS_URL).then(r => {
@@ -435,13 +435,13 @@ async function loadOfficialMicroDuck() {
       applyVisionMode(state.visionMode);
     }
     if (statusEl) {
-      statusEl.textContent = '官方 MicroDuck 3D 模型已就緒：可使用 WASD / 方向鍵或右側控制台操作';
+      statusEl.textContent = '原廠 MicroDuck 3D 模型已就緒：可使用 WASD / 方向鍵或右側控制台操作';
     }
   } catch (err) {
     rigLoadFailed = true;
     console.warn('[MicroDuck] Failed to load official GLB/kinematics:', err);
     if (statusEl) {
-      statusEl.textContent = '無法連線載入官方 MicroDuck 模型，請確認網路連線後重新整理';
+      statusEl.textContent = '無法連線載入原廠 MicroDuck 模型，請確認網路連線後重新整理';
     }
   }
 }
@@ -993,7 +993,7 @@ function triggerEmote(emote) {
     state.marchMode = !state.marchMode;
     state.emote = null;
     state.emoteTimer = 0;
-    statusEl.textContent = state.marchMode ? '原地踏步中：觀察官方 MicroDuck 單雙腳支撐多邊形切換' : '已停止原地踏步';
+    statusEl.textContent = state.marchMode ? '原地踏步中：觀察原廠 MicroDuck 單雙腳支撐多邊形切換' : '已停止原地踏步';
   } else if (emote === 'greet') {
     state.emote = 'greet';
     state.emoteTimer = 2.4;

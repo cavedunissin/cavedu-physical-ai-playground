@@ -225,7 +225,18 @@ function config() {
         s.hDynHipVel += imp * 0.24;
         s.hDynArmVel -= imp * 0.52;
       });
-      note('Unitree G1／Atlas 風格矢狀面人形平衡實驗室：即時計算各肢段質心、整體 CoM 投影、足跟／足尖地面反力（GRF）與踝關節力矩。點按「施加推力擾動」或直接點擊畫布兩側可施加水平衝擊。');
+      note('Unitree G1／H2 矢狀面人形平衡實驗室：即時計算各肢段質心、整體 CoM 投影、足跟／足尖地面反力（GRF）與踝關節力矩。點按「施加推力擾動」或點擊畫布兩側施加衝擊；也可切換至 3D Unitree G1 / H1 展示館體驗全身運動學。');
+      {
+        const ctrls = document.querySelector('.stage-toolbar .controls');
+        if (ctrls && !document.getElementById('btn-g1-3d')) {
+          const link = document.createElement('a');
+          link.id = 'btn-g1-3d';
+          link.className = 'btn secondary';
+          link.href = 'humanoid-arena.html';
+          link.textContent = '🤖 切換 3D Unitree G1 / H1 模型 ↗';
+          ctrls.append(link);
+        }
+      }
       c.onpointerdown = e => {
         const pt = pos(e);
         const dir = pt.x < 400 ? 1 : -1;
@@ -906,6 +917,7 @@ function drawHumanLab(dt) {
   // Torso, Backpack Battery, and Sculpted Head
   drawTorsoAndBackpack();
   drawHead();
+  text(42, 42, 'UNITREE G1 / H2 CLASS · 35 KG', '#7dd3fc', '700 11px "JetBrains Mono", monospace', 'left');
 
   // Near-side leg (bright metallic-charcoal + cyan accents)
   drawFoot(ank.x, ank.y, false);

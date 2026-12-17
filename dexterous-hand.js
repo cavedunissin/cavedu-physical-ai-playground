@@ -65,6 +65,9 @@ const state = {
   manualSplayRad: 0.0,
   teleopActive: false,
   prevModeBeforeTeleop: 'reorient',
+  teleopCurl: 0,
+  teleopTargetQuat: new THREE.Quaternion(),
+  teleopOffset: new THREE.Vector3(),
   teleopJoints: {
     thumb:  [1.02, 0.72, 0.70, 0.85],
     index:  [-0.18, 0.68, 0.92, 0.78],
@@ -859,6 +862,14 @@ function updateManipulation(dt) {
     }
   }
 
+  // In Hand-Teleop mode, when fingers curl / close around the cube, rotate & lift cube with user's wrist!
+  if (state.mode === 'teleop' && state.teleopActive) {
+    const gripStrength = clamp((state.teleopCurl - 0.28) / 0.45, 0, 1);
+    if (gripStrength > 0.05) {
+      cubeQuat.slerp(state.teleopTargetQuat, Math.min(1, dt * (3.5 + gripStrength * 7.5)));
+    }
+  }
+
   const slipSag = state.slipAmount * 0.009;
   const slipJitterX = state.slipAmount * Math.sin(state.phase * 28) * 0.0022;
   const slipJitterZ = state.slipAmount * Math.cos(state.phase * 23) * 0.0022;
@@ -866,10 +877,14 @@ function updateManipulation(dt) {
     ? Math.sin(clamp(flipProgress, 0, 1) * Math.PI) * 0.0055
     : 0.002 * Math.sin(state.phase * 1.4);
 
+  const tx = state.mode === 'teleop' && state.teleopActive ? state.teleopOffset.x : 0;
+  const tz = state.mode === 'teleop' && state.teleopActive ? state.teleopOffset.z : 0;
+  const ty = state.mode === 'teleop' && state.teleopActive ? state.teleopOffset.y : 0;
+
   cubeMesh.position.set(
-    CUBE_HOME_POS.x + slipJitterX,
-    CUBE_HOME_POS.y + liftY - slipSag,
-    CUBE_HOME_POS.z + slipJitterZ
+    CUBE_HOME_POS.x + slipJitterX + tx,
+    CUBE_HOME_POS.y + liftY - slipSag + ty,
+    CUBE_HOME_POS.z + slipJitterZ + tz
   );
   cubeMesh.quaternion.copy(cubeQuat);
   if (state.mode === 'grasp') {
@@ -1421,19 +1436,25 @@ function retargetMediaPipeToAllegro(lm) {
   const rngSplay = clamp((vecDot(rngDir, palmLat) - vecDot(midDir, palmLat)) * 1.35, -0.42, 0.42);
 
   // Index (5-6-7-8), Middle (9-10-11-12), Ring (13-14-15-16)
+  // Combine 3D joint angle + tip-to-wrist proximity ratio so front-facing fist/pinch closes cleanly!
   const mapThreeJointFinger = (mcp, pip, dip, tip, j0Target) => {
-    const j1 = clamp(jointBendRad(lm, 0, mcp, pip) * 1.25 - 0.12, -0.196, 1.61);
-    const j2 = clamp(jointBendRad(lm, mcp, pip, dip) * 1.18, -0.174, 1.709);
-    const j3 = clamp(jointBendRad(lm, pip, dip, tip) * 1.15, -0.227, 1.618);
+    const tipClose = clamp((1.95 - dist3(0, tip) / palmScale) / 0.95, 0, 1);
+    const j1Ang = jointBendRad(lm, 0, mcp, pip) * 1.25 - 0.12;
+    const j2Ang = jointBendRad(lm, mcp, pip, dip) * 1.18;
+    const j3Ang = jointBendRad(lm, pip, dip, tip) * 1.15;
+    const j1 = clamp(Math.max(j1Ang, tipClose * 1.28), -0.196, 1.61);
+    const j2 = clamp(Math.max(j2Ang, tipClose * 1.38), -0.174, 1.709);
+    const j3 = clamp(Math.max(j3Ang, tipClose * 1.15), -0.227, 1.618);
     return [clamp(j0Target, -0.47, 0.47), j1, j2, j3];
   };
 
   // Thumb (1-2-3-4): opposition toward palm + CMC/MCP/IP flexion
   const thumbOppDist = dist3(4, 13) / palmScale;
-  const thj0 = clamp(1.38 - thumbOppDist * 0.65, 0.263, 1.396);
-  const thj1 = clamp(jointBendRad(lm, 0, 1, 2) * 1.15, -0.105, 1.163);
-  const thj2 = clamp(jointBendRad(lm, 1, 2, 3) * 1.35, -0.189, 1.644);
-  const thj3 = clamp(jointBendRad(lm, 2, 3, 4) * 1.35, -0.162, 1.719);
+  const thumbTipClose = clamp((1.45 - dist3(4, 9) / palmScale) / 0.65, 0, 1);
+  const thj0 = clamp(1.38 - thumbOppDist * 0.65 + thumbTipClose * 0.35, 0.263, 1.396);
+  const thj1 = clamp(Math.max(jointBendRad(lm, 0, 1, 2) * 1.15, thumbTipClose * 0.92), -0.105, 1.163);
+  const thj2 = clamp(Math.max(jointBendRad(lm, 1, 2, 3) * 1.35, thumbTipClose * 1.15), -0.189, 1.644);
+  const thj3 = clamp(Math.max(jointBendRad(lm, 2, 3, 4) * 1.35, thumbTipClose * 1.12), -0.162, 1.719);
 
   const next = {
     thumb:  [thj0, thj1, thj2, thj3],
@@ -1453,7 +1474,22 @@ function retargetMediaPipeToAllegro(lm) {
     }
     curlSum += (cur[1] + cur[2] + cur[3]) / 4.2;
   }
-  return clamp(curlSum / 4, 0, 1);
+  const avgCurl = clamp(curlSum / 4, 0, 1);
+  state.teleopCurl = avgCurl;
+
+  // Map user wrist orientation + palm offset into cube target quaternion & gentle lift when closed
+  const palmRoll = clamp((lm[5].y - lm[17].y) * 4.2, -1.35, 1.35);
+  const palmPitch = clamp((0.5 - lm[9].y) * 2.6, -1.1, 1.1);
+  const palmYaw = clamp((0.5 - lm[9].x) * 3.2, -1.4, 1.4);
+  state.teleopTargetQuat.setFromEuler(new THREE.Euler(palmPitch, palmYaw, palmRoll, 'YXZ'));
+
+  const gripLift = clamp((avgCurl - 0.3) / 0.5, 0, 1);
+  const tgtX = clamp((0.5 - lm[9].x) * 0.045, -0.025, 0.025) * gripLift;
+  const tgtY = gripLift * 0.014;
+  const tgtZ = clamp((0.5 - lm[9].y) * 0.035, -0.02, 0.02) * gripLift;
+  state.teleopOffset.lerp(new THREE.Vector3(tgtX, tgtY, tgtZ), 0.22);
+
+  return avgCurl;
 }
 
 function stopCamera() {

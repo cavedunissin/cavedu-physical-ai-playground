@@ -77,7 +77,7 @@ const LABS = [
   },
   {
     id: 'human',
-    name: '人形機器人實驗',
+    name: 'Unitree G1 / H2 人形機器人平衡實驗',
     category: '平衡',
     group: 'robotics',
     tags: ['COM Projection', 'Statics'],

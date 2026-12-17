@@ -124,13 +124,30 @@ for (const [w, h, d, x, y, z] of wallSpec) {
   trayGroup.add(wall);
 }
 
+const trayAccentMat = new T.MeshBasicMaterial({ color: 0xa9ec70, transparent: true, opacity: 0.45, side: T.DoubleSide });
 const trayAccent = new T.Mesh(
   new T.RingGeometry(0.11, 0.128, 48),
-  new T.MeshBasicMaterial({ color: 0xa9ec70, transparent: true, opacity: 0.45, side: T.DoubleSide })
+  trayAccentMat
 );
 trayAccent.rotation.x = -Math.PI / 2;
 trayAccent.position.y = 0.0155;
 trayGroup.add(trayAccent);
+
+// Handedness toggle (Right / Left hand UMI gripper orientation & X-mapping)
+let handedness = 'right';
+const handToggleBtn = $('handedness-toggle');
+if (handToggleBtn) {
+  handToggleBtn.addEventListener('click', () => {
+    handedness = handedness === 'right' ? 'left' : 'right';
+    wristStrap.scale.x = handedness === 'left' ? -1.0 : 1.0;
+    handToggleBtn.textContent = handedness === 'left' ? '🖐️ 左手模式' : '🖐️ 右手模式';
+    if ($('camstatus')) {
+      $('camstatus').textContent = handedness === 'left'
+        ? '已切換為左手慣用手（X 軸鏡像＋腕帶左側配置）'
+        : '已切換為右手慣用手（預設右側配置）';
+    }
+  });
+}
 
 // Pickup zone subtle ring on left
 const pickupRing = new T.Mesh(
@@ -895,7 +912,8 @@ $('camera').onclick = async () => {
             drawHandOverlay(p, v, pinchRatio);
 
             // Map mirrored palm (landmark 9) to UMI X/Y/Z and pinch to gripper width
-            const targetX = clamp((0.5 - p[9].x) * 1.1, -0.55, 0.55);
+            const handDir = handedness === 'left' ? -1 : 1;
+            const targetX = clamp((0.5 - p[9].x) * 1.1 * handDir, -0.55, 0.55);
             const targetY = clamp((0.88 - p[9].y) * 0.72, 0.08, 0.60);
             const targetZ = clamp((palmSize - 0.22) * -1.4, -0.32, 0.32);
             const targetW = clamp(((pinchRatio - 0.16) / 0.72) * 85, 6, 85);
@@ -1109,6 +1127,7 @@ function stepSim(dt, now) {
     state.holding = null;
   }
 
+  let anyPlacedInTray = false;
   for (const item of pickables) {
     if (item.held) {
       item.mesh.position.lerp(tcpWorld, 0.45);
@@ -1117,6 +1136,7 @@ function stepSim(dt, now) {
       const inTray =
         Math.abs(item.mesh.position.x - TRAY_POS.x) < 0.145 &&
         Math.abs(item.mesh.position.z - TRAY_POS.z) < 0.145;
+      if (inTray) anyPlacedInTray = true;
       const floorY = (inTray ? 0.014 : 0.0) + item.halfH;
       if (item.mesh.position.y > floorY + 0.001) {
         item.velY -= 9.8 * dt;
@@ -1130,6 +1150,18 @@ function stepSim(dt, now) {
         item.velY = 0;
       }
     }
+  }
+
+  // Light up target tray ring brightly when a cube is correctly placed inside!
+  if (anyPlacedInTray) {
+    trayAccentMat.color.setHex(0x34d399);
+    trayAccentMat.opacity = 0.85 + 0.15 * Math.sin(now * 0.008);
+    const pulse = 1.04 + 0.05 * Math.sin(now * 0.008);
+    trayAccent.scale.set(pulse, pulse, 1);
+  } else {
+    trayAccentMat.color.setHex(0xa9ec70);
+    trayAccentMat.opacity = 0.42;
+    trayAccent.scale.set(1, 1, 1);
   }
 
   // Update 3D SLAM trajectory ribbon

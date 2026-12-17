@@ -259,6 +259,24 @@ pushArrowGroup.add(pushShaft, pushHead);
 pushArrowGroup.visible = false;
 bodyGroup.add(pushArrowGroup);
 
+// 3D Movement Direction Arrow on ground plane showing heading + velocity
+const moveDirGroup = new THREE.Group();
+const moveArrowMat = new THREE.MeshStandardMaterial({
+  color: 0xa9ec70,
+  emissive: 0x38bdf8,
+  emissiveIntensity: 0.55,
+  roughness: 0.25
+});
+const moveShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 12), moveArrowMat);
+moveShaft.rotation.z = -Math.PI / 2;
+moveShaft.position.set(0.14, 0, 0);
+const moveHead = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.095, 16), moveArrowMat);
+moveHead.rotation.z = -Math.PI / 2;
+moveHead.position.set(0.32, 0, 0);
+moveDirGroup.add(moveShaft, moveHead);
+moveDirGroup.position.set(0.36, 0.025, 0);
+robotRoot.add(moveDirGroup);
+
 // Exact Unitree Go2 leg hierarchy specs from go2.xml (MuJoCo Z-up; quat = [w, x, y, z])
 const LEG_SPECS = [
   {
@@ -466,13 +484,23 @@ const state = {
 const CONTACT_HISTORY_LEN = 180;
 const contactHistory = [];
 
-// Keyboard WASD / Arrow control
+// Keyboard WASD / Arrow control (with Space emergency stop)
 const keys = new Set();
 window.addEventListener('keydown', e => {
-  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
   const k = e.key.toLowerCase();
-  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+    e.preventDefault();
+    if (k === ' ') {
+      state.speed = 0;
+      state.turn = 0;
+      if ($('speed')) $('speed').value = 0;
+      if ($('turn')) $('turn').value = 0;
+      syncSliderOutputs();
+      return;
+    }
     keys.add(k);
+    if (state.gait === 'stand') setGait('trot');
   }
 });
 window.addEventListener('keyup', e => {
@@ -692,6 +720,22 @@ function stepSimulation(dt) {
 
   // Advance gait phase (also step reflexively during strong push recovery!)
   const speedMag = Math.abs(vCmd) + Math.abs(wCmd) * 0.4;
+
+  // Update 3D Movement Direction Arrow
+  if (Math.abs(vCmd) < 0.03 && Math.abs(wCmd) < 0.03) {
+    moveDirGroup.visible = false;
+  } else {
+    moveDirGroup.visible = true;
+    const isReverse = vCmd < -0.02;
+    const yawAngle = (isReverse ? Math.PI : 0) + wCmd * 0.48;
+    moveDirGroup.rotation.y = yawAngle;
+    const dirSign = isReverse ? -1 : 1;
+    moveDirGroup.position.set(dirSign * 0.36, 0.03, -wCmd * 0.12);
+    const arrowLenScale = clamp(0.6 + Math.abs(vCmd) * 0.85, 0.55, 1.65);
+    moveDirGroup.scale.set(arrowLenScale, 1, 1);
+    moveArrowMat.color.setHex(isReverse ? 0xf59e0b : 0xa9ec70);
+    moveArrowMat.emissive.setHex(isReverse ? 0xd97706 : 0x22c55e);
+  }
   const recovering = Math.abs(state.sway) > 0.015 || Math.abs(state.rollDist) > 0.04;
   const activeFreq = state.gait === 'stand'
     ? 0

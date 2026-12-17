@@ -30,7 +30,7 @@
       const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
       applyTheme(next);
     });
-    const nav = document.querySelector('header nav');
+    const nav = document.querySelector('header nav') || document.querySelector('header .header-right');
     if (nav) {
       nav.prepend(btn);
     } else {
@@ -1235,8 +1235,13 @@
   topBanner.innerHTML = '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong><span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span><span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(148,184,209,.25);color:#7dd3fc;white-space:nowrap">👥 統計載入中…</span>';
   const mainEl = document.querySelector('main');
   const firstBlock = mainEl?.firstElementChild;
-  if (mainEl && firstBlock && id !== 'home') {
-    firstBlock.after(topBanner);
+  if (mainEl && id !== 'home') {
+    if (getComputedStyle(mainEl).display === 'grid') {
+      topBanner.style.margin = '10px 22px 0';
+      mainEl.before(topBanner);
+    } else if (firstBlock) {
+      firstBlock.after(topBanner);
+    }
   }
 
   // Real cross-visitor counter via Abacus (session-deduped)
@@ -1265,6 +1270,9 @@
 
   const info = document.createElement('section');
   info.className = 'tech-info-panel';
+  if (mainEl && getComputedStyle(mainEl).display === 'grid') {
+    info.style.gridColumn = '1 / -1';
+  }
   info.innerHTML =
     '<h3>技術與模組套件</h3>' +
     execBadgeHtml +

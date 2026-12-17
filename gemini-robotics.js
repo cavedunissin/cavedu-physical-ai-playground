@@ -2659,6 +2659,83 @@ if (resetBtn) {
   });
 }
 
+// Randomize tabletop props & Drag-and-Drop 3D Scene Objects
+const randBtn = $('randomize-props');
+if (randBtn) {
+  randBtn.addEventListener('click', () => {
+    const spread = activeEmbodiment === 'go2' ? 0.55 : activeEmbodiment === 'microduck' ? 0.24 : 0.19;
+    const keys = Object.keys(SCENE_OBJECTS);
+    keys.forEach((k, idx) => {
+      const entry = SCENE_OBJECTS[k];
+      if (!entry?.obj) return;
+      const angle = (idx / keys.length) * Math.PI * 2 + Math.random() * 0.7;
+      const r = spread * (0.45 + Math.random() * 0.55);
+      entry.obj.position.x = Math.cos(angle) * r;
+      entry.obj.position.z = Math.sin(angle) * r;
+    });
+    if (statusEl) statusEl.textContent = '已隨機重排桌面物體（亦可直接用滑鼠拖拉物體！）';
+  });
+}
+
+(() => {
+  const dragRay = new THREE.Raycaster();
+  const dragNdc = new THREE.Vector2();
+  const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hitPt = new THREE.Vector3();
+  let draggedObj = null;
+  let draggedBaseY = 0;
+
+  const getSceneObjRoot = (hitObj) => {
+    const roots = Object.values(SCENE_OBJECTS).map(v => v?.obj).filter(Boolean);
+    let cur = hitObj;
+    while (cur) {
+      if (roots.includes(cur)) return cur;
+      cur = cur.parent;
+    }
+    return null;
+  };
+
+  canvas.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0) return;
+    const rect = canvas.getBoundingClientRect();
+    dragNdc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    dragRay.setFromCamera(dragNdc, camera);
+    const roots = Object.values(SCENE_OBJECTS).map(v => v?.obj).filter(Boolean);
+    const hits = dragRay.intersectObjects(roots, true);
+    if (hits.length > 0) {
+      const root = getSceneObjRoot(hits[0].object);
+      if (root) {
+        draggedObj = root;
+        draggedBaseY = root.position.y;
+        dragPlane.constant = -draggedBaseY;
+        orbit.enabled = false;
+        canvas.style.cursor = 'grabbing';
+      }
+    }
+  });
+
+  window.addEventListener('pointermove', (ev) => {
+    if (!draggedObj) return;
+    const rect = canvas.getBoundingClientRect();
+    dragNdc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    dragRay.setFromCamera(dragNdc, camera);
+    if (dragRay.ray.intersectPlane(dragPlane, hitPt)) {
+      const maxR = activeEmbodiment === 'go2' ? 0.95 : 0.36;
+      draggedObj.position.x = Math.max(-maxR, Math.min(maxR, hitPt.x));
+      draggedObj.position.z = Math.max(-maxR, Math.min(maxR, hitPt.z));
+      draggedObj.position.y = draggedBaseY;
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (draggedObj) {
+      draggedObj = null;
+      orbit.enabled = true;
+      canvas.style.cursor = '';
+    }
+  });
+})();
+
 if (apiKeyInput) {
   apiKeyInput.addEventListener('input', () => {
     const hasKey = apiKeyInput.value.trim().length > 0;
