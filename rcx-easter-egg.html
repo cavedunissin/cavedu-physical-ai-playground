@@ -3,22 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>🧱 1999 LEGO RCX 1.0 — CAVEDU 機器人教育的起點 | 隱藏紀念彩蛋</title>
+  <title>🧱 LEGO Mindstorms RCX / NXT / EV3 — CAVEDU 機器人教育演化史 | 隱藏紀念彩蛋</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    .rcx-grid { display:grid; grid-template-columns:1.25fr 0.95fr; gap:18px; align-items:start; margin-top:18px; }
+    .gen-tabs { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:14px 0 6px; }
+    .gen-tab { padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:rgba(15,23,42,.65); color:#cbd5e1; font-family:var(--font-mono); font-size:12px; font-weight:700; cursor:pointer; }
+    .gen-tab.active { background:rgba(250,204,21,.2); border-color:#facc15; color:#fde047; }
+    .rcx-grid { display:grid; grid-template-columns:1.25fr 0.95fr; gap:18px; align-items:start; margin-top:14px; }
     @media (max-width:860px) { .rcx-grid { grid-template-columns:1fr; } }
-    .rcx-stage { position:relative; height:440px; border-radius:16px; border:1px solid rgba(250,204,21,.35); background:radial-gradient(circle at 50% 35%, #1e293b 0%, #091018 100%); overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.5); }
+    .rcx-stage { position:relative; height:460px; border-radius:16px; border:1px solid rgba(250,204,21,.35); background:radial-gradient(circle at 50% 35%, #1e293b 0%, #091018 100%); overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.5); }
     .rcx-stage canvas { width:100%; height:100%; display:block; }
     .rcx-hud { position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; pointer-events:none; flex-wrap:wrap; }
-    .rcx-pill { pointer-events:auto; padding:4px 10px; border-radius:999px; background:rgba(15,23,42,.8); border:1px solid rgba(250,204,21,.45); color:#fde047; font-family:var(--font-mono); font-size:11px; font-weight:700; }
+    .rcx-pill { pointer-events:auto; padding:4px 10px; border-radius:999px; background:rgba(15,23,42,.85); border:1px solid rgba(250,204,21,.45); color:#fde047; font-family:var(--font-mono); font-size:11px; font-weight:700; }
     .rcx-cam-btns { pointer-events:auto; display:flex; gap:6px; }
     .rcx-cam-btns button { padding:4px 9px; font-size:11px; border-radius:8px; }
     .rcx-brick { padding:18px; border-radius:16px; background:linear-gradient(145deg,#facc15,#eab308); border:4px solid #854d0e; box-shadow:0 16px 40px rgba(0,0,0,.45); color:#1c1917; text-align:center; }
     .rcx-lcd { margin:12px 0; padding:14px; border-radius:8px; background:#84a98c; border:4px solid #292524; font-family:var(--font-mono); color:#0f172a; box-shadow:inset 0 3px 8px rgba(0,0,0,.35); }
     .rcx-btns { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
     .rcx-btn { padding:8px 4px; border-radius:8px; border:2px solid #44403c; font-weight:800; font-size:11px; cursor:pointer; color:#fff; }
-    .rcx-code { margin:14px 0 0; padding:14px; border-radius:12px; background:#091018; border:1px solid var(--line); font-family:var(--font-mono); font-size:12.5px; color:#a9ec70; white-space:pre-wrap; line-height:1.5; }
+    .rcx-code { margin:14px 0 0; padding:14px; border-radius:12px; background:#091018; border:1px solid var(--line); font-family:var(--font-mono); font-size:12px; color:#a9ec70; white-space:pre-wrap; line-height:1.5; }
   </style>
 </head>
 <body>
@@ -28,18 +31,24 @@
   </header>
   <main style="max-width:1080px;margin:auto;padding:22px">
     <div style="text-align:center">
-      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.5);color:#fde047;font-family:var(--font-mono);font-size:12px;font-weight:700">🎉 SECRET MILESTONE UNLOCKED · LDraw 76048.dat 原廠級 3D 幾何</span>
-      <h1 style="margin:10px 0">1999 年的 LEGO Mindstorms RCX 1.0 — CAVEDU 機器人教育的起點</h1>
-      <p style="font-size:14.5px;color:var(--muted);line-height:1.7;max-width:760px;margin:0 auto">
-        在還沒有 MuJoCo、VLA、NVIDIA Cosmos 的年代，<strong>1999 年</strong> CAVEDU 教育團隊正是從這顆黃色的 <strong>LEGO Mindstorms RCX 1.0</strong>（Hitachi H8/300 8-bit 微處理器 + 紅外線發射塔 + 6 顆 3 號電池 + AC 電源孔）開始，寫下第一行機器人循跡程式。下方 3D 模型直接載自 <strong>LDraw 零件庫 `76048.dat`（83 個子零件與原語）</strong>，可自由拖曳旋轉檢視！
+      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.5);color:#fde047;font-family:var(--font-mono);font-size:12px;font-weight:700">🎉 10-LAB SECRET MILESTONE · LDraw 原廠零件庫 3D 幾何</span>
+      <h1 style="margin:10px 0">1999 RCX → 2006 NXT → 2013 EV3 — CAVEDU 機器人教育三代傳承</h1>
+      <p style="font-size:14.5px;color:var(--muted);line-height:1.7;max-width:780px;margin:0 auto">
+        <strong>1999 年</strong> CAVEDU 從黃色的 <strong>LEGO Mindstorms RCX 1.0</strong> 踏入機器人教育，一路歷經 <strong>NXT</strong> 與 <strong>EV3</strong>，直到今日的 MuJoCo 與 Physical AI。下方 3D 模型直接載自 <strong>LDraw 零件庫（76048.dat / 53788.dat / 95646c01.dat）</strong>，可自由切換世代或三代同堂旋轉檢視！
       </p>
+      <div class="gen-tabs">
+        <button type="button" class="gen-tab active" data-gen="rcx">🟡 1999 RCX 1.0 (76048.dat)</button>
+        <button type="button" class="gen-tab" data-gen="nxt">⚪ 2006 NXT (53788.dat)</button>
+        <button type="button" class="gen-tab" data-gen="ev3">🔴 2013 EV3 (95646c01.dat)</button>
+        <button type="button" class="gen-tab" data-gen="all">🧱 三代同堂 All 3</button>
+      </div>
     </div>
 
     <div class="rcx-grid">
       <div class="rcx-stage">
         <canvas id="rcx-3d"></canvas>
         <div class="rcx-hud">
-          <span class="rcx-pill" id="rcx-load-pill">⏳ 載入 LDraw 76048.dat...</span>
+          <span class="rcx-pill" id="rcx-load-pill">⏳ 載入 LDraw 零件庫...</span>
           <div class="rcx-cam-btns">
             <button type="button" class="secondary" id="cam-iso">等角</button>
             <button type="button" class="ghost" id="cam-top">俯視</button>
@@ -51,10 +60,10 @@
 
       <div>
         <div class="rcx-brick">
-          <div style="font-weight:900;letter-spacing:.1em;font-size:13px">LEGO MINDSTORMS RCX 1.0 · LCD 模擬器</div>
+          <div id="brick-title" style="font-weight:900;letter-spacing:.08em;font-size:13px">LEGO MINDSTORMS RCX 1.0 (1999)</div>
           <div class="rcx-lcd">
-            <div style="font-size:11px;display:flex;justify-content:space-between"><span>PRGM 1 · A B C</span><span id="rcx-ir">IR ●</span></div>
-            <div id="rcx-screen" style="font-size:26px;font-weight:900;margin:6px 0">1999 · 00</div>
+            <div style="font-size:11px;display:flex;justify-content:space-between"><span id="brick-spec">H8/300 8-bit · 32KB RAM</span><span id="rcx-ir">IR ●</span></div>
+            <div id="rcx-screen" style="font-size:25px;font-weight:900;margin:6px 0">1999 · 00</div>
             <div id="rcx-sub" style="font-size:11px">SENSOR-1: LIGHT 42</div>
           </div>
           <div class="rcx-btns">
@@ -65,7 +74,7 @@
           </div>
         </div>
 
-        <pre class="rcx-code">// 1999 年經典 NQC (Not Quite C) 機器人循跡入門程式
+        <pre class="rcx-code" id="brick-code">// 1999 年經典 NQC (Not Quite C) 機器人循跡入門程式
 task main() {
   SetSensor(SENSOR_1, SENSOR_LIGHT);
   while (true) {
@@ -88,6 +97,33 @@ task main() {
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { LDrawLoader } from 'three/addons/loaders/LDrawLoader.js';
 
+    const GEN_INFO = {
+      rcx: {
+        title: 'LEGO MINDSTORMS RCX 1.0 (1999)',
+        spec: 'H8/300 8-bit · 32KB RAM · IR Tower',
+        screen: '1999 · 00',
+        code: '// 1999 年經典 NQC (Not Quite C) 機器人循跡入門程式\ntask main() {\n  SetSensor(SENSOR_1, SENSOR_LIGHT);\n  while (true) {\n    if (SENSOR_1 < 40) { OnFwd(OUT_A); Off(OUT_C); }\n    else { OnFwd(OUT_C); Off(OUT_A); }\n  }\n}'
+      },
+      nxt: {
+        title: 'LEGO MINDSTORMS NXT (2006)',
+        spec: 'ARM7 32-bit · 64KB RAM · Bluetooth',
+        screen: '2006 · NXT',
+        code: '// 2006 年 NXC (Not eXactly C) NXT 循跡與超音波避障\ntask main() {\n  SetSensorLight(IN_3);\n  SetSensorLowspeed(IN_4);\n  while (SensorUS(IN_4) > 20) {\n    OnFwd(OUT_BC, Sensor(IN_3) < 45 ? 60 : 30);\n  }\n}'
+      },
+      ev3: {
+        title: 'LEGO MINDSTORMS EV3 (2013)',
+        spec: 'ARM9 Linux · 64MB RAM · Wi-Fi / USB',
+        screen: '2013 · EV3',
+        code: '# 2013+ ev3dev Python：在積木主機上直接跑 Linux 與 Python\nfrom ev3dev2.motor import MoveTank, OUTPUT_B, OUTPUT_C\ntank = MoveTank(OUTPUT_B, OUTPUT_C)\ntank.on_for_rotations(50, 50, 2)'
+      },
+      all: {
+        title: 'RCX (1999) × NXT (2006) × EV3 (2013)',
+        spec: '8-bit → ARM7 → ARM9 Linux 演化史',
+        screen: '1999→2013',
+        code: '// 從 32KB RAM 的 8-bit RCX，進化到可跑 Linux 的 EV3，\n// 再到今日的 Jetson Orin 與 Physical AI 世界模型！'
+      }
+    };
+
     const canvas = document.getElementById('rcx-3d');
     const pill = document.getElementById('rcx-load-pill');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -96,46 +132,96 @@ task main() {
     renderer.toneMappingExposure = 1.05;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 2000);
-    camera.position.set(190, 165, 220);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 3000);
+    camera.position.set(220, 190, 260);
 
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.target.set(0, 0, 0);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+    scene.add(new THREE.AmbientLight(0xffffff, 1.4));
     const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
-    keyLight.position.set(180, 280, 200);
+    keyLight.position.set(200, 320, 220);
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.9);
-    fillLight.position.set(-200, 100, -160);
+    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.95);
+    fillLight.position.set(-220, 120, -180);
     scene.add(fillLight);
 
-    const grid = new THREE.GridHelper(320, 16, 0x334155, 0x1e293b);
-    grid.position.y = -48;
+    const grid = new THREE.GridHelper(640, 24, 0x334155, 0x1e293b);
+    grid.position.y = -55;
     scene.add(grid);
 
-    let rcxRoot = null;
+    const stageRoot = new THREE.Group();
+    scene.add(stageRoot);
     let autoSpin = true;
+    const loadedModels = {};
 
     const loader = new LDrawLoader();
     loader.separateObjects = false;
-    loader.preloadMaterials('assets/ldraw/LDConfig.ldr').then(() => {
-      loader.load('assets/ldraw/rcx1.mpd', (group) => {
-        group.rotation.x = Math.PI;
-        const box = new THREE.Box3().setFromObject(group);
-        const center = box.getCenter(new THREE.Vector3());
-        group.position.sub(center);
-        rcxRoot = new THREE.Group();
-        rcxRoot.add(group);
-        scene.add(rcxRoot);
-        const size = box.getSize(new THREE.Vector3());
-        grid.position.y = -size.y * 0.52;
-        pill.textContent = '✓ LDraw 76048.dat (RCX 1.0) 已載入 · 拖曳旋轉';
+
+    function loadMpd(url) {
+      return new Promise((resolve, reject) => {
+        loader.load(url, (group) => {
+          group.rotation.x = Math.PI;
+          const box = new THREE.Box3().setFromObject(group);
+          const center = box.getCenter(new THREE.Vector3());
+          group.position.sub(center);
+          const wrap = new THREE.Group();
+          wrap.add(group);
+          resolve(wrap);
+        }, undefined, reject);
+      });
+    }
+
+    function showGen(gen) {
+      stageRoot.clear();
+      const info = GEN_INFO[gen];
+      document.getElementById('brick-title').textContent = info.title;
+      document.getElementById('brick-spec').textContent = info.spec;
+      document.getElementById('rcx-screen').textContent = info.screen;
+      document.getElementById('brick-code').textContent = info.code;
+
+      if (gen === 'all') {
+        ['rcx', 'nxt', 'ev3'].forEach((k, idx) => {
+          if (!loadedModels[k]) return;
+          const clone = loadedModels[k].clone();
+          clone.position.x = (idx - 1) * 240;
+          stageRoot.add(clone);
+        });
+        camera.position.set(0, 320, 520);
+        pill.textContent = '✓ 已同台顯示：RCX 1.0 × NXT × EV3';
+      } else if (loadedModels[gen]) {
+        stageRoot.add(loadedModels[gen].clone());
+        camera.position.set(220, 190, 260);
+        pill.textContent = `✓ LDraw ${gen.toUpperCase()} 原廠級幾何已載入 · 拖曳旋轉`;
+      }
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    loader.preloadMaterials('assets/ldraw/LDConfig.ldr').then(async () => {
+      try {
+        const [rcx, nxt, ev3] = await Promise.all([
+          loadMpd('assets/ldraw/rcx1.mpd'),
+          loadMpd('assets/ldraw/nxt.mpd'),
+          loadMpd('assets/ldraw/ev3.mpd'),
+        ]);
+        loadedModels.rcx = rcx;
+        loadedModels.nxt = nxt;
+        loadedModels.ev3 = ev3;
         pill.style.color = '#a9ec70';
-      }, undefined, (err) => {
+        showGen('rcx');
+      } catch (err) {
         pill.textContent = '⚠️ LDraw 載入失敗';
         console.error(err);
+      }
+    });
+
+    document.querySelectorAll('.gen-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.gen-tab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        showGen(btn.dataset.gen);
       });
     });
 
@@ -146,16 +232,16 @@ task main() {
       controls.target.set(0, 0, 0);
       controls.update();
     }
-    document.getElementById('cam-iso').onclick = () => setCam(190, 165, 220);
-    document.getElementById('cam-top').onclick = () => setCam(0, 290, 25);
-    document.getElementById('cam-side').onclick = () => setCam(260, 50, 0);
+    document.getElementById('cam-iso').onclick = () => setCam(220, 190, 260);
+    document.getElementById('cam-top').onclick = () => setCam(0, 340, 25);
+    document.getElementById('cam-side').onclick = () => setCam(290, 55, 0);
     document.getElementById('cam-spin').onclick = (e) => {
       autoSpin = !autoSpin;
       e.target.textContent = autoSpin ? '旋轉: 開' : '旋轉: 關';
     };
 
     function resize() {
-      const w = canvas.clientWidth || 600, h = canvas.clientHeight || 440;
+      const w = canvas.clientWidth || 600, h = canvas.clientHeight || 460;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -165,7 +251,7 @@ task main() {
 
     function animate() {
       requestAnimationFrame(animate);
-      if (rcxRoot && autoSpin) rcxRoot.rotation.y += 0.005;
+      if (autoSpin) stageRoot.rotation.y += 0.005;
       controls.update();
       renderer.render(scene, camera);
     }
