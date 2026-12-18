@@ -729,6 +729,17 @@
       color: var(--accent);
     }
 
+
+    /* Physics test card pinned at top of console */
+    .physics-test-top {
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      background: linear-gradient(180deg, rgba(118,185,0,.14), rgba(10,16,24,.96));
+      border-color: rgba(169,236,112,.55);
+      box-shadow: 0 12px 28px rgba(0,0,0,.45);
+    }
+    .physics-test-top .btn-row button { min-height: 40px; font-size: 13px; font-weight: 700; }
     .console-meta {
       margin-top: 12px;
       padding-top: 11px;
@@ -906,6 +917,31 @@
           <span id="step-pill" class="step-pill">STEP 1 / 5</span>
         </div>
 
+        <!-- Physics test moved up for easy access -->
+        <!-- Step 5 Card -->
+        <div class="pipe-card physics-test-top" data-card="5">
+          <div class="pipe-card-head" data-goto="5">
+            <span class="pipe-card-title"><span class="pipe-idx">05</span>Physics Validation &amp; Export</span>
+            <span class="pipe-state" id="state-5">READY</span>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="drop-test">Drop &amp; Settle 物理測試</button>
+            <button type="button" id="reset-pose" class="secondary">重置位置</button>
+          </div>
+          <div class="val-card" id="val-card">
+            <div class="val-head">
+              <span>PHYSICS DROP &amp; SETTLE CHECK</span>
+              <span class="val-badge" id="val-badge">STANDBY</span>
+            </div>
+            <div class="metric-grid" style="margin:0;">
+              <div class="metric-cell"><span>Height (cm)</span><strong id="val-height">0.0</strong></div>
+              <div class="metric-cell"><span>Bounces</span><strong id="val-bounces">0</strong></div>
+              <div class="metric-cell"><span>Settle Time</span><strong id="val-time">0.00 s</strong></div>
+            </div>
+          </div>
+        </div>
+
+
         <!-- Step 1 Card -->
         <div class="pipe-card is-focus" data-card="1">
           <div class="pipe-card-head" data-goto="1">
@@ -1009,29 +1045,6 @@
               <strong id="restitution-val">0.28</strong>
             </div>
             <input type="range" id="restitution-slider" min="0.05" max="0.85" step="0.02" value="0.28">
-          </div>
-        </div>
-
-        <!-- Step 5 Card -->
-        <div class="pipe-card" data-card="5">
-          <div class="pipe-card-head" data-goto="5">
-            <span class="pipe-card-title"><span class="pipe-idx">05</span>Physics Validation &amp; Export</span>
-            <span class="pipe-state" id="state-5">READY</span>
-          </div>
-          <div class="btn-row">
-            <button type="button" id="drop-test">Drop &amp; Settle 物理測試</button>
-            <button type="button" id="reset-pose" class="secondary">重置位置</button>
-          </div>
-          <div class="val-card" id="val-card">
-            <div class="val-head">
-              <span>PHYSICS DROP &amp; SETTLE CHECK</span>
-              <span class="val-badge" id="val-badge">STANDBY</span>
-            </div>
-            <div class="metric-grid" style="margin:0;">
-              <div class="metric-cell"><span>Height (cm)</span><strong id="val-height">0.0</strong></div>
-              <div class="metric-cell"><span>Bounces</span><strong id="val-bounces">0</strong></div>
-              <div class="metric-cell"><span>Settle Time</span><strong id="val-time">0.00 s</strong></div>
-            </div>
           </div>
         </div>
 
