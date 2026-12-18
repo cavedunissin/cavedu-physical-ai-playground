@@ -21,8 +21,8 @@
   <main>
     <div>
       <small>SENSOR FUSION · CAMERA + LIDAR + IMU · KALMAN FILTER</small>
-      <h2>Sensor Fusion 多感測器融合實驗室：關燈與煙霧抗干擾對照</h2>
-      <p>同時整合 <strong>RGB 視覺</strong>、<strong>2D LiDAR 測距</strong> 與 <strong>IMU 慣性計量</strong>！試著突然「關燈全黑」或「開啟濃霧」，比較單靠攝影機失明撞牆 vs 開啟卡爾曼多感測器融合如何穩定估測真實位置並安全繞行。</p>
+      <h2>Sensor Fusion 多感測器融合：四個感測器各說各話，融合出一個準的</h2>
+      <p>🤖 綠點是機器人的<strong>真實位置</strong>。📷攝影機、📡LiDAR、🧭IMU、🛰️GPS 各自猜它在哪（彩色點，虛線越長猜得越偏）。<strong>◎ 白圈是融合結果</strong>：誰現在比較可信就聽誰多一點。試著關燈、放濃霧，或把某個感測器關掉，看誤差怎麼變。</p>
     </div>
 
     <div class="labgrid">
@@ -34,35 +34,49 @@
 
       <aside class="panel">
         <div class="console-head">
-          <h3>環境干擾與融合權重</h3>
-          <span class="mode-pill" id="sf-pill">FUSION ACTIVE</span>
+          <h3>① 先搞破壞（環境干擾）</h3>
+          <span class="mode-pill" id="sf-pill">FUSION</span>
         </div>
         <div class="env-btns">
-          <button type="button" class="env-btn is-active" data-env="normal">☀️ 正常照明</button>
-          <button type="button" class="env-btn" data-env="dark">🌑 突然關燈（Camera 失效）</button>
-          <button type="button" class="env-btn" data-env="fog">🌫️ 濃霧遮蔽（LiDAR 雜訊）</button>
-          <button type="button" class="env-btn" data-env="slip">🧊 地面打滑（IMU 漂移）</button>
+          <button type="button" class="env-btn is-active" data-env="normal">☀️ 正常</button>
+          <button type="button" class="env-btn" data-env="dark">🌑 關燈（攝影機瞎）</button>
+          <button type="button" class="env-btn" data-env="fog">🌫️ 濃霧（LiDAR 亂）</button>
+          <button type="button" class="env-btn" data-env="slip">🧊 打滑（IMU 漂移）</button>
         </div>
 
-        <label><span class="slider-head"><span>Camera 視覺權重</span><output id="w-cam-v">0.40</output></span>
-          <input id="w-cam" type="range" min="0" max="1" step="0.05" value="0.40">
-        </label>
-        <label><span class="slider-head"><span>LiDAR 雷射權重</span><output id="w-lid-v">0.40</output></span>
-          <input id="w-lid" type="range" min="0" max="1" step="0.05" value="0.40">
-        </label>
-        <label><span class="slider-head"><span>IMU 慣性權重</span><output id="w-imu-v">0.20</output></span>
-          <input id="w-imu" type="range" min="0" max="1" step="0.05" value="0.20">
-        </label>
+        <h3 style="margin:14px 0 6px">② 誰參與融合？（可開關）</h3>
+        <div style="display:grid;gap:8px;font-size:14px">
+          <label><input type="checkbox" id="on-cam" checked> 📷 <b style="color:#f472b6">攝影機</b> 看得準，但怕黑
+            <span style="float:right">誤差 <b id="err-cam">–</b></span>
+            <div style="height:6px;background:#1e293b;border-radius:3px"><div id="bar-cam" style="height:6px;width:0;background:#f472b6;border-radius:3px"></div></div></label>
+          <label><input type="checkbox" id="on-lid" checked> 📡 <b style="color:#38bdf8">LiDAR</b> 測距準，但怕霧
+            <span style="float:right">誤差 <b id="err-lid">–</b></span>
+            <div style="height:6px;background:#1e293b;border-radius:3px"><div id="bar-lid" style="height:6px;width:0;background:#38bdf8;border-radius:3px"></div></div></label>
+          <label><input type="checkbox" id="on-imu" checked> 🧭 <b style="color:#fbbf24">IMU</b> 反應快，但會漂移
+            <span style="float:right">誤差 <b id="err-imu">–</b></span>
+            <div style="height:6px;background:#1e293b;border-radius:3px"><div id="bar-imu" style="height:6px;width:0;background:#fbbf24;border-radius:3px"></div></div></label>
+          <label><input type="checkbox" id="on-gps" checked> 🛰️ <b style="color:#a78bfa">GPS</b> 不怕黑霧，但很粗
+            <span style="float:right">誤差 <b id="err-gps">–</b></span>
+            <div style="height:6px;background:#1e293b;border-radius:3px"><div id="bar-gps" style="height:6px;width:0;background:#a78bfa;border-radius:3px"></div></div></label>
+        </div>
 
-        <div class="console-section" style="margin-top:12px;font-family:var(--font-mono);font-size:12px;line-height:1.7">
-          <div>定位估測誤差：<b id="sf-err" style="color:#a9ec70">2.1 px</b></div>
-          <div>Camera 狀態：<b id="sf-cam-st">OK</b></div>
-          <div>LiDAR 狀態：<b id="sf-lid-st">OK</b></div>
+        <h3 style="margin:14px 0 6px">③ 一鍵對照</h3>
+        <div class="env-btns">
+          <button type="button" class="env-btn" data-preset="cam">只用攝影機</button>
+          <button type="button" class="env-btn" data-preset="imu">只用 IMU</button>
+          <button type="button" class="env-btn" data-preset="gps">只用 GPS</button>
+          <button type="button" class="env-btn" data-preset="all">✨ 全部融合</button>
+        </div>
+
+        <div class="console-section" style="margin-top:12px;font-size:15px;line-height:1.7">
+          <div>◎ <b>融合誤差：<span id="sf-err" style="color:#a9ec70">–</span></b></div>
+          <div style="height:8px;background:#1e293b;border-radius:4px"><div id="bar-fused" style="height:8px;width:0;background:#fff;border-radius:4px"></div></div>
+          <div id="sf-verdict" style="margin-top:6px"></div>
         </div>
       </aside>
     </div>
   </main>
-  <script type="module" src="sensor-fusion.js?v=1"></script>
+  <script type="module" src="sensor-fusion.js?v=2"></script>
   <script src="tech-info.js?v=6" data-lab="sensor_fusion"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
