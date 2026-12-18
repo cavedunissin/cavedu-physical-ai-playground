@@ -1,6 +1,6 @@
 0 FILE main.ldr
 0 Name: main.ldr
-1 16 0 0 0 1 0 0 0 1 0 0 0 1 53788.dat
+1 151 0 0 0 1 0 0 0 1 0 0 0 1 53788.dat
 0 NOFILE
 0 FILE 53788.dat
 0 Electric Mindstorms NXT (Complete)
@@ -50,8 +50,8 @@
 
 0 !HISTORY 2011-07-25 [PTadmin] Official Update 2011-01
 
-1 16 0 0 0 1 0 0 0 1 0 0 0 1 s/54713s01.dat
-1 16 0 0 0 -1 0 0 0 1 0 0 0 1 s/54713s01.dat
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 s__54713s01.dat
+1 16 0 0 0 -1 0 0 0 1 0 0 0 1 s__54713s01.dat
 0 BFC INVERTNEXT
 1 16 57 -74 -133 15 0 0 0 0 18 0 -6 0 box4.dat
 0 BFC INVERTNEXT
@@ -245,10 +245,10 @@
 0 !HISTORY 2011-06-06 [Steffen] adjusted to changed button origins
 0 !HISTORY 2011-07-25 [PTadmin] Official Update 2011-01
 
-1 16 0 0 0 1 0 0 0 1 0 0 0 1 s/53790s01.dat
-1 16 0 0 0 1 0 0 0 1 0 0 0 -1 s/53790s01.dat
-1 16 0 0 0 -1 0 0 0 1 0 0 0 1 s/53790s01.dat
-1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 s/53790s01.dat
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 s__53790s01.dat
+1 16 0 0 0 1 0 0 0 1 0 0 0 -1 s__53790s01.dat
+1 16 0 0 0 -1 0 0 0 1 0 0 0 1 s__53790s01.dat
+1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 s__53790s01.dat
 0 // Sound holes
 1 16 72 -82 -31 17 0 0 0 0 -17 0 10.8 0 1-4cyli.dat
 0 BFC INVERTNEXT
@@ -639,10 +639,10 @@
 4 16 -69 -95 -31 -72 -95 -31 -72 -95 31 -68 -95 31
 3 16 -69 -95 -31 -68 -95 31 -55 -95 17
 0 // Buttons
-1 72 0 -100 -59.5 1 0 0 0 1 0 0 0 1 s/53790s02.dat
-1 25 0 -100 -26 1 0 0 0 1 0 0 0 1 s/53790s03.dat
-1 71 36.5 -100 -26 1 0 0 0 1 0 0 0 1 s/53790s04.dat
-1 71 -36.5 -100 -26 -1 0 0 0 1 0 0 0 1 s/53790s04.dat
+1 72 0 -100 -59.5 1 0 0 0 1 0 0 0 1 s__53790s02.dat
+1 25 0 -100 -26 1 0 0 0 1 0 0 0 1 s__53790s03.dat
+1 71 36.5 -100 -26 1 0 0 0 1 0 0 0 1 s__53790s04.dat
+1 71 -36.5 -100 -26 -1 0 0 0 1 0 0 0 1 s__53790s04.dat
 0 NOFILE
 0 FILE 54732.dat
 0 ~Electric Mindstorms NXT Cable Connector Socket
@@ -763,10 +763,10 @@
 
 0 // Needs Work: Battery housing is underdetailed
 
-1 16 0 0 0 -1 0 0 0 1 0 0 0 1 s/53791s01.dat
-1 16 0 0 0 1 0 0 0 1 0 0 0 1 s/53791s01.dat
-1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 s/53791s01.dat
-1 16 0 0 0 1 0 0 0 1 0 0 0 -1 s/53791s01.dat
+1 16 0 0 0 -1 0 0 0 1 0 0 0 1 s__53791s01.dat
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 s__53791s01.dat
+1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 s__53791s01.dat
+1 16 0 0 0 1 0 0 0 1 0 0 0 -1 s__53791s01.dat
 1 16 0 -20 114 11 0 0 0 0 20 0 -1 0 rect2p.dat
 1 16 84.5 -20.5 40 0 0 4.5 -20.5 0 0 0 -1 0 rect3.dat
 1 16 84.5 -20.5 -40 0 0 4.5 -20.5 0 0 0 1 0 rect3.dat
@@ -1132,8 +1132,8 @@
 
 0 !HISTORY 2011-07-25 [PTadmin] Official Update 2011-01
 
-1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 s/54713s01.dat
-1 16 0 0 0 1 0 0 0 1 0 0 0 -1 s/54713s01.dat
+1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 s__54713s01.dat
+1 16 0 0 0 1 0 0 0 1 0 0 0 -1 s__54713s01.dat
 0 BFC INVERTNEXT
 1 16 -57 -74 133 -15 0 0 0 0 18 0 6 0 box4.dat
 0 BFC INVERTNEXT
@@ -1627,16 +1627,16 @@
 2 24 -13 -26 -109 -21 -4 -109
 2 24 21 -4 -109 13 -26 -109
 0 // Battery holding ribs
-1 16 0 0 0 1 0 0 0 1 0 0 0 1 s/54708s01.dat
-1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 s/54708s01.dat
-1 16 0 0 36 1 0 0 0 1 0 0 0 1 s/54708s01.dat
-1 16 0 0 36 -1 0 0 0 1 0 0 0 -1 s/54708s01.dat
-1 16 0 0 72 1 0 0 0 1 0 0 0 1 s/54708s01.dat
-1 16 0 0 72 -1 0 0 0 1 0 0 0 -1 s/54708s01.dat
-1 16 0 0 -72 1 0 0 0 1 0 0 0 1 s/54708s01.dat
-1 16 0 0 -72 -1 0 0 0 1 0 0 0 -1 s/54708s01.dat
-1 16 0 0 -36 1 0 0 0 1 0 0 0 1 s/54708s01.dat
-1 16 0 0 -36 -1 0 0 0 1 0 0 0 -1 s/54708s01.dat
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 s__54708s01.dat
+1 16 0 0 0 -1 0 0 0 1 0 0 0 -1 s__54708s01.dat
+1 16 0 0 36 1 0 0 0 1 0 0 0 1 s__54708s01.dat
+1 16 0 0 36 -1 0 0 0 1 0 0 0 -1 s__54708s01.dat
+1 16 0 0 72 1 0 0 0 1 0 0 0 1 s__54708s01.dat
+1 16 0 0 72 -1 0 0 0 1 0 0 0 -1 s__54708s01.dat
+1 16 0 0 -72 1 0 0 0 1 0 0 0 1 s__54708s01.dat
+1 16 0 0 -72 -1 0 0 0 1 0 0 0 -1 s__54708s01.dat
+1 16 0 0 -36 1 0 0 0 1 0 0 0 1 s__54708s01.dat
+1 16 0 0 -36 -1 0 0 0 1 0 0 0 -1 s__54708s01.dat
 0
 0 NOFILE
 0 FILE box5.dat
@@ -2274,7 +2274,7 @@
 4 16 1 1 1 -1 1 1 -1 -1 1 1 -1 1
 0
 0 NOFILE
-0 FILE s/54713s01.dat
+0 FILE s__54713s01.dat
 0 ~Electric Mindstorms NXT Sockets Cover Subpart
 0 Name: s\54713s01.dat
 0 Author: Philippe Hurbain [Philo]
@@ -2421,7 +2421,7 @@
 4 16 1 1 -1 1 0 -1 -1 0 -1 -1 1 -1
 0
 0 NOFILE
-0 FILE s/53790s02.dat
+0 FILE s__53790s02.dat
 0 ~Electric Mindstorms NXT Rectangular Button
 0 Name: s\53790s02.dat
 0 Author: Philippe Hurbain [Philo]
@@ -2560,7 +2560,7 @@
 3 16 0.3827 0 0.9239 0.7071 0 0.7071 1 0 1
 3 16 0 0 1 0.3827 0 0.9239 1 0 1
 0 NOFILE
-0 FILE s/53790s04.dat
+0 FILE s__53790s04.dat
 0 ~Electric Mindstorms NXT Triangular Button
 0 Name: s\53790s04.dat
 0 Author: Philippe Hurbain [Philo]
@@ -2709,7 +2709,7 @@
 4 16 1 1 1 1 0 1 1 0 -1 1 1 -1
 0
 0 NOFILE
-0 FILE s/53791s01.dat
+0 FILE s__53791s01.dat
 0 ~Electric Mindstorms NXT Battery Case Subpart
 0 Name: s\53791s01.dat
 0 Author: Philippe Hurbain [Philo]
@@ -2879,7 +2879,7 @@
 4 16 1.4142 0 1.4142 0.7654 0 1.8478 0.3827 0 0.9239 0.7071 0 0.7071
 4 16 0.7654 0 1.8478 0 0 2 0 0 1 0.3827 0 0.9239
 0 NOFILE
-0 FILE s/53790s01.dat
+0 FILE s__53790s01.dat
 0 ~Electric Mindstorms NXT Top Subpart
 0 Name: s\53790s01.dat
 0 Author: Philippe Hurbain [Philo]
@@ -3102,7 +3102,7 @@
 4 16 1 0 0 2 0 0 1.8478 0 .7654 .9239 0 .3827
 0
 0 NOFILE
-0 FILE s/54708s01.dat
+0 FILE s__54708s01.dat
 0 ~Electric Mindstorms NXT Battery Lid Holding Ribs
 0 Name: s\54708s01.dat
 0 Author: Philippe Hurbain [Philo]
@@ -3190,7 +3190,7 @@
 
 0 end of file
 0 NOFILE
-0 FILE s/53790s03.dat
+0 FILE s__53790s03.dat
 0 ~Electric Mindstorms NXT Square Button
 0 Name: s\53790s03.dat
 0 Author: Philippe Hurbain [Philo]
