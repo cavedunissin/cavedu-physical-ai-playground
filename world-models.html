@@ -1,928 +1,549 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>World Models 雙架構比較工作室（Meta V-JEPA 2 × NVIDIA Cosmos） | CAVEDU</title>
-  <link rel="stylesheet" href="style.css?v=3">
-  <style>
-    :root {
-      --vjepa-cyan: #38bdf8;
-      --vjepa-violet: #a855f7;
-      --cosmos-lime: #a9ec70;
-      --cosmos-red: #f87171;
-      --wm-grad: linear-gradient(95deg, #38bdf8 0%, #a855f7 52%, #a9ec70 100%);
-    }
-
-    .wm-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-    .wm-header-row h2 {
-      margin: 6px 0 6px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .wm-grad-text {
-      background: var(--wm-grad);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    .wm-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      color: #dbeafe;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(169, 236, 112, 0.18));
-      border: 1px solid rgba(56, 189, 248, 0.4);
-    }
-    .wm-header-row p {
-      margin: 0;
-      max-width: 860px;
-    }
-
-    /* Dual Architecture Mode Switcher */
-    .arch-bar {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .arch-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 4px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: rgba(17, 27, 38, 0.85);
-      border: 1px solid var(--line);
-      color: var(--fg);
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
-    }
-    .arch-btn:hover {
-      background: rgba(24, 38, 54, 0.92);
-      border-color: rgba(56, 189, 248, 0.45);
-      color: var(--fg);
-    }
-    .arch-btn.is-active[data-mode="vjepa"] {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.15), rgba(168, 85, 247, 0.14));
-      border-color: rgba(56, 189, 248, 0.72);
-      box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.25), 0 10px 26px rgba(0, 0, 0, 0.35);
-    }
-    .arch-btn.is-active[data-mode="cosmos"] {
-      background: linear-gradient(135deg, rgba(169, 236, 112, 0.14), rgba(56, 189, 248, 0.12));
-      border-color: rgba(169, 236, 112, 0.72);
-      box-shadow: 0 0 0 1px rgba(169, 236, 112, 0.24), 0 10px 26px rgba(0, 0, 0, 0.35);
-    }
-    .arch-top {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .arch-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--fg);
-    }
-    .arch-tag {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07);
-      color: var(--muted);
-    }
-    .arch-btn.is-active[data-mode="vjepa"] .arch-tag {
-      background: rgba(56, 189, 248, 0.2);
-      color: #7dd3fc;
-    }
-    .arch-btn.is-active[data-mode="cosmos"] .arch-tag {
-      background: rgba(169, 236, 112, 0.2);
-      color: #d9f99d;
-    }
-    .arch-sub {
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 400;
-    }
-
-    /* Lab Grid override for slightly wider right console */
-    .wm-grid {
-      grid-template-columns: minmax(0, 1fr) 355px;
-    }
-
-    /* 3D PBR Studio Stage */
-    .wm-stage {
-      position: relative;
-      height: 520px;
-      min-height: 390px;
-      border-radius: 14px;
-      border: 1px solid rgba(148, 184, 209, 0.24);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      background: radial-gradient(circle at 50% 34%, #141f34 0%, #090e18 100%);
-      overflow: hidden;
-    }
-    .wm-stage #scene {
-      width: 100%;
-      height: 100%;
-      display: block;
-      border-radius: 14px;
-      cursor: grab;
-    }
-    .wm-stage #scene:active {
-      cursor: grabbing;
-    }
-    /* CRITICAL: transparent background so style.css canvas background never covers WebGL */
-    .wm-stage #noise-overlay {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      background: transparent;
-      pointer-events: none;
-      z-index: 2;
-      border-radius: 14px;
-    }
-
-    .hud-top-left {
-      position: absolute;
-      left: 14px;
-      top: 14px;
-      z-index: 3;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      pointer-events: none;
-    }
-    .hud-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--fg);
-      background: rgba(8, 14, 22, 0.76);
-      border: 1px solid rgba(148, 184, 209, 0.24);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-    .hud-pill.arch-pill {
-      border-color: rgba(56, 189, 248, 0.42);
-      color: #bae6fd;
-    }
-    .hud-pill.arch-pill.cosmos {
-      border-color: rgba(169, 236, 112, 0.45);
-      color: #d9f99d;
-    }
-    .hud-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--muted);
-      box-shadow: 0 0 0 2px rgba(147, 167, 184, 0.2);
-      transition: background 0.2s ease, box-shadow 0.2s ease;
-    }
-    .hud-dot.live {
-      background: var(--accent);
-      box-shadow: 0 0 10px rgba(169, 236, 112, 0.8);
-    }
-    .hud-dot.running {
-      background: var(--vjepa-cyan);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
-    }
-
-    .hud-top-right {
-      position: absolute;
-      right: 14px;
-      top: 14px;
-      z-index: 3;
-      display: flex;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 10px;
-      background: rgba(8, 14, 22, 0.74);
-      border: 1px solid rgba(148, 184, 209, 0.22);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-    .cam-preset {
-      padding: 4px 9px;
-      border-radius: 7px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-    .cam-preset:hover {
-      color: var(--fg);
-      background: rgba(255, 255, 255, 0.08);
-      transform: none;
-    }
-    .cam-preset.is-active {
-      color: #070b10;
-      background: var(--accent);
-    }
-
-    .scene-hint {
-      position: absolute;
-      left: 14px;
-      bottom: 12px;
-      z-index: 3;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      color: var(--muted);
-      background: rgba(8, 14, 22, 0.72);
-      border: 1px solid rgba(148, 184, 209, 0.16);
-      backdrop-filter: blur(8px);
-      pointer-events: none;
-    }
-    .distractor-hud {
-      position: absolute;
-      right: 14px;
-      bottom: 12px;
-      z-index: 3;
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      color: #fecaca;
-      background: rgba(127, 29, 29, 0.78);
-      border: 1px solid rgba(248, 113, 113, 0.65);
-      backdrop-filter: blur(8px);
-      pointer-events: none;
-    }
-    .distractor-hud[hidden] {
-      display: none;
-    }
-
-    /* Stage Toolbar */
-    .stage-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-    }
-    .stage-toolbar .controls {
-      margin: 0;
-    }
-    #run {
-      background: var(--wm-grad);
-      color: #060a10;
-      font-weight: 700;
-    }
-    #run:hover {
-      filter: brightness(1.08);
-      color: #060a10;
-    }
-    #toggle-distractor.is-on {
-      background: rgba(248, 113, 113, 0.18);
-      border-color: rgba(248, 113, 113, 0.65);
-      color: #fecaca;
-    }
-    .stage-toolbar #status {
-      margin: 0;
-      font-size: 12.5px;
-      color: var(--muted);
-      font-family: var(--font-mono);
-    }
-
-    /* Below-stage Analytical Deck (Latent Canvas / Cosmos Scorecard) */
-    .deck-card {
-      margin-top: 12px;
-      border-radius: 12px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      overflow: hidden;
-    }
-    .deck-card[hidden] {
-      display: none;
-    }
-    .deck-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 10px 14px;
-      background: rgba(7, 11, 16, 0.56);
-      border-bottom: 1px solid var(--line);
-    }
-    .deck-head h3 {
-      margin: 0;
-      font-size: 14.5px;
-      font-weight: 700;
-    }
-    .formula-chip {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      color: #c4b5fd;
-      background: rgba(168, 85, 247, 0.14);
-      border: 1px solid rgba(168, 85, 247, 0.36);
-    }
-    .deck-body {
-      padding: 12px 14px;
-    }
-    .latent-wrap {
-      position: relative;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid rgba(148, 184, 209, 0.18);
-      background: #08101a;
-    }
-    #latent-canvas {
-      width: 100%;
-      height: 250px;
-      display: block;
-      background: #08101a;
-      border-radius: 10px;
-    }
-    .latent-legend {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .legend-items {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .legend-dot {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      margin-right: 5px;
-      vertical-align: middle;
-    }
-    .mse-compare-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .mse-box {
-      padding: 9px 11px;
-      border-radius: 9px;
-      background: rgba(7, 11, 16, 0.65);
-      border: 1px solid var(--line);
-    }
-    .mse-box.is-alert {
-      border-color: rgba(248, 113, 113, 0.58);
-      background: rgba(69, 10, 10, 0.32);
-    }
-    .mse-box.is-stable {
-      border-color: rgba(169, 236, 112, 0.42);
-      background: rgba(20, 44, 22, 0.28);
-    }
-    .mse-label {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-    }
-    .mse-val {
-      font-family: var(--font-mono);
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--fg);
-      font-variant-numeric: tabular-nums;
-    }
-    .mse-box.is-alert .mse-val {
-      color: #fca5a5;
-    }
-    .mse-box.is-stable .mse-val {
-      color: var(--accent);
-    }
-    .mse-bar-track {
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-      margin-top: 6px;
-    }
-    .mse-bar-fill {
-      height: 100%;
-      width: 15%;
-      border-radius: 999px;
-      transition: width 0.2s ease, background-color 0.2s ease;
-    }
-
-    /* Cosmos Rollout Scorecard */
-    .cosmos-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .future-card {
-      padding: 11px 12px;
-      border-radius: 10px;
-      background: rgba(7, 11, 16, 0.72);
-      border: 1px solid var(--line);
-      cursor: pointer;
-      transition: border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
-    }
-    .future-card:hover {
-      background: rgba(16, 26, 38, 0.88);
-      transform: translateY(-1px);
-    }
-    .future-card[data-future="A"] {
-      border-color: rgba(248, 113, 113, 0.38);
-    }
-    .future-card[data-future="B"] {
-      border-color: rgba(169, 236, 112, 0.65);
-      background: rgba(169, 236, 112, 0.07);
-      box-shadow: 0 0 0 1px rgba(169, 236, 112, 0.22);
-    }
-    .future-card[data-future="C"] {
-      border-color: rgba(56, 189, 248, 0.38);
-    }
-    .future-card.is-focused {
-      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
-    }
-    .future-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-    .future-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--fg);
-    }
-    .future-pill {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 999px;
-    }
-    .future-pill.danger {
-      background: rgba(248, 113, 113, 0.22);
-      color: #fecaca;
-    }
-    .future-pill.selected {
-      background: rgba(169, 236, 112, 0.24);
-      color: #d9f99d;
-    }
-    .future-pill.alt {
-      background: rgba(56, 189, 248, 0.2);
-      color: #bae6fd;
-    }
-    .score-row {
-      margin-top: 7px;
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-    .score-row-head {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      margin-bottom: 3px;
-    }
-    .score-track {
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-    }
-    .score-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-
-    /* Right Console */
-    .console-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
-      border-bottom: 1px solid var(--line);
-    }
-    .console-head h3 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-    }
-    .mode-pill {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      color: #7dd3fc;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .mode-pill.cosmos {
-      color: #d9f99d;
-      background: rgba(169, 236, 112, 0.14);
-      border-color: rgba(169, 236, 112, 0.42);
-    }
-    .section-label {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin: 14px 0 7px;
-    }
-    .pylon-presets {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .mini-btn {
-      padding: 6px 6px;
-      font-size: 12px;
-      font-weight: 600;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--fg);
-      border: 1px solid var(--line);
-      text-align: center;
-    }
-    .mini-btn:hover {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: rgba(56, 189, 248, 0.45);
-      color: var(--fg);
-    }
-    .mini-btn.is-active {
-      background: rgba(169, 236, 112, 0.16);
-      border-color: rgba(169, 236, 112, 0.55);
-      color: var(--accent);
-    }
-
-    .phase-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .phase-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 9px;
-      border-radius: 8px;
-      font-size: 12px;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(148, 184, 209, 0.1);
-      transition: all 0.2s ease;
-    }
-    .phase-item.is-active {
-      color: var(--fg);
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.5);
-    }
-    .phase-item.is-done {
-      color: #d9f99d;
-      background: rgba(169, 236, 112, 0.08);
-      border-color: rgba(169, 236, 112, 0.3);
-    }
-    .phase-num {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      min-width: 20px;
-      height: 20px;
-      border-radius: 6px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-    .phase-item.is-active .phase-num {
-      background: var(--vjepa-cyan);
-      color: #070b10;
-    }
-    .phase-item.is-done .phase-num {
-      background: var(--accent);
-      color: #070b10;
-    }
-
-    .console-meta {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--line);
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-    .console-meta p {
-      margin: 0 0 8px;
-    }
-    .console-meta a {
-      color: var(--cyan);
-    }
-    .console-meta a:hover {
-      color: var(--accent);
-    }
-
-    @media (max-width: 980px) {
-      .wm-grid {
-        grid-template-columns: 1fr;
-      }
-      .cosmos-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    @media (max-width: 640px) {
-      .arch-bar,
-      .mse-compare-grid {
-        grid-template-columns: 1fr;
-      }
-      .wm-stage {
-        height: 380px;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>世界模型：先在腦中預演，再動手 | CAVEDU Physical AI</title>
+<link rel="stylesheet" href="style.css?v=3">
+<style>
+  .wm-head h2{margin:6px 0}
+  .wm-head p{margin:0;max-width:860px}
+  .grad{background:linear-gradient(95deg,#38bdf8,#a855f7 55%,#a9ec70);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .task-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 12px}
+  .task-btn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 14px;border-radius:12px;background:rgba(17,27,38,.85);border:1px solid var(--line);color:var(--fg);text-align:left;cursor:pointer}
+  .task-btn b{font-size:14.5px}
+  .task-btn span{font-size:12px;color:var(--muted)}
+  .task-btn.is-active{border-color:rgba(56,189,248,.75);background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(168,85,247,.14));box-shadow:0 10px 26px rgba(0,0,0,.35)}
+  .wm-grid{grid-template-columns:minmax(0,1fr) 330px}
+  .stage{position:relative;border-radius:14px;border:1px solid rgba(148,184,209,.24);overflow:hidden;background:#090e18;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+  .stage canvas{width:100%;height:auto;display:block}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:11px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+  #run{background:linear-gradient(95deg,#38bdf8,#a855f7 55%,#a9ec70);color:#060a10;font-weight:800;font-size:15px;padding:10px 20px}
+  #status{margin:0;font-size:13px;color:var(--muted)}
+  .steps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+  .step{padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.025);font-size:12.5px;color:var(--muted);text-align:center;transition:all .2s}
+  .step b{display:block;font-size:13.5px;color:inherit}
+  .step.is-active{color:var(--fg);border-color:rgba(56,189,248,.6);background:rgba(56,189,248,.14)}
+  .step.is-done{color:#d9f99d;border-color:rgba(169,236,112,.35);background:rgba(169,236,112,.08)}
+  .console h3{margin:0 0 4px;font-size:15px}
+  .console .hint{font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.55}
+  .console label{display:block;margin:14px 0}
+  .slider-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+  .slider-head output{font-family:var(--font-mono);color:var(--cyan)}
+  .console input[type=range]{width:100%}
+  .why{font-size:12px;color:var(--muted);line-height:1.55;margin-top:3px}
+  .switch-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0;font-size:13.5px}
+  .switch-row button{min-width:64px}
+  .switch-row button.is-on{background:rgba(169,236,112,.18);border-color:rgba(169,236,112,.6);color:#d9f99d}
+  .metric{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .metric b{font-family:var(--font-mono);font-weight:600}
+  .verdict{margin-top:14px;padding:11px 12px;border-radius:10px;font-size:13.5px;line-height:1.6;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+  .verdict.good{border-color:rgba(169,236,112,.55);background:rgba(169,236,112,.09)}
+  .verdict.bad{border-color:rgba(248,113,113,.55);background:rgba(248,113,113,.09)}
+  .refs{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.7}
+  .refs a{color:var(--cyan)}
+  @media(max-width:980px){.wm-grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(5,1fr)}}
+  @media(max-width:640px){.task-bar{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.step{font-size:11.5px}}
+</style>
 </head>
 <body>
-  <header>
-    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
-    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
-  </header>
+<header>
+  <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+  <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+</header>
+<main>
+  <div class="wm-head">
+    <small>WORLD MODELS · V-JEPA 2 × COSMOS 的共同想法</small>
+    <h2><span class="grad">世界模型：先在腦中預演，再動手</span></h2>
+    <p>機器人不直接亂動。它先在腦中想像很多種未來、替每種未來打分、挑最好的那條，<b>才真的伸手</b>。左邊是想像，右邊是真實——想像跟真實差多少，一眼就看得出來。</p>
+  </div>
 
-  <main>
-    <div class="wm-header-row">
-      <div>
-        <small>WORLD MODELS STUDIO · META V-JEPA 2 × NVIDIA COSMOS</small>
-        <h2>
-          <span class="wm-grad-text">World Models 雙架構比較工作室</span>
-          <span class="wm-badge">SO-101 · 6-DOF STL</span>
-        </h2>
-        <p>在原廠 SO-101 實體網格工作台上，同場對比 <b>Meta V-JEPA 2 (AC-JEPA)</b> 的潛在空間抗干擾 CEM 規劃，與 <b>NVIDIA Cosmos</b> 的平行宇宙多候選未來推演與物理評分擇優。</p>
+  <div class="task-bar" role="tablist" aria-label="任務切換">
+    <button type="button" class="task-btn is-active" data-task="grasp"><b>🧱 夾方塊送達</b><span>繞過障礙柱，把橘色方塊放進目標區</span></button>
+    <button type="button" class="task-btn" data-task="buzz"><b>⚡ 電流急急棒</b><span>套環沿 S 型電線走，全程不能碰到</span></button>
+    <button type="button" class="task-btn" data-task="forest"><b>🌪️ 樁陣夾取</b><span>三根高低不同的柱子，路線更難想</span></button>
+  </div>
+
+  <div class="labgrid wm-grid">
+    <section>
+      <div class="stage"><canvas id="scene" width="920" height="540"></canvas></div>
+      <div class="toolbar">
+        <button type="button" id="run">▶ 先想，再做</button>
+        <button type="button" id="shuffle" class="secondary">🎲 換場景</button>
+        <button type="button" id="duck" class="secondary">🦆 鴨子闖入</button>
+        <p id="status" role="status">調好右邊參數，按「先想，再做」。</p>
       </div>
-    </div>
+      <div class="steps" id="steps">
+        <div class="step" data-s="0"><b>① 看現在</b>相機看見場景</div>
+        <div class="step" data-s="1"><b>② 腦中預演</b>想像很多種未來</div>
+        <div class="step" data-s="2"><b>③ 打分挑選</b>選最安全那條</div>
+        <div class="step" data-s="3"><b>④ 真的執行</b>照想像的走</div>
+        <div class="step" data-s="4"><b>⑤ 對照檢討</b>想像 vs 真實</div>
+      </div>
+    </section>
 
-    <div class="arch-bar" role="tablist" aria-label="世界模型架構切換">
-      <button type="button" class="arch-btn is-active" data-mode="vjepa" role="tab" aria-selected="true">
-        <span class="arch-top">
-          <span class="arch-title">Mode 1 · Meta V-JEPA 2 / AC-JEPA</span>
-          <span class="arch-tag">LATENT CEM</span>
-        </span>
-        <span class="arch-sub">潛在空間預測 z_{t+1} = Predictor(Encoder(o_t), a_t) · 比較像素空間 MSE 崩潰與 JEPA 抗干擾收斂</span>
-      </button>
-      <button type="button" class="arch-btn" data-mode="cosmos" role="tab" aria-selected="false">
-        <span class="arch-top">
-          <span class="arch-title">Mode 2 · NVIDIA Cosmos 平行宇宙未來預演</span>
-          <span class="arch-tag">3× ROLLOUT</span>
-        </span>
-        <span class="arch-sub">同步推演 3 條 3D 候選軌跡（直衝 / 高弧安全 / 側繞），依據物理合理性與碰撞風險評分卡擇優執行</span>
-      </button>
-    </div>
+    <aside class="panel console">
+      <h3>想像控制台</h3>
+      <p class="hint">每個旋鈕都有代價。先試著把「想像準度」拉低，再按執行——看它怎麼在腦中成功、現實翻車。</p>
 
-    <div class="labgrid wm-grid">
-      <section>
-        <div class="canvas-shell wm-stage">
-          <canvas id="scene" width="840" height="520"></canvas>
-          <canvas id="noise-overlay" width="840" height="520"></canvas>
+      <label>
+        <span class="slider-head"><span>💭 想像幾種未來</span><output id="o-n">12 條</output></span>
+        <input type="range" id="in-n" min="1" max="24" step="1" value="12">
+        <span class="why">想越多條越容易找到好路線，但想的時間也越久。</span>
+      </label>
+      <label>
+        <span class="slider-head"><span>🔭 想多遠（預測步數）</span><output id="o-h">16 步</output></span>
+        <input type="range" id="in-h" min="4" max="20" step="1" value="16">
+        <span class="why">想太短，只看得到眼前，後面的障礙會「沒想到」。</span>
+      </label>
+      <label>
+        <span class="slider-head"><span>🎯 想像準度</span><output id="o-a">90%</output></span>
+        <input type="range" id="in-a" min="40" max="100" step="5" value="90">
+        <span class="why">腦中的世界跟真實差多少。準度低，障礙在腦中會「站錯位置」。</span>
+      </label>
 
-          <div class="hud-top-left">
-            <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">LOADING · SO-101 STL</span></span>
-            <span id="arch-hud" class="hud-pill arch-pill">META V-JEPA 2 · AC-JEPA</span>
-          </div>
+      <div class="switch-row"><span>🌬️ 執行時來一陣風<br><small style="color:var(--muted)">真實世界總有意外</small></span><button type="button" id="sw-wind" class="secondary">關</button></div>
+      <div class="switch-row"><span>🔁 意外時重新想<br><small style="color:var(--muted)">邊做邊重新預演</small></span><button type="button" id="sw-replan" class="secondary is-on">開</button></div>
 
-          <div class="hud-top-right" role="group" aria-label="攝影機視角">
-            <button type="button" class="cam-preset is-active" data-view="iso">等角</button>
-            <button type="button" class="cam-preset" data-view="front">正面</button>
-            <button type="button" class="cam-preset" data-view="side">側面</button>
-            <button type="button" class="cam-preset" data-view="top">俯視</button>
-          </div>
+      <div class="metric"><span>想像耗時</span><b id="m-think">—</b></div>
+      <div class="metric"><span>腦中預測：離障礙最近</span><b id="m-pred">—</b></div>
+      <div class="metric"><span>真實執行：離障礙最近</span><b id="m-real">—</b></div>
+      <div class="metric"><span>想像誤差</span><b id="m-err">—</b></div>
 
-          <span class="scene-hint">拖曳方塊／目標區／障礙柱移動 · 左鍵旋轉視角 · 滾輪縮放</span>
-          <span id="distractor-hud" class="distractor-hud" hidden>⚡ 背景干擾開啟 · STROBE + CLUTTER + NOISE</span>
-        </div>
+      <div class="verdict" id="verdict">還沒執行。世界模型的好壞，不看它想得多漂亮，看它想的跟真的差多少。</div>
 
-        <div class="stage-toolbar">
-          <div class="controls">
-            <button type="button" id="run">▶ 執行世界模型規劃</button>
-            <button type="button" id="randomize-scene" class="secondary">🎲 隨機配置場景</button>
-            <button type="button" id="toggle-distractor" class="secondary">開啟背景干擾：燈光閃爍＋雜物＋雜訊</button>
-            <button type="button" id="reset" class="ghost">重置場景</button>
-          </div>
-          <p id="status" role="status">正在從 MuJoCo Menagerie 載入原廠 SO-101 STL 模型…</p>
-        </div>
+      <p class="refs">真實世界裡這樣做的代表：Meta <a href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noopener">V-JEPA 2</a> 在抽象空間預測未來、NVIDIA <a href="https://arxiv.org/abs/2501.03575" target="_blank" rel="noopener">Cosmos</a> 生成多條候選未來再評分。本頁是概念示範，數字為模擬值。</p>
+    </aside>
+  </div>
+</main>
 
-        <!-- Mode 1 Deck: Meta V-JEPA 2 Latent Space & CEM Energy Landscape -->
-        <div id="vjepa-deck" class="deck-card">
-          <div class="deck-head">
-            <h3>AC-JEPA 潛在嵌入與 CEM 能量地形（Pixel-Space vs Latent-Space）</h3>
-            <span class="formula-chip">z_{t+1} = Predictor(Encoder(o_t), a_t) · argmin ||z_pred - z_goal||</span>
-          </div>
-          <div class="deck-body">
-            <div class="latent-wrap">
-              <canvas id="latent-canvas" width="760" height="250"></canvas>
-            </div>
-            <div class="latent-legend">
-              <div class="legend-items">
-                <span><i class="legend-dot" style="background:#a9ec70"></i>目標嵌入 z_goal</span>
-                <span><i class="legend-dot" style="background:#38bdf8"></i>AC-JEPA CEM 候選與最優軌跡</span>
-                <span><i class="legend-dot" style="background:#f87171"></i>Pixel-Space Predictor（受干擾發散）</span>
-              </div>
-              <span id="cem-iter-readout" style="font-family:var(--font-mono);color:#bae6fd">CEM Iter: 0 / 24</span>
-            </div>
-            <div class="mse-compare-grid">
-              <div id="pixel-mse-box" class="mse-box">
-                <div class="mse-label">
-                  <span>Pixel-Space Predictor MSE</span>
-                  <span id="pixel-mse-tag">乾淨畫面</span>
-                </div>
-                <div id="pixel-mse-val" class="mse-val">0.082</div>
-                <div class="mse-bar-track"><div id="pixel-mse-bar" class="mse-bar-fill" style="width:12%;background:#f87171"></div></div>
-              </div>
-              <div id="jepa-loss-box" class="mse-box is-stable">
-                <div class="mse-label">
-                  <span>AC-JEPA Latent ||z_pred - z_goal||</span>
-                  <span id="jepa-loss-tag">干擾不變性</span>
-                </div>
-                <div id="jepa-loss-val" class="mse-val">0.064</div>
-                <div class="mse-bar-track"><div id="jepa-loss-bar" class="mse-bar-fill" style="width:10%;background:#a9ec70"></div></div>
-              </div>
-            </div>
-          </div>
-        </div>
+<script>
+'use strict';
+const cv=document.getElementById('scene'),ctx=cv.getContext('2d');
+const W=920,H=540,PANELS=[{x:16,label:'💭 腦中想像',sub:'IMAGINED ROLLOUT',dream:true},{x:468,label:'🌍 真實世界',sub:'REAL EXECUTION',dream:false}];
+const PW=436,PY=58,PH=452,GY=PY+382; // ground y
+const BASE={x:104,y:GY},L1=158,L2=138;
+let task='grasp',phase='idle',phaseT=0,seed=7,wind=false,replan=true;
+let scene=null,cands=[],best=null,result=null,duckT=-1,shake=0,spark=null;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+function rng(s){return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}}
+function params(){return{n:+$('in-n').value,h:+$('in-h').value,a:+$('in-a').value/100}}
 
-        <!-- Mode 2 Deck: NVIDIA Cosmos Parallel Futures Scorecard -->
-        <div id="cosmos-deck" class="deck-card" hidden>
-          <div class="deck-head">
-            <h3>NVIDIA Cosmos 平行宇宙 Rollout 評分卡（3 候選未來同步預演）</h3>
-            <span class="formula-chip">Cosmos-Predict · Multi-Future Physical Critic</span>
-          </div>
-          <div class="deck-body">
-            <div class="cosmos-grid">
-              <div class="future-card" data-future="A">
-                <div class="future-head">
-                  <span class="future-title">Future A · 直衝路徑</span>
-                  <span id="pill-A" class="future-pill danger">88% 碰撞</span>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>物理合理性</span><span id="phys-A">74%</span></div>
-                  <div class="score-track"><div id="bar-phys-A" class="score-fill" style="width:74%;background:#fbbf24"></div></div>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>碰撞風險</span><span id="coll-A">88%</span></div>
-                  <div class="score-track"><div id="bar-coll-A" class="score-fill" style="width:88%;background:#f87171"></div></div>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>目標達成率</span><span id="goal-A">14%</span></div>
-                  <div class="score-track"><div id="bar-goal-A" class="score-fill" style="width:14%;background:#f87171"></div></div>
-                </div>
-              </div>
-
-              <div class="future-card" data-future="B">
-                <div class="future-head">
-                  <span class="future-title">Future B · 高弧安全</span>
-                  <span id="pill-B" class="future-pill selected">96% SELECTED</span>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>物理合理性</span><span id="phys-B">97%</span></div>
-                  <div class="score-track"><div id="bar-phys-B" class="score-fill" style="width:97%;background:#a9ec70"></div></div>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>碰撞風險</span><span id="coll-B">4%</span></div>
-                  <div class="score-track"><div id="bar-coll-B" class="score-fill" style="width:4%;background:#a9ec70"></div></div>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>目標達成率</span><span id="goal-B">96%</span></div>
-                  <div class="score-track"><div id="bar-goal-B" class="score-fill" style="width:96%;background:#a9ec70"></div></div>
-                </div>
-              </div>
-
-              <div class="future-card" data-future="C">
-                <div class="future-head">
-                  <span class="future-title">Future C · 側繞路徑</span>
-                  <span id="pill-C" class="future-pill alt">84% 備選</span>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>物理合理性</span><span id="phys-C">89%</span></div>
-                  <div class="score-track"><div id="bar-phys-C" class="score-fill" style="width:89%;background:#38bdf8"></div></div>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>碰撞風險</span><span id="coll-C">19%</span></div>
-                  <div class="score-track"><div id="bar-coll-C" class="score-fill" style="width:19%;background:#38bdf8"></div></div>
-                </div>
-                <div class="score-row">
-                  <div class="score-row-head"><span>目標達成率</span><span id="goal-C">84%</span></div>
-                  <div class="score-track"><div id="bar-goal-C" class="score-fill" style="width:84%;background:#38bdf8"></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <aside class="panel">
-        <div class="console-head">
-          <h3>世界模型控制台</h3>
-          <span id="mode-pill" class="mode-pill">V-JEPA 2</span>
-        </div>
-
-        <div class="section-label"><span>障礙場景預設（含電流急急棒）</span><span>OBSTACLE ARENA</span></div>
-        <div class="pylon-presets" role="group" aria-label="障礙柱快速位置" style="grid-template-columns:repeat(2,1fr)">
-          <button type="button" class="mini-btn is-active" data-pylon="center">🟡 單柱中路</button>
-          <button type="button" class="mini-btn" data-pylon="wire_s">⚡ 電流急急棒</button>
-          <button type="button" class="mini-btn" data-pylon="slit">🧱 雙門狹縫</button>
-          <button type="button" class="mini-btn" data-pylon="forest">🌪️ 密集樁陣</button>
-        </div>
-
-        <label>
-          <span class="slider-head"><span>障礙柱 Z 軸偏移</span><output id="pylon-z-val">+0.03 m</output></span>
-          <input type="range" id="pylon-z" min="-0.28" max="0.28" step="0.005" value="0.03">
-        </label>
-        <label>
-          <span class="slider-head"><span>障礙柱高度縮放</span><output id="pylon-h-val">1.00×</output></span>
-          <input type="range" id="pylon-h" min="0.65" max="1.25" step="0.05" value="1.00">
-        </label>
-
-        <div class="section-label"><span>即時推演指標</span><span>TELEMETRY</span></div>
-        <div class="metric"><span>當前架構</span><b id="m-arch">Meta V-JEPA 2</b></div>
-        <div class="metric"><span>背景干擾狀態</span><b id="m-dist">關閉</b></div>
-        <div class="metric"><span>規劃最佳化指標</span><b id="m-score">E = 0.064</b></div>
-        <div class="metric"><span>執行策略</span><b id="m-policy">AC-JEPA CEM</b></div>
-
-        <div class="section-label"><span>推演流程階段</span><span>PIPELINE</span></div>
-        <ol id="phase-list" class="phase-list">
-          <li class="phase-item" data-step="0"><span class="phase-num">1</span><span id="phase-t0">視覺編碼 Encoder(o_t) 濾除背景雜訊</span></li>
-          <li class="phase-item" data-step="1"><span class="phase-num">2</span><span id="phase-t1">AC-JEPA 潛在空間展開與 CEM 迭代</span></li>
-          <li class="phase-item" data-step="2"><span class="phase-num">3</span><span id="phase-t2">鎖定 argmin ||z_pred - z_goal|| 動作序列</span></li>
-          <li class="phase-item" data-step="3"><span class="phase-num">4</span><span id="phase-t3">驅動 SO-101 夾取橘色方塊並送達目標區</span></li>
-        </ol>
-
-        <div class="console-meta">
-          <p><b>核心差異：</b>V-JEPA 2 在抽象潛在空間預測語意狀態，主動丟棄閃光與雜物等不可預測像素細節；Cosmos 則在三維物理一致的未來展開中同步評估多條候選軌跡並擇優執行。</p>
-          <p>
-            <a href="https://arxiv.org/abs/2506.09985" target="_blank" rel="noopener">Meta V-JEPA 2 (2025)</a> ·
-            <a href="https://arxiv.org/abs/2501.03575" target="_blank" rel="noopener">NVIDIA Cosmos (2025)</a> ·
-            <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101" target="_blank" rel="noopener">SO-101 Menagerie</a>
-          </p>
-        </div>
-      </aside>
-    </div>
-  </main>
-
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="world-models.js?v=buzz1"></script>
-  <script src="tech-info.js?v=6" data-lab="world_models"></script>
+function newScene(){
+  const r=rng(seed*997+13);
+  const pillars=task==='forest'
+    ?[{x:238,h:88+r()*48},{x:292,h:116+r()*52},{x:346,h:80+r()*44}]
+    :[{x:298+r()*36,h:104+r()*62}];
+  scene={pillars,block:{x:196,y:GY-16},goal:{x:384,y:GY},
+    errSign:r()<.5?-1:1,wireBump:0.62+r()*0.2};
+  cands=[];best=null;result=null;phase='idle';setStep(-1);
+  $('verdict').className='verdict';
+  $('verdict').textContent='場景就緒。按「先想，再做」，看它先在左邊想完，才在右邊動手。';
+  ['m-think','m-pred','m-real','m-err'].forEach(id=>$(id).textContent='—');
+}
+/* ---------- paths ---------- */
+function graspPath(midH,midX){
+  const s={x:scene.block.x,y:scene.block.y-74},e={x:scene.goal.x,y:GY-78};
+  const m={x:midX,y:GY-midH};
+  return t=>{const u=1-t;return{x:u*u*s.x+2*u*t*m.x+t*t*e.x,y:u*u*s.y+2*u*t*m.y+t*t*e.y}};
+}
+function wireY(x){ // local x 60..400
+  const t=(x-60)/340;
+  let y=GY-120-95*Math.sin(t*Math.PI*1.55)-38*t;
+  const d=(t-scene.wireBump)/0.045; y-=26*Math.exp(-d*d); // sharp kink bump
+  return y;
+}
+function buzzPath(amp){
+  return t=>{const x=lerp(66,394,t);return{x,y:wireY(x)+amp*Math.sin(t*Math.PI*2.2)}};
+}
+function clearance(path,pillars,errX){
+  let min=1e9;
+  for(let i=0;i<=60;i++){const p=path(i/60);
+    for(const pl of pillars){
+      const dx=Math.max(Math.abs(p.x-(pl.x+errX))-15,0),dy=p.y-(GY-pl.h);
+      const d=dy<0?Math.hypot(dx,dy):dx; if(d<min)min=d;
+    }}
+  return min;
+}
+function plan(){
+  const{n,h,a}=params(),r=rng(seed*31+n*7+h);
+  const errX=(1-a)*86*scene.errSign, horizonT=h/20;
+  cands=[];
+  for(let i=0;i<n;i++){
+    let path,desc;
+    if(task==='buzz'){
+      const amp=(r()*2-1)*23; path=buzzPath(amp); desc='套環偏移 '+amp.toFixed(0)+'px';
+    }else{
+      const lo=task==='forest'?205:165,hi=task==='forest'?345:330;
+      const midH=lo+r()*(hi-lo),midX=252+r()*110;
+      path=graspPath(midH,midX); desc='弧高 '+Math.round(midH)+'px';
+    }
+    // imagined evaluation: only up to horizon, obstacle at imagined position
+    let predClear;
+    if(task==='buzz'){
+      predClear=1e9;
+      for(let k=0;k<=50;k++){const t=k/50*horizonT,p=path(t);
+        const dev=Math.abs(p.y-(wireY(p.x)+errX*0.55*Math.sin((k/50*horizonT)*Math.PI*2.2)));
+        predClear=Math.min(predClear,13-dev);}
+    }else{
+      const sub=t=>path(t*horizonT);
+      predClear=clearance(sub,scene.pillars,errX);
+    }
+    const lenPenalty=task==='buzz'?Math.abs(desc.length):0;
+    const score=predClear-(task==='buzz'?0:(path(0.5).y<GY-190?6:0));
+    cands.push({path,desc,predClear,score,errX});
+  }
+  cands.sort((x,y)=>y.score-x.score);
+  best=cands[0];
+  // real clearance of chosen plan
+  let realClear;
+  if(task==='buzz'){realClear=1e9;
+    for(let k=0;k<=80;k++){const p=best.path(k/80);
+      realClear=Math.min(realClear,13-Math.abs(p.y-wireY(p.x)));}
+  }else realClear=clearance(best.path,scene.pillars,0);
+  const thinkMs=Math.round(n*h*1.9);
+  result={errX,realClear,thinkMs,horizonT,
+    hit:realClear<=2,windHit:false,recovered:false};
+  $('m-think').textContent=thinkMs+' ms（想 '+n+' 條 × '+h+' 步）';
+  $('m-pred').textContent=Math.max(0,best.predClear).toFixed(0)+' px';
+  $('m-real').textContent='執行中…';$('m-err').textContent='—';
+}
+/* ---------- arm drawing (SO-101 style) ---------- */
+function ik(tx,ty){
+  let dx=tx-BASE.x,dy=ty-BASE.y,d=Math.hypot(dx,dy);
+  const max=L1+L2-4; if(d>max){dx*=max/d;dy*=max/d;d=max;}
+  const c=clamp((d*d-L1*L1-L2*L2)/(2*L1*L2),-1,1),a2=-Math.acos(c);
+  const a1=Math.atan2(dy,dx)-Math.atan2(L2*Math.sin(a2),L1+L2*Math.cos(a2));
+  return{a1,a2,ex:BASE.x+L1*Math.cos(a1),ey:BASE.y+L1*Math.sin(a1),tx:BASE.x+dx,ty:BASE.y+dy};
+}
+function link(x1,y1,x2,y2,w1,w2,ghost){
+  const ang=Math.atan2(y2-y1,x2-x1),px=Math.cos(ang+Math.PI/2),py=Math.sin(ang+Math.PI/2);
+  const g=ctx.createLinearGradient(x1-px*w1,y1-py*w1,x1+px*w1,y1+py*w1);
+  if(ghost){g.addColorStop(0,'rgba(125,211,252,.55)');g.addColorStop(.5,'rgba(192,132,252,.75)');g.addColorStop(1,'rgba(125,211,252,.4)');}
+  else{g.addColorStop(0,'#e8edf2');g.addColorStop(.45,'#f7f9fb');g.addColorStop(1,'#9aa7b4');}
+  ctx.fillStyle=g;ctx.beginPath();
+  ctx.moveTo(x1+px*w1,y1+py*w1);ctx.lineTo(x2+px*w2,y2+py*w2);
+  ctx.lineTo(x2-px*w2,y2-py*w2);ctx.lineTo(x1-px*w1,y1-py*w1);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=ghost?'rgba(125,211,252,.8)':'rgba(30,41,59,.35)';ctx.lineWidth=1;ctx.stroke();
+  // orange stripe
+  ctx.strokeStyle=ghost?'rgba(253,224,71,.85)':'#f97316';ctx.lineWidth=3.4;ctx.beginPath();
+  ctx.moveTo(lerp(x1,x2,.14)+px*w1*.55,lerp(y1,y2,.14)+py*w1*.55);
+  ctx.lineTo(lerp(x1,x2,.86)+px*w2*.55,lerp(y1,y2,.86)+py*w2*.55);ctx.stroke();
+}
+function joint(x,y,r,ghost){
+  const g=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.15,x,y,r);
+  if(ghost){g.addColorStop(0,'rgba(224,242,254,.9)');g.addColorStop(1,'rgba(56,189,248,.55)');}
+  else{g.addColorStop(0,'#ffffff');g.addColorStop(.7,'#cbd5e1');g.addColorStop(1,'#7c8a99');}
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.strokeStyle=ghost?'rgba(125,211,252,.9)':'rgba(30,41,59,.4)';ctx.stroke();
+  ctx.fillStyle=ghost?'#fde047':'#f97316';ctx.beginPath();ctx.arc(x,y,r*.26,0,7);ctx.fill();
+  if(!ghost){ctx.fillStyle='#64748b';for(let i=0;i<6;i++){const a=i/6*Math.PI*2;
+    ctx.beginPath();ctx.arc(x+Math.cos(a)*r*.68,y+Math.sin(a)*r*.68,1.7,0,7);ctx.fill();}}
+}
+function drawArm(ox,tx,ty,grip,ghost,alpha){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(ox,0);
+  const k=ik(tx,ty);
+  // base
+  ctx.fillStyle=ghost?'rgba(56,189,248,.35)':'#334155';
+  ctx.beginPath();ctx.moveTo(BASE.x-34,GY);ctx.lineTo(BASE.x-20,GY-26);ctx.lineTo(BASE.x+20,GY-26);ctx.lineTo(BASE.x+34,GY);ctx.closePath();ctx.fill();
+  ctx.fillStyle=ghost?'rgba(253,224,71,.8)':'#f97316';ctx.fillRect(BASE.x-34,GY-5,68,5);
+  // cable
+  ctx.strokeStyle=ghost?'rgba(125,211,252,.6)':'#1e293b';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(BASE.x-6,GY-24);ctx.quadraticCurveTo(k.ex-26,k.ey+30,k.tx-8,k.ty+12);ctx.stroke();
+  link(BASE.x,BASE.y-18,k.ex,k.ey,15,11,ghost);
+  link(k.ex,k.ey,k.tx,k.ty,11,7.5,ghost);
+  joint(BASE.x,BASE.y-18,16,ghost);joint(k.ex,k.ey,13,ghost);joint(k.tx,k.ty,9.5,ghost);
+  // wrist cam
+  const mx=lerp(k.ex,k.tx,.72),my=lerp(k.ey,k.ty,.72);
+  ctx.fillStyle=ghost?'rgba(125,211,252,.8)':'#0f172a';ctx.fillRect(mx-7,my-13,14,10);
+  ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(mx,my-8,3,0,7);ctx.fill();
+  // gripper: palm + two L fingers
+  const open=lerp(13,5,grip);
+  ctx.fillStyle=ghost?'rgba(192,132,252,.85)':'#475569';ctx.fillRect(k.tx-9,k.ty-3,18,9);
+  ctx.strokeStyle=ghost?'rgba(224,242,254,.95)':'#1e293b';ctx.lineWidth=4.4;ctx.lineCap='round';
+  for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(k.tx+s*open,k.ty+5);
+    ctx.lineTo(k.tx+s*open,k.ty+22);ctx.lineTo(k.tx+s*(open-5),k.ty+27);ctx.stroke();}
+  ctx.restore();
+  return k;
+}
+function drawBlock(ox,x,y,ghost,alpha=1){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(ox,0);
+  const g=ctx.createLinearGradient(x-16,y-16,x+16,y+16);
+  if(ghost){g.addColorStop(0,'rgba(253,186,116,.85)');g.addColorStop(1,'rgba(249,115,22,.55)');}
+  else{g.addColorStop(0,'#fdba74');g.addColorStop(1,'#ea580c');}
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x-16,y-16,32,32,5);ctx.fill();
+  ctx.strokeStyle=ghost?'rgba(255,237,213,.9)':'rgba(124,45,18,.55)';ctx.lineWidth=1.6;ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(x-16,y-5);ctx.lineTo(x+16,y-5);ctx.stroke();
+  ctx.restore();
+}
+function drawScene(ox,dream,errX){
+  ctx.save();ctx.translate(ox,0);
+  // ground / table
+  ctx.fillStyle=dream?'rgba(56,189,248,.10)':'rgba(148,184,209,.12)';
+  ctx.fillRect(10,GY,PW-20,10);
+  ctx.strokeStyle=dream?'rgba(125,211,252,.5)':'rgba(226,232,240,.45)';
+  ctx.beginPath();ctx.moveTo(10,GY);ctx.lineTo(PW-10,GY);ctx.stroke();
+  if(task==='buzz'){
+    // stands + wire (imagined wire shifted when dream)
+    const shAt=x=>dream?errX*0.55*Math.sin(((x-66)/328)*Math.PI*2.2):0;
+    for(const sx of[66,394]){ctx.fillStyle=dream?'rgba(125,211,252,.5)':'#475569';
+      ctx.fillRect(sx-4,GY-190,8,190);}
+    ctx.strokeStyle=dream?'rgba(253,224,71,.95)':'#facc15';ctx.lineWidth=4;ctx.lineCap='round';
+    ctx.shadowColor='rgba(250,204,21,.65)';ctx.shadowBlur=dream?10:6;
+    ctx.beginPath();
+    for(let x=66;x<=394;x+=4){const y=wireY(x)+shAt(x);x===66?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+    ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(66,wireY(66)+shAt(66),7,0,7);ctx.fill();
+    ctx.fillStyle='#a9ec70';ctx.beginPath();ctx.arc(394,wireY(394)+shAt(394),7,0,7);ctx.fill();
+    ctx.font='12px "Noto Sans TC",sans-serif';ctx.fillStyle=dream?'#bae6fd':'#cbd5e1';
+    ctx.fillText('起點',52,GY-196);ctx.fillText('終點',380,GY-196);
+    if(dream&&Math.abs(errX)>3){ctx.fillStyle='#fca5a5';
+      ctx.fillText('⚠ 腦中的電線形狀記錯了',128,PY+34);}
+  }else{
+    // goal tray
+    ctx.fillStyle=dream?'rgba(169,236,112,.16)':'rgba(169,236,112,.22)';
+    ctx.beginPath();ctx.roundRect(scene.goal.x-30,GY-14,60,14,4);ctx.fill();
+    ctx.strokeStyle='#a9ec70';ctx.setLineDash([5,4]);ctx.strokeRect(scene.goal.x-30,GY-52,60,52);ctx.setLineDash([]);
+    ctx.font='12px "Noto Sans TC",sans-serif';ctx.fillStyle='#d9f99d';
+    ctx.fillText('目標區',scene.goal.x-18,GY-58);
+    // pillars (imagined position shifted)
+    for(const pl of scene.pillars){
+      const px=pl.x+(dream?errX:0);
+      const g=ctx.createLinearGradient(px-15,0,px+15,0);
+      if(dream){g.addColorStop(0,'rgba(248,113,113,.35)');g.addColorStop(.5,'rgba(248,113,113,.7)');g.addColorStop(1,'rgba(248,113,113,.35)');}
+      else{g.addColorStop(0,'#7f1d1d');g.addColorStop(.5,'#dc2626');g.addColorStop(1,'#7f1d1d');}
+      ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(px-15,GY-pl.h,30,pl.h,5);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.85)';
+      for(let y=GY-pl.h+12;y<GY-8;y+=26)ctx.fillRect(px-15,y,30,7);
+      if(dream&&Math.abs(errX)>3){ctx.strokeStyle='rgba(248,113,113,.55)';ctx.setLineDash([4,4]);
+        ctx.strokeRect(pl.x-15,GY-pl.h,30,pl.h);ctx.setLineDash([]);}
+    }
+    if(dream&&Math.abs(errX)>3){ctx.font='12px "Noto Sans TC",sans-serif';ctx.fillStyle='#fca5a5';
+      ctx.fillText('⚠ 紅柱在腦中站錯位置（虛線才是真的）',96,PY+34);}
+  }
+  ctx.restore();
+}
+function panelFrame(p){
+  ctx.save();
+  const g=ctx.createLinearGradient(0,PY,0,PY+PH);
+  if(p.dream){g.addColorStop(0,'#131a33');g.addColorStop(1,'#0a0f22');}
+  else{g.addColorStop(0,'#12202e');g.addColorStop(1,'#0a141d');}
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(p.x,PY,PW,PH,14);ctx.fill();
+  ctx.strokeStyle=p.dream?'rgba(168,85,247,.55)':'rgba(169,236,112,.4)';ctx.lineWidth=1.6;ctx.stroke();
+  if(p.dream){ctx.fillStyle='rgba(192,132,252,.9)';
+    for(let i=0;i<26;i++){const r=rng(i*77+3);ctx.globalAlpha=.25+r()*.6;
+      ctx.beginPath();ctx.arc(p.x+14+r()*(PW-28),PY+44+r()*300,1.3,0,7);ctx.fill();}
+    ctx.globalAlpha=1;}
+  ctx.font='700 17px "Noto Sans TC",sans-serif';ctx.fillStyle=p.dream?'#e9d5ff':'#d9f99d';
+  ctx.fillText(p.label,p.x+16,PY+28);
+  ctx.font='10.5px ui-monospace,monospace';ctx.fillStyle='rgba(203,213,225,.65)';
+  ctx.fillText(p.sub,p.x+PW-128,PY+28);
+  ctx.restore();
+}
+function drawPath(ox,path,color,width,alpha,upTo=1,dash=null){
+  ctx.save();ctx.translate(ox,0);ctx.globalAlpha=alpha;
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';
+  if(dash)ctx.setLineDash(dash);
+  ctx.beginPath();
+  for(let i=0;i<=70;i++){const p=path(i/70*upTo);i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y);}
+  ctx.stroke();ctx.restore();
+}
+function drawDuck(ox,x,y,ghost){
+  ctx.save();ctx.translate(ox+x,y);ctx.globalAlpha=ghost?.75:1;
+  ctx.fillStyle=ghost?'rgba(253,224,71,.8)':'#fde047';
+  ctx.beginPath();ctx.ellipse(0,0,17,12,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.arc(13,-11,9,0,7);ctx.fill();
+  ctx.fillStyle='#f97316';ctx.beginPath();ctx.moveTo(20,-12);ctx.lineTo(31,-9);ctx.lineTo(20,-6);ctx.fill();
+  ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(15,-13,2,0,7);ctx.fill();
+  ctx.restore();
+}
+/* ---------- render ---------- */
+function render(now){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#070b10';ctx.fillRect(0,0,W,H);
+  ctx.font='700 15px "Noto Sans TC",sans-serif';ctx.fillStyle='#eef4f8';
+  ctx.fillText('SO-101 世界模型預演台',16,32);
+  ctx.font='12px "Noto Sans TC",sans-serif';ctx.fillStyle='#93a7b8';
+  ctx.fillText('左邊想完，右邊才動。兩邊差多少，就是這個世界模型有多可靠。',210,32);
+  const errX=result?result.errX:(1-params().a)*86*scene.errSign;
+  for(const p of PANELS){
+    ctx.save();
+    if(shake>0&&!p.dream)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+    panelFrame(p);drawScene(p.x,p.dream,errX);
+    ctx.restore();
+  }
+  const t=phaseT;
+  if(phase==='idle'){
+    // rest pose both sides
+    for(const p of PANELS){
+      if(task!=='buzz')drawBlock(p.x,scene.block.x,scene.block.y,p.dream);
+      const home=task==='buzz'?{x:66,y:wireY(66)}:{x:scene.block.x,y:scene.block.y-58};
+      drawArm(p.x,home.x,home.y,0,p.dream,1);
+      if(task==='buzz'){ctx.save();ctx.translate(p.x,0);ctx.strokeStyle='#22d3ee';ctx.lineWidth=4;
+        ctx.beginPath();ctx.arc(home.x,home.y,13,0,7);ctx.stroke();ctx.restore();}
+    }
+  }
+  if(phase==='think'||phase==='pick'){
+    const reveal=phase==='think'?clamp(t/1.5,0,1):1;
+    const shown=Math.max(1,Math.round(cands.length*reveal));
+    // imagined candidates
+    cands.slice(0,shown).forEach((c,i)=>{
+      const isBest=c===best&&phase==='pick';
+      drawPath(PANELS[0].x,c.path,isBest?'#a9ec70':(c.predClear<=2?'rgba(248,113,113,.8)':'rgba(125,211,252,.75)'),
+        isBest?4.5:2,isBest?1:.55,result.horizonT);
+      drawPath(PANELS[0].x,c.path,'rgba(148,163,184,.7)',1.6,.5,1,[3,6]); // beyond horizon dotted (overdraw approx)
+      if(i<7){const gp=c.path((now/900+i*.13)%1);
+        drawArm(PANELS[0].x,gp.x,gp.y,.7,true,.30);}
+    });
+    if(task!=='buzz')drawBlock(PANELS[0].x,scene.block.x,scene.block.y,true);
+    ctx.font='700 14px "Noto Sans TC",sans-serif';ctx.fillStyle='#e9d5ff';
+    ctx.fillText(phase==='think'?('💭 想像中… 已想 '+shown+' / '+cands.length+' 條未來')
+      :('✅ 選中這條：'+best.desc+'，腦中預測離障礙 '+Math.max(0,best.predClear).toFixed(0)+'px'),
+      PANELS[0].x+16,PY+PH-16);
+    // real side waits
+    if(task!=='buzz')drawBlock(PANELS[1].x,scene.block.x,scene.block.y,false);
+    const home=task==='buzz'?{x:66,y:wireY(66)}:{x:scene.block.x,y:scene.block.y-58};
+    drawArm(PANELS[1].x,home.x,home.y,0,false,1);
+    ctx.font='14px "Noto Sans TC",sans-serif';ctx.fillStyle='#cbd5e1';
+    ctx.fillText('⏸ 真實的手臂還沒動，先等它想完',PANELS[1].x+16,PY+PH-16);
+  }
+  if(phase==='act'||phase==='done'){
+    const at=phase==='done'?1:clamp(t/3.4,0,1);
+    const ease=at<.5?2*at*at:1-Math.pow(-2*at+2,2)/2;
+    let p=best.path(ease);
+    // wind perturbation
+    let windOff=0;
+    if(wind&&at>.55){
+      const wt=clamp((at-.55)/.12,0,1);
+      windOff=26*Math.sin(wt*Math.PI)*(replan?0.35:1);
+      if(at>.55&&at<.9){ctx.font='700 15px "Noto Sans TC",sans-serif';ctx.fillStyle='#7dd3fc';
+        ctx.fillText('🌬️ 風來了！',PANELS[1].x+300,PY+56);}
+    }
+    const hitNow=result.hit&&ease>0.45;
+    const dropY=hitNow?clamp((ease-.45)*260,0,120):0;
+    // left: predicted ghost sync
+    drawPath(PANELS[0].x,best.path,'#a9ec70',3.5,.9);
+    const gp=best.path(ease);
+    drawArm(PANELS[0].x,gp.x,gp.y,.85,true,.85);
+    if(task!=='buzz')drawBlock(PANELS[0].x,gp.x,gp.y+30,true,.9);
+    else{ctx.save();ctx.translate(PANELS[0].x,0);ctx.strokeStyle='#22d3ee';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(gp.x,gp.y,13,0,7);ctx.stroke();ctx.restore();}
+    ctx.font='700 14px "Noto Sans TC",sans-serif';ctx.fillStyle='#e9d5ff';
+    ctx.fillText('💭 它以為自己在這裡',PANELS[0].x+16,PY+PH-16);
+    // right: real
+    drawPath(PANELS[1].x,best.path,'rgba(169,236,112,.35)',2.5,.8,1,[6,6]);
+    const rp={x:p.x+windOff,y:p.y+(hitNow?dropY*.25:0)};
+    drawArm(PANELS[1].x,rp.x,rp.y,hitNow?.1:.85,false,1);
+    if(task!=='buzz'){
+      const bx=hitNow?rp.x+18:rp.x,by=hitNow?Math.min(GY-16,rp.y+34+dropY):rp.y+30;
+      drawBlock(PANELS[1].x,bx,by,false);
+    }else{
+      ctx.save();ctx.translate(PANELS[1].x,0);ctx.strokeStyle=hitNow?'#f87171':'#22d3ee';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(rp.x,rp.y,13,0,7);ctx.stroke();ctx.restore();
+      if(hitNow&&phase==='act'&&!spark)spark={x:rp.x,y:rp.y,t:0};
+    }
+    ctx.font='700 14px "Noto Sans TC",sans-serif';
+    ctx.fillStyle=hitNow?'#fca5a5':'#d9f99d';
+    ctx.fillText(hitNow?(task==='buzz'?'⚡ 碰到了！嗶——':'💥 撞到柱子，方塊掉了！')
+      :(phase==='done'?'✅ 真實完成，跟想像幾乎一樣':'🦾 真的在走想像的那條路'),
+      PANELS[1].x+16,PY+PH-16);
+  }
+  if(spark){spark.t+=.05;
+    ctx.save();ctx.translate(PANELS[1].x+spark.x,spark.y);
+    ctx.strokeStyle='#fde047';ctx.lineWidth=2.4;
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+spark.t;
+      ctx.beginPath();ctx.moveTo(Math.cos(a)*8,Math.sin(a)*8);
+      ctx.lineTo(Math.cos(a)*(20+Math.sin(spark.t*9+i)*7),Math.sin(a)*(20+Math.sin(spark.t*9+i)*7));ctx.stroke();}
+    ctx.restore();if(spark.t>1.4)spark=null;}
+  if(duckT>=0){
+    const dx=lerp(30,PW-30,duckT);
+    drawDuck(PANELS[0].x,dx,GY-14,true);
+    drawDuck(PANELS[1].x,dx,GY-14,false);
+    ctx.font='700 13px "Noto Sans TC",sans-serif';ctx.fillStyle='#fde047';
+    ctx.fillText('💭 腦中：鴨子？沒教過，先當障礙物',PANELS[0].x+70,PY+PH-40);
+    ctx.fillText('🦆 真實：鴨子大搖大擺走過去',PANELS[1].x+90,PY+PH-40);
+  }
+}
+/* ---------- flow ---------- */
+function setStep(s){
+  document.querySelectorAll('#steps .step').forEach(el=>{
+    const i=+el.dataset.s;
+    el.classList.toggle('is-active',i===s);
+    el.classList.toggle('is-done',s>i||s===99);
+  });
+}
+function verdict(){
+  const{a,h,n}=params();
+  $('m-real').textContent=Math.max(0,result.realClear).toFixed(0)+' px';
+  const err=Math.abs(best.predClear-result.realClear);
+  $('m-err').textContent=err.toFixed(0)+' px';
+  const v=$('verdict');
+  if(result.hit){
+    v.className='verdict bad';
+    v.innerHTML=task==='buzz'
+      ?'⚡ <b>腦中沒碰到，現實碰到了。</b>想像準度 '+Math.round(a*100)+'% 讓電線在腦中偏了位置，套環照著錯誤的想像走，當然觸電。把準度拉高，或想更多條未來再試。'
+      :'💥 <b>腦中成功，現實翻車。</b>'+(h<12?'想太短了（'+h+' 步）：障礙在它沒想到的未來裡。把「想多遠」拉長。'
+        :'想像準度 '+Math.round(a*100)+'% 太低：柱子在腦中站錯位置，它選了一條自以為安全、其實會撞的路。');
+  }else if(wind&&!replan){
+    v.className='verdict bad';
+    v.innerHTML='🌬️ <b>想得再好，風一吹就偏。</b>沒有重新想，它照舊計畫走到底。把「意外時重新想」打開——真實機器人都是邊做邊重新預演。';
+  }else{
+    v.className='verdict good';
+    v.innerHTML='✅ <b>想像跟真實幾乎一致（誤差 '+err.toFixed(0)+'px）。</b>想了 '+n+' 條未來、想了 '+h+' 步遠，選中離障礙 '+Math.max(0,result.realClear).toFixed(0)+'px 的安全路線'+(wind&&replan?'，風來的時候還即時重新想了一次':'')+'。這就是世界模型的價值：<b>先在腦中失敗很多次，現實只要成功一次。</b>';
+  }
+  $('status').textContent='完成。換個參數再跑一次，比較差別。';
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(phase!=='idle'&&phase!=='done'){
+    phaseT+=dt;
+    if(phase==='think'&&phaseT>1.6){phase='pick';phaseT=0;setStep(2);
+      $('status').textContent='③ 打分完成，選中預測最安全的那條。';}
+    else if(phase==='pick'&&phaseT>.8){phase='act';phaseT=0;setStep(3);
+      $('status').textContent='④ 現在才真的伸手，照想像的路線走。';}
+    else if(phase==='act'){
+      if(result.hit&&phaseT>1.7&&shake===0)shake=7;
+      if(phaseT>3.5){phase='done';setStep(4);verdict();}
+    }
+  }
+  if(shake>0)shake=Math.max(0,shake-dt*14);
+  if(duckT>=0){duckT+=dt/2.6;if(duckT>1)duckT=-1;}
+  render(now);
+  requestAnimationFrame(loop);
+}
+$('run').addEventListener('click',()=>{
+  plan();phase='think';phaseT=0;spark=null;setStep(1);
+  $('status').textContent='①② 看完場景，正在腦中預演 '+cands.length+' 條未來…（真實手臂還沒動）';
+});
+$('shuffle').addEventListener('click',()=>{seed++;newScene();
+  $('status').textContent='新場景。障礙位置和高度都換了。';});
+document.querySelectorAll('.task-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.task-btn').forEach(x=>x.classList.remove('is-active'));
+  b.classList.add('is-active');task=b.dataset.task;seed++;newScene();
+}));
+for(const[id,out,fmt]of[['in-n','o-n',v=>v+' 條'],['in-h','o-h',v=>v+' 步'],['in-a','o-a',v=>v+'%']]){
+  $(id).addEventListener('input',e=>{$(out).textContent=fmt(e.target.value);
+    if(phase==='idle')result=null;});
+}
+function bindSwitch(id,get,set){$(id).addEventListener('click',()=>{
+  set(!get());$(id).textContent=get()?'開':'關';$(id).classList.toggle('is-on',get());});}
+bindSwitch('sw-wind',()=>wind,v=>wind=v);
+bindSwitch('sw-replan',()=>replan,v=>replan=v);
+$('duck').addEventListener('click',()=>{
+  duckT=0;
+  try{const ac=new(window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';
+    o.frequency.setValueAtTime(620,ac.currentTime);
+    o.frequency.exponentialRampToValueAtTime(240,ac.currentTime+.22);
+    g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.26);}catch(e){}
+});
+newScene();requestAnimationFrame(loop);
+</script>
+<script src="tech-info.js?v=6" data-lab="world_models"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
