@@ -207,7 +207,7 @@ function config() {
       slider('speed', '目標速度', 30, 170, 5, 110);
       slider('gain', '轉向增益', 0.2, 4, 0.1, 1.5);
       action('移動障礙物', () => { s.obstacle = rand(300, 690); });
-      note('簡化彎道追蹤與前方障礙距離自動煞車（AEB）控制模型，非正式自駕系統。');
+      note('Bicycle（Ackermann）車輛模型＋pure-pursuit 轉向追蹤彎道：藍圈是前視目標點，前輪真的轉、車頭跟著轉向；前方障礙距離自動煞車（AEB）。非正式自駕系統。');
       break;
     case 'human':
       slider('lean', '軀幹傾角（度）', -45, 45, 1, 0);
@@ -302,6 +302,8 @@ function reset() {
     greedy: false,
     carx: 25,
     cary: 250,
+    heading: 0,
+    steer: 0,
     vel: 0,
     obstacle: 580,
     z: 0,
@@ -1566,14 +1568,31 @@ function tick(dt) {
 
     case 'drive': {
       const center = x => 240 + 65 * Math.sin(x / 140);
+      const tangent = x => Math.atan((65 / 140) * Math.cos(x / 140));
       const gap = s.obstacle - s.carx - 25;
       const desired = s.obstacle >= s.carx ? Math.min(p.speed, Math.max(0, gap * 2)) : p.speed;
       s.vel += clamp(desired - s.vel, -120 * dt, 70 * dt);
-      s.carx += s.vel * dt;
-      s.cary += (center(s.carx) - s.cary) * Math.min(1, p.gain * dt);
+
+      // Bicycle (Ackermann) model + pure-pursuit steering:
+      // look ahead along the road, steer the front wheels toward that
+      // target point, and integrate heading from the steering angle —
+      // the nose genuinely turns instead of sliding sideways.
+      const wheelbase = 22;
+      const lookahead = clamp((42 + s.vel * 0.4) / p.gain, 26, 115);
+      const tx = s.carx + lookahead;
+      const ty = center(tx);
+      let alpha = Math.atan2(ty - s.cary, tx - s.carx) - s.heading;
+      alpha = Math.atan2(Math.sin(alpha), Math.cos(alpha));
+      const steerTarget = clamp(Math.atan2(2 * wheelbase * Math.sin(alpha), lookahead), -0.55, 0.55);
+      s.steer += clamp(steerTarget - s.steer, -2.6 * dt, 2.6 * dt);
+      s.heading += (s.vel / wheelbase) * Math.tan(s.steer) * dt;
+      s.carx += s.vel * Math.cos(s.heading) * dt;
+      s.cary += s.vel * Math.sin(s.heading) * dt;
       if (s.carx > 790) {
         s.carx = 20;
         s.cary = center(20);
+        s.heading = tangent(20);
+        s.steer = 0;
       }
 
       // Road asphalt band
@@ -1596,19 +1615,50 @@ function tick(dt) {
         if (x % 24 < 12) line(x, center(x), x + 4, center(x + 4), 'rgba(245, 158, 11, 0.55)', 1.5);
       }
 
-      // Forward radar beam
+      // Pure-pursuit target point the steering is aiming at
+      ring(tx, ty, 5, 'rgba(56, 189, 248, 0.8)', 1.5);
+      dot(tx, ty, 1.8, '#38bdf8');
+
+      // Forward radar beam, along the car's heading
       if (gap > 0) {
-        line(s.carx + 14, s.cary, s.carx + Math.max(0, gap), s.cary, gap < 80 ? 'rgba(248, 113, 113, 0.7)' : 'rgba(56, 189, 248, 0.65)', 2);
+        const noseX = s.carx + 17 * Math.cos(s.heading);
+        const noseY = s.cary + 17 * Math.sin(s.heading);
+        line(noseX, noseY, noseX + gap * Math.cos(s.heading), noseY + gap * Math.sin(s.heading), gap < 80 ? 'rgba(248, 113, 113, 0.7)' : 'rgba(56, 189, 248, 0.65)', 2);
       }
 
-      // Obstacle & vehicle
-      roundRect(s.obstacle, center(s.obstacle) - 18, 20, 36, 5, '#f87171', '#fecaca', 1.2);
-      roundRect(s.carx - 14, s.cary - 10, 28, 20, 6, '#a9ec70', '#eef4f8', 1.2);
-      dot(s.carx + 10, s.cary - 5, 2, '#fff');
-      dot(s.carx + 10, s.cary + 5, 2, '#fff');
+      // Obstacle, aligned with the road tangent
+      g.save();
+      g.translate(s.obstacle + 10, center(s.obstacle));
+      g.rotate(tangent(s.obstacle));
+      roundRect(-10, -18, 20, 36, 5, '#f87171', '#fecaca', 1.2);
+      g.restore();
+
+      // Vehicle, rotated to its heading; front wheels visibly steer
+      g.save();
+      g.translate(s.carx, s.cary);
+      g.rotate(s.heading);
+      const wheel = (wx, wy, ang) => {
+        g.save();
+        g.translate(wx, wy);
+        g.rotate(ang);
+        roundRect(-5.5, -2.6, 11, 5.2, 2, '#0b1220', '#94a3b8', 1);
+        g.restore();
+      };
+      wheel(-10, -11.5, 0);
+      wheel(-10, 11.5, 0);
+      wheel(11, -11.5, s.steer);
+      wheel(11, 11.5, s.steer);
+      roundRect(-16, -11, 32, 22, 6, '#a9ec70', '#eef4f8', 1.2);
+      roundRect(-7, -8, 13, 16, 4, 'rgba(7, 11, 16, 0.55)', null); // cabin / windshield
+      line(16, -6, 16, 6, '#fef9c3', 3); // nose / headlights bar
+      dot(14.5, -6, 2, '#fff');
+      dot(14.5, 6, 2, '#fff');
+      g.restore();
 
       metrics = {
         '速度': s.vel.toFixed(1) + ' px/s',
+        '車頭角度': (s.heading * 180 / Math.PI).toFixed(1) + '°',
+        '前輪轉向': (s.steer * 180 / Math.PI).toFixed(1) + '°',
         '橫向誤差': Math.abs(s.cary - center(s.carx)).toFixed(1) + ' px',
         '障礙距離': gap.toFixed(1) + ' px'
       };
