@@ -14,6 +14,7 @@
     .model-btns { display:grid; gap:6px; margin:8px 0 12px; }
     .model-btn { text-align:left; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:rgba(15,23,42,.7); color:var(--fg); font-size:12px; cursor:pointer; }
     .model-btn.is-active { border-color:#a9ec70; background:rgba(169,236,112,.14); }
+    .touch-pad{display:inline-flex;gap:6px}.touch-pad button{min-width:44px;min-height:44px;font-size:18px;touch-action:none}
     .stage-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding:10px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--line); }
   </style>
 </head>
@@ -26,14 +27,14 @@
     <div>
       <small>JETBOT × DUCKIETOWN · INFERENCE FPS VS VEHICLE SPEED</small>
       <h2>JetBot × Duckietown 虛擬賽道：不同 AI 模型 FPS 與車速對照</h2>
-      <p>參考 Duckietown 黃黑車道與 NVIDIA JetBot 雙輪小車：切換輕量 CNN、物件偵測或大型 VLM 模型，實測模型推論 FPS 下降時，提高車速如何導致轉向反應不及而衝出彎道！也支援 <code>WASD / 方向鍵</code> 親自下場開小車。</p>
+      <p>AWS DeepRacer 風格綠草地賽道＋真 JetBot（Jetson Nano 綠板、散熱片、前置相機、雙輪＋萬向輪）；按 C 切換俯視／追車／第一人稱 FPV，撞到鴨子會呱呱飛出去計分：切換輕量 CNN、物件偵測或大型 VLM 模型，實測模型推論 FPS 下降時，提高車速如何導致轉向反應不及而衝出彎道！也支援 <code>WASD / 方向鍵</code> 親自下場開小車。</p>
     </div>
 
     <div class="labgrid">
       <section>
         <div class="jb-stage">
           <canvas id="jb-canvas" width="760" height="440"></canvas>
-          <div class="hud-top-left"><span class="hud-pill" id="hud-model">RESNET-18 · 60 FPS</span></div>
+          <div class="hud-top-left"><span class="hud-pill" id="hud-model">RESNET-18 · 60 FPS</span><span class="hud-pill" id="hud-score">🦆 0 分</span></div>
           <div class="hud-top-right"><span class="hud-pill" id="hud-lap">LAP 0 · 0.0 s</span></div>
         </div>
 
@@ -42,7 +43,9 @@
             <button id="btn-auto">🤖 自動 AI 循跡競速</button>
             <button id="btn-manual" class="secondary">🎮 切換 WASD 手動駕駛</button>
             <button id="btn-reset" class="ghost">↺ 回到起跑線</button>
+            <button id="btn-cam" class="secondary">鏡頭：🗺️ 俯視（C）</button>
           </div>
+          <span class="touch-pad"><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button></span>
           <span id="status-msg" style="font-size:12px;color:var(--muted)">觀察：換成 VLM 4 FPS 時把車速拉高會發生什麼事？</span>
         </div>
       </section>
@@ -70,7 +73,7 @@
       </aside>
     </div>
   </main>
-  <script type="module" src="jetbot-race.js?v=1"></script>
+  <script type="module" src="jetbot-race.js?v=2"></script>
   <script src="tech-info.js?v=6" data-lab="jetbot_race"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
