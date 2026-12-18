@@ -64,6 +64,7 @@ const CAMERA_VIEWS = {
 // --- App State ---
 const state = {
   mode: 'vjepa', // 'vjepa' | 'cosmos'
+  task: 'blocks', // 'blocks' | 'buzz' （電流急急棒）
   distractorOn: false,
   running: false,
   runProgress: 0,
@@ -381,17 +382,64 @@ for (let i = 0; i < 3; i++) {
   extraPylons.push(g);
 }
 
+
+// ⚡ 電流急急棒專屬場景：S 型電線 + 套環 + 起訖燈（與夾方塊場景互斥顯示）
+const buzzGroup = new THREE.Group();
+buzzGroup.visible = false;
+scene.add(buzzGroup);
+const BUZZ_PTS = [
+  [0.155, 0.150, -0.165], [0.255, 0.175, -0.105], [0.165, 0.150, -0.030],
+  [0.265, 0.180, 0.045], [0.175, 0.155, 0.120], [0.235, 0.165, 0.175]
+].map(a => new THREE.Vector3(...a));
+const buzzCurve = new THREE.CatmullRomCurve3(BUZZ_PTS);
+const buzzWireMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xa16207, emissiveIntensity: 0.55, roughness: 0.25, metalness: 0.85 });
+buzzGroup.add(new THREE.Mesh(new THREE.TubeGeometry(buzzCurve, 140, 0.0035, 10, false), buzzWireMat));
+const buzzLampMats = [];
+[BUZZ_PTS[0], BUZZ_PTS[BUZZ_PTS.length - 1]].forEach((pt, i) => {
+  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, pt.y, 12),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 }));
+  stand.position.set(pt.x, pt.y / 2, pt.z); stand.castShadow = true;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.014, 0.055),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 }));
+  base.position.set(pt.x, 0.007, pt.z); base.castShadow = true;
+  const lampMat = new THREE.MeshStandardMaterial({ color: i ? 0x4ade80 : 0x38bdf8,
+    emissive: i ? 0x22c55e : 0x0284c7, emissiveIntensity: 0.7, roughness: 0.2 });
+  buzzLampMats.push(lampMat);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.013, 16, 12), lampMat);
+  lamp.position.set(pt.x, pt.y + 0.02, pt.z);
+  buzzGroup.add(stand, base, lamp);
+});
+const buzzRing = new THREE.Group();
+const buzzRingMesh = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0038, 12, 36),
+  new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.6, roughness: 0.2, metalness: 0.8 }));
+buzzRingMesh.castShadow = true;
+const buzzHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.055, 10),
+  new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 }));
+buzzHandle.position.y = -0.05;
+buzzRing.add(buzzRingMesh, buzzHandle);
+buzzRing.position.copy(BUZZ_PTS[0]);
+buzzGroup.add(buzzRing);
+function setBuzzRingAt(u) {
+  const pt = buzzCurve.getPoint(clamp(u, 0, 1));
+  const tan = buzzCurve.getTangent(clamp(u, 0, 1));
+  buzzRing.position.copy(pt);
+  buzzRing.lookAt(pt.clone().add(tan));
+}
+
 function applyObstacleArenaPreset(preset) {
   extraPylons.forEach(p => { p.visible = false; });
-  if (preset === 'wire_s') {
-    state.pylonX = 0.205; state.pylonZ = -0.025; state.pylonHeightScale = 1.05;
-    const pts = [[0.145, 0.055, 1.0], [0.255, 0.045, 1.1], [0.185, 0.105, 0.95]];
-    pts.forEach(([x, z, hs], idx) => {
-      extraPylons[idx].visible = true;
-      extraPylons[idx].position.set(x, 0, z);
-      extraPylons[idx].scale.set(1, hs, 1);
-    });
-    if (statusEl) statusEl.textContent = '⚡ 電流急急棒 S 型窄道：4 根感應柱交錯阻擋，考驗 World Model 避障規劃！';
+  const isBuzz = preset === 'wire_s';
+  state.task = isBuzz ? 'buzz' : 'blocks';
+  buzzGroup.visible = isBuzz;
+  orangeCube.visible = !isBuzz;
+  targetZone.visible = !isBuzz;
+  obstaclePylon.visible = !isBuzz;
+  if (typeof cosmosGroup !== 'undefined') cosmosGroup.visible = !isBuzz && state.mode === 'cosmos';
+  if (typeof vjepaArcGroup !== 'undefined') vjepaArcGroup.visible = !isBuzz && state.mode === 'vjepa';
+  if (isBuzz) {
+    setBuzzRingAt(0);
+    if (statusEl) statusEl.textContent = '⚡ 電流急急棒：SO-101 握著套環沿 S 型電線前進，環碰到電線就嗶嗶叫——World Model 要預測整條路徑的間隙！按執行開始穿環。';
+  } else if (preset === 'wire_s') {
   } else if (preset === 'slit') {
     state.pylonX = 0.185; state.pylonZ = 0.03; state.pylonHeightScale = 1.2;
     const pts = [[0.255, 0.03, 1.2], [0.220, -0.095, 0.9]];
@@ -1009,6 +1057,15 @@ function solveTableReachJoints(x, z, hoverOffset = 0) {
 }
 
 function getSO101ExecutionKeyframes() {
+  if (state.task === 'buzz') {
+    const kfs = [{ t: 0, q: [0, -0.25, 0.45, 0.55, 0, 0.2], grip: true }];
+    BUZZ_PTS.forEach((pt, i) => {
+      const [pan, sh, el, wr] = solveTableReachJoints(pt.x, pt.z, 0.55);
+      kfs.push({ t: 0.08 + 0.84 * (i / (BUZZ_PTS.length - 1)), q: [pan, sh, el, wr, 0, 0.2], grip: true });
+    });
+    kfs.push({ t: 1, q: [0, -0.18, 0.4, 0.58, 0, 0.95], grip: false });
+    return kfs;
+  }
   const liftBoost = clamp((state.pylonHeightScale - 1.0) * 0.26, -0.1, 0.14);
   const [pickPan, pickSh, pickEl, pickWr] = solveTableReachJoints(CUBE_HOME.x, CUBE_HOME.z, 0);
   const [prePan, preSh, preEl, preWr] = solveTableReachJoints(CUBE_HOME.x, CUBE_HOME.z, 0.9);
@@ -1047,7 +1104,9 @@ function stepSO101Execution(execU) {
   }
   if (so101State.loaded) applySO101Joints(so101State.q);
 
-  if (k0.grip && k1.grip && so101State.gripperTip) {
+  if (state.task === 'buzz') {
+    setBuzzRingAt(clamp((execU - 0.08) / 0.84, 0, 1));
+  } else if (k0.grip && k1.grip && so101State.gripperTip) {
     so101Container.updateWorldMatrix(true, true);
     so101State.gripperTip.getWorldPosition(_tipWorld);
     orangeCube.position.set(_tipWorld.x, Math.max(0.008, _tipWorld.y - 0.018), _tipWorld.z);
@@ -1375,7 +1434,8 @@ const PHASE_LABELS = {
 };
 
 function renderPhaseUI(activeStep) {
-  const labels = PHASE_LABELS[state.mode];
+  const labels = PHASE_LABELS[state.mode].slice();
+  if (state.task === 'buzz') labels[3] = '驅動 SO-101 握套環沿 S 型電線穿環（不碰線）';
   for (let i = 0; i < 4; i++) {
     const tEl = $(`phase-t${i}`);
     if (tEl) tEl.textContent = labels[i];
@@ -1404,8 +1464,8 @@ function setMode(mode) {
   if (vjepaDeck) vjepaDeck.hidden = mode !== 'vjepa';
   if (cosmosDeck) cosmosDeck.hidden = mode !== 'cosmos';
 
-  cosmosGroup.visible = mode === 'cosmos';
-  vjepaArcGroup.visible = mode === 'vjepa';
+  cosmosGroup.visible = mode === 'cosmos' && state.task !== 'buzz';
+  vjepaArcGroup.visible = mode === 'vjepa' && state.task !== 'buzz';
 
   for (const key of ['A', 'B', 'C']) {
     if (rolloutVisuals[key].pulse) rolloutVisuals[key].pulse.visible = false;
@@ -1463,6 +1523,7 @@ function toggleDistractor(forceVal) {
 function startRun() {
   // Reset cube & arm before starting new rollout
   orangeCube.position.copy(CUBE_HOME);
+  if (state.task === 'buzz') setBuzzRingAt(0);
   so101State.q = SO101_READY_Q.slice();
   if (so101State.loaded) applySO101Joints(so101State.q);
 
@@ -1505,6 +1566,7 @@ function triggerLiveReplan(statusMsg) {
 }
 
 function randomizeScene() {
+  applyObstacleArenaPreset('center');
   state.running = false;
   state.runProgress = 0;
   state.phase = -1;
@@ -1610,6 +1672,7 @@ function resetScene() {
   triggerLiveReplan();
   renderPhaseUI(-1);
 
+  applyObstacleArenaPreset('center');
   document.querySelectorAll('.pylon-presets .mini-btn').forEach(b => {
     b.classList.toggle('is-active', b.dataset.pylon === 'center');
   });
@@ -1912,6 +1975,7 @@ function tick(now) {
   const pulse = 0.5 + 0.5 * Math.sin(tSec * 3.6);
   tzOuterRingMat.opacity = 0.65 + 0.30 * pulse;
   tzInnerRing.scale.setScalar(0.92 + 0.14 * pulse);
+  if (buzzGroup.visible) buzzLampMats.forEach((m, i) => { m.emissiveIntensity = 0.6 + 0.9 * (0.5 + 0.5 * Math.sin(tSec * 7 + i * 2)); });
   pylonBeaconMat.emissiveIntensity = 0.6 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * 6.0));
   if (dragRingGroup.visible && dragState.activeKey) {
     const baseS = DRAG_META[dragState.activeKey].ringScale;
@@ -1998,8 +2062,8 @@ function tick(now) {
           if (rolloutVisuals[key].pulse) rolloutVisuals[key].pulse.visible = false;
         }
         if (statusEl) {
-          statusEl.textContent = state.mode === 'vjepa'
-            ? 'SO-101 實體執行中（AC-JEPA 閉迴路控制，無視背景干擾）…'
+          statusEl.textContent = state.task === 'buzz' ? '⚡ SO-101 穿環中：套環沿電線前進，間隙即時監控，碰線就嗶！'
+            : state.mode === 'vjepa' ? 'SO-101 實體執行中（AC-JEPA 閉迴路控制，無視背景干擾）…'
             : 'SO-101 實體執行中（依 Future B 高弧安全軌跡越過障礙柱）…';
         }
       }
@@ -2013,8 +2077,8 @@ function tick(now) {
       renderPhaseUI(4);
       if (simDot) simDot.classList.remove('running');
       if (statusEl) {
-        statusEl.textContent = state.mode === 'vjepa'
-          ? '✓ V-JEPA 2 任務完成：橘色方塊已精準送達目標區（即使開啟背景干擾亦穩定收斂）'
+        statusEl.textContent = state.task === 'buzz' ? '✓ ⚡ 電流急急棒通關：套環全程未碰電線，終點綠燈亮！'
+          : state.mode === 'vjepa' ? '✓ V-JEPA 2 任務完成：橘色方塊已精準送達目標區（即使開啟背景干擾亦穩定收斂）'
           : `✓ NVIDIA Cosmos 任務完成：Future B 高弧安全軌跡成功越過障礙柱（評分 ${state.scores.B.goal}%）`;
       }
     }
