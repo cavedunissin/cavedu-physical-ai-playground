@@ -27,14 +27,14 @@
     <div>
       <small>JETBOT × DUCKIETOWN · INFERENCE FPS VS VEHICLE SPEED</small>
       <h2>JetBot × Duckietown 虛擬賽道：不同 AI 模型 FPS 與車速對照</h2>
-      <p>AWS DeepRacer 風格綠草地賽道＋真 JetBot（Jetson Nano 綠板、散熱片、前置相機、雙輪＋萬向輪）；按 C 切換俯視／追車／第一人稱 FPV，撞到鴨子會呱呱飛出去計分：切換輕量 CNN、物件偵測或大型 VLM 模型，實測模型推論 FPS 下降時，提高車速如何導致轉向反應不及而衝出彎道！也支援 <code>WASD / 方向鍵</code> 親自下場開小車。</p>
+      <p>AWS DeepRacer 風格綠草地賽道＋真 JetBot（Jetson Nano 綠板、散熱片、前置相機、雙輪＋萬向輪）；按 C 切換俯視／追車／第一人稱 FPV。目標是閃鴨仔＋不出界，不是撞鴨仔：閃過一隻 +100（連閃加倍）、在界內每 2 秒 +10，撞鴨 −150、出界 −50（鴨子還是會呱呱飛出去，但那是扣分！）：切換輕量 CNN、物件偵測或大型 VLM 模型，實測模型推論 FPS 下降時，提高車速如何導致轉向反應不及而衝出彎道！也支援 <code>WASD / 方向鍵</code> 親自下場開小車。</p>
     </div>
 
     <div class="labgrid">
       <section>
         <div class="jb-stage">
           <canvas id="jb-canvas" width="760" height="440"></canvas>
-          <div class="hud-top-left"><span class="hud-pill" id="hud-model">RESNET-18 · 60 FPS</span><span class="hud-pill" id="hud-score">🦆 0 分</span></div>
+          <div class="hud-top-left"><span class="hud-pill" id="hud-model">RESNET-18 · 60 FPS</span><span class="hud-pill" id="hud-score">🏁 0 分 · 閃鴨 0 · 撞鴨 0</span></div>
           <div class="hud-top-right"><span class="hud-pill" id="hud-lap">LAP 0 · 0.0 s</span></div>
         </div>
 
@@ -74,7 +74,7 @@
       </aside>
     </div>
   </main>
-  <script type="module" src="jetbot-race.js?v=3"></script>
+  <script type="module" src="jetbot-race.js?v=4"></script>
   <script src="tech-info.js?v=6" data-lab="jetbot_race"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
