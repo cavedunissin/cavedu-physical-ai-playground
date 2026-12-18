@@ -177,7 +177,7 @@ class Flow {
         const zR = solid[nR] ? c : T[nR];
         const zU = solid[nU] ? c : T[nU];
         const zD = solid[nD] ? c : T[nD];
-        const heat = (this.hot[nL] + this.hot[nR] + this.hot[nU] + this.hot[nD]) * this.heat * 0.0015;
+        const heat = (this.hot[nL] + this.hot[nR] + this.hot[nU] + this.hot[nD]) * this.heat * 0.01;
         const adv =
           -u[i] * (u[i] >= 0 ? c - zL : zR - c) -
           v[i] * (v[i] >= 0 ? c - zU : zD - c);

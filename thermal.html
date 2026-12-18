@@ -103,7 +103,7 @@
     .legend {
       flex: 1;
       height: 10px;
-      background: linear-gradient(90deg, #1b4fd6 0%, #22d3ee 36%, #f5df52 70%, #ef4444 100%);
+      background: linear-gradient(90deg,#000004 0%,#420a68 25%,#932667 45%,#dd513a 65%,#fca50a 85%,#fcffa4 100%);height:16px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.14);
     }
@@ -273,7 +273,7 @@
         </div>
         <div class="stage-toolbar">
           <div class="controls">
-            <button id="play">暫停</button>
+            <button id="play">暫停</button><button id="viewThermal" class="secondary">🌡️ 熱影像</button><button id="viewNormal" class="secondary">👁 一般視角</button>
             <button id="compareBtn" class="secondary">比較左右送風配置</button>
             <button id="save" class="secondary">匯出場資料 CSV</button>
             <button id="reset" class="ghost">重置／套用</button>
@@ -292,7 +292,7 @@
         <label>顯示
           <select id="view">
             <option value="speed">流速</option>
-            <option value="temp">溫度純量</option>
+            <option value="temp">🌡️ 熱影像（假色）</option><option value="normal">👁 一般視角</option>
           </select>
         </label>
         <label>網格
@@ -324,8 +324,8 @@
       <p>目前本頁沒有執行 PhysicsNeMo 模型推論。AI 代理模型需要經過 CFD 訓練資料及獨立驗證。</p>
     </section>
   </main>
-  <script src="flow.js"></script>
-  <script src="thermal.js"></script>
+  <script src="flow.js?v=2"></script>
+  <script src="thermal.js?v=2"></script>
   <script src="lab-missions.js?v=1"></script>
   <script src="tech-info.js?v=6" data-lab="thermal-mode"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

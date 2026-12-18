@@ -83,12 +83,19 @@ for (const x of document.querySelectorAll('input[type=range]')) {
   };
 }
 
+const IRON=[[0,0,4],[66,10,104],[147,38,103],[221,81,58],[252,165,10],[252,255,164]];
 function writeColor(data, idx, t) {
   const c = Math.max(0, Math.min(1, t));
-  data[idx] = Math.round(255 * Math.min(1, Math.max(0, 2 * c - 0.3)));
-  data[idx + 1] = Math.round(220 * Math.sin(Math.PI * c) + 40);
-  data[idx + 2] = Math.round(235 * (1 - c));
+  const x = c * (IRON.length - 1), i = Math.min(IRON.length - 2, Math.floor(x)), f = x - i;
+  for (let k = 0; k < 3; k++) data[idx + k] = Math.round(IRON[i][k] + (IRON[i+1][k] - IRON[i][k]) * f);
   data[idx + 3] = 255;
+}
+function label(x, y, text, color='#fff') {
+  ctx.font = 'bold 15px sans-serif';
+  const wdt = ctx.measureText(text).width + 16;
+  ctx.fillStyle = 'rgba(0,0,0,.72)';
+  ctx.beginPath(); ctx.roundRect(Math.min(x, canvas.width - wdt - 6), y, wdt, 26, 8); ctx.fill();
+  ctx.fillStyle = color; ctx.fillText(text, Math.min(x, canvas.width - wdt - 6) + 8, y + 18);
 }
 
 function draw() {
@@ -96,17 +103,24 @@ function draw() {
   const w = canvas.width / nx;
   const h = canvas.height / ny;
   const thermal = $('view').value === 'temp';
+  const normal = $('view').value === 'normal';
   const buf = imgData.data;
+  let tMax = sim.supply, hotI = 0;
+  for (let i = 0; i < n; i++) if (!solid[i] && T[i] > tMax) { tMax = T[i]; hotI = i; }
+  const range = Math.max(6, Math.min(14, (tMax - sim.supply) * 1.08));
 
   for (let i = 0; i < n; i++) {
     const p = i * 4;
-    if (solid[i]) {
-      buf[p] = 28;
-      buf[p + 1] = 39;
-      buf[p + 2] = 52;
+    if (normal) {
+      if (solid[i]) { buf[p]=sim.hot[i]?120:70; buf[p+1]=sim.hot[i]?90:80; buf[p+2]=95; }
+      else { buf[p]=205; buf[p+1]=220; buf[p+2]=232; }
       buf[p + 3] = 255;
+    } else if (solid[i] && sim.hot[i] && thermal) {
+      writeColor(buf, p, 0.97); // 發熱機櫃本體燒到白黃
+    } else if (solid[i]) {
+      buf[p] = 28; buf[p + 1] = 39; buf[p + 2] = 52; buf[p + 3] = 255;
     } else {
-      const a = thermal ? (T[i] - sim.supply) / 15 : Math.hypot(u[i], v[i]) / 0.1;
+      const a = thermal ? Math.pow(Math.max(0,(T[i] - sim.supply)) / range, 0.6) : Math.hypot(u[i], v[i]) / 0.1;
       writeColor(buf, p, a);
     }
   }
@@ -164,6 +178,26 @@ function draw() {
   ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
   ctx.fillRect(supplyRight ? canvas.width - 4 : 0, h, 4, canvas.height - 2 * h);
 
+  if (thermal) {
+    // 熱源光暈
+    ctx.save(); ctx.shadowColor = 'rgba(255,140,0,.95)'; ctx.shadowBlur = 26;
+    ctx.fillStyle = 'rgba(255,190,40,.85)';
+    for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) {
+      const i = y * nx + x;
+      if (sim.hot[i] && !sim.hot[i-1] && !sim.hot[i-nx]) ctx.fillRect(x*w, y*h, w*3, h*3);
+    }
+    ctx.restore();
+    label(10, canvas.height - 38, '❄ 送風 ' + sim.supply.toFixed(0) + '°C', '#7dd3fc');
+    const hx = (hotI % nx) * w, hy = Math.floor(hotI / nx) * h;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hx, hy, 13, 0, 7); ctx.stroke();
+    label(hx + 16, Math.max(8, hy - 34), '🔥 最高 ' + tMax.toFixed(1) + '°C', '#fca5a5');
+    label(canvas.width * 0.30, 10, '發熱機櫃（白黃＝最熱）', '#fde68a');
+  }
+  if (normal) {
+    label(10, canvas.height - 38, '👁 一般視角：看不出哪裡熱', '#e2e8f0');
+    label(canvas.width * 0.30, 10, '機櫃（灰色）', '#e2e8f0');
+  }
   // Velocity vectors with subtle arrowheads
   ctx.strokeStyle = 'rgba(241, 245, 249, 0.68)';
   ctx.lineWidth = 1.1;
@@ -205,8 +239,8 @@ function draw() {
   const scaleMax = $('scale-max');
   if (thermal) {
     if (scaleMin) scaleMin.textContent = sim.supply.toFixed(0) + ' °C';
-    if (scaleMax) scaleMax.textContent = (sim.supply + 15).toFixed(0) + ' °C';
-    $('scale').textContent = '色階：送風基準至 +15（未校正溫度純量） · 藍色邊條為送風入口側';
+    if (scaleMax) scaleMax.textContent = (sim.supply + range).toFixed(0) + ' °C';
+    $('scale').textContent = '🌡️ 熱影像假色：黑紫＝冷 → 紅橘＝熱 → 白黃＝最熱 · 目前最高 ' + tMax.toFixed(1) + '°C';
   } else {
     if (scaleMin) scaleMin.textContent = '0.00';
     if (scaleMax) scaleMax.textContent = '0.10 lu';
@@ -234,6 +268,8 @@ function frame(now) {
 
 $('reset').onclick = reset;
 $('view').onchange = syncHud;
+$('viewThermal').onclick = () => { $('view').value = 'temp'; syncHud(); };
+$('viewNormal').onclick = () => { $('view').value = 'normal'; syncHud(); };
 $('play').onclick = () => {
   run = !run;
   $('play').textContent = run ? '暫停' : '繼續';
