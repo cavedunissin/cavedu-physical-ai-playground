@@ -352,7 +352,7 @@ async function loadOfficialMicroDuckBuckets() {
       const g = new THREE.Group();
       g.name = b.name;
       g.position.set(b.pos[0], b.pos[1], b.pos[2]);
-      g.quaternion.set(b.quat[1], b.quat[2], b.quat[3], b.quat[0]);
+      g.quaternion.set(b.quat[1], b.quat[2], b.quat[3], b.quat[0]).normalize();
       bodies.set(b.name, g);
       bodyMeta.set(b.name, {
         name: b.name,
@@ -396,7 +396,7 @@ async function loadOfficialMicroDuckBuckets() {
           : [0.85, 0.85, 0.85, 1];
         const mesh = new THREE.Mesh(displayGeom, dummyMat);
         if (geom.pos) mesh.position.set(...geom.pos);
-        if (geom.quat) mesh.quaternion.set(geom.quat[1], geom.quat[2], geom.quat[3], geom.quat[0]);
+        if (geom.quat) mesh.quaternion.set(geom.quat[1], geom.quat[2], geom.quat[3], geom.quat[0]).normalize();
         g.add(mesh);
 
         const bucket = classifyMicroDuckBucket(b.name, geom.mesh, bodyMeta);

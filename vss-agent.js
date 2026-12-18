@@ -82,20 +82,28 @@ function drawFrame() {
 }
 
 function runSearch(q) {
-  const ql = q.toLowerCase();
+  // 示意檢索：關鍵字/regex 比對標籤，非真語意模型（SigLIP/VLM）。
+  const ql = (q || '').trim().toLowerCase();
   const matched = new Set();
-  CLIPS.forEach((c, idx) => {
-    const isDrop = /掉|失敗|異常|碰撞|drop|fail/.test(ql) && c.vlmStatus === 'TRUE_INCIDENT';
-    const isShadow = /誤報|陰影|假|shadow|false/.test(ql) && c.vlmStatus === 'FALSE_POSITIVE';
-    const isOk = /成功|放置|ok|success/.test(ql) && c.vlmStatus === 'OK';
-    if (isDrop || isShadow || isOk || c.title.includes(q) || c.tags.includes(ql)) matched.add(idx);
-  });
-  if (matched.size === 0) matched.add(2);
+  if (ql) {
+    CLIPS.forEach((c, idx) => {
+      const isDrop = /掉|滑落|失敗|異常|碰撞|drop|fail/.test(ql) && c.vlmStatus === 'TRUE_INCIDENT';
+      const isShadow = /誤報|陰影|假警報|shadow|false/.test(ql) && c.vlmStatus === 'FALSE_POSITIVE';
+      const isOk = /成功|放置|托盤|ok|success/.test(ql) && c.vlmStatus === 'OK';
+      const titleHit = ['接近','閃爍','滑落','對準','三角錐','托盤','方塊','夾爪'].some(k => ql.includes(k) && c.title.includes(k));
+      if (isDrop || isShadow || isOk || titleHit || c.title.includes(q.trim()) || c.tags.includes(ql)) matched.add(idx);
+    });
+  }
+  if (matched.size === 0) {
+    renderTimeline(new Set());
+    summaryEl.textContent = `查不到符合「${q}」的片段（關鍵字示意檢索，非真語意模型）。試試：掉落、陰影誤報、成功、托盤、三角錐。`;
+    return;
+  }
   activeIdx = [...matched][0];
   renderTimeline(matched);
   drawFrame();
   updateDetail();
-  summaryEl.textContent = `SigLIP + VLM 檢索完成：於 6 段紀錄中找到 ${matched.size} 筆符合片段，已過濾 ${compareCv ? '0' : '2'} 筆光影假警報！`;
+  summaryEl.textContent = `關鍵字示意檢索完成（非真 SigLIP/VLM 語意模型）：於 6 段紀錄中找到 ${matched.size} 筆符合片段。`;
 }
 
 $('btn-search').onclick = () => runSearch($('vss-query').value);
@@ -114,4 +122,4 @@ document.querySelectorAll('.vss-q').forEach(b => {
 renderTimeline(new Set([2]));
 drawFrame();
 updateDetail();
-summaryEl.textContent = '點擊時間軸影格或輸入自然語言，體驗 VLM 上下文驗證如何過濾傳統 CV 誤報。';
+summaryEl.textContent = '點擊時間軸影格，或輸入關鍵字（掉落／誤報／成功）做示意檢索；這是關鍵字比對，不是真語意模型，查不到會明說。';

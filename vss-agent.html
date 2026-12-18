@@ -30,6 +30,7 @@
       <small>JETSON AI LAB · VIDEO SEARCH &amp; SUMMARIZATION · COSMOS REASON</small>
       <h2>Video Search &amp; Summarization (VSS)：機器人事件檢索與誤報過濾</h2>
       <p>參考 NVIDIA Jetson AI Lab 的 VSS 工作流：比較 <strong>傳統單幀 CV 偵測（常誤報）</strong> 與 <strong>VLM 上下文事件驗證（理解因果）</strong>，並以自然語言搜尋機器人作業時間軸中的失敗或異常片段。</p>
+        <div class="plain-intro" style="margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);line-height:1.7"><strong>白話版：</strong>機器人作業錄影太長，沒人想從頭看。這頁演的是：先讓 AI 幫你挑出「真的出事」的那幾秒，並把燈光閃爍造成的假警報濾掉。提醒：這裡的搜尋是<strong>關鍵字示意檢索</strong>（比對標籤文字），不是真的 SigLIP／VLM 語意模型；查不到會直接說查不到，不會硬塞一段給你。<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px"><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>① 點時間軸影格看事件</span><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>② 輸入關鍵字（掉落／誤報／成功）搜尋</span><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>③ 按對比鈕看傳統 CV 誤報多少</span></div></div>
     </div>
 
     <div class="labgrid">
@@ -43,7 +44,7 @@
         <div style="margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <input id="vss-query" type="text" value="找出真正掉落或碰撞的異常事件" style="flex:1;min-width:220px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#091018;color:var(--fg)">
-            <button id="btn-search">🔎 語意檢索時間軸</button>
+            <button id="btn-search">🔎 關鍵字示意檢索</button>
             <button id="btn-fp" class="secondary">🧪 對比傳統 CV 誤報</button>
           </div>
           <p id="vss-summary" style="margin:8px 0 0;font-size:12.5px;color:#cbd5e1"></p>

@@ -54,9 +54,9 @@ const ROBOT_CONFIG = {
     consoleTitle: 'Electric Atlas · Whole-Body MPC',
     pill: 'WHOLE-BODY MPC',
     pillClass: '',
-    hudLabel: 'UNITREE G1 · Whole-Body MPC (500 Hz)',
+    hudLabel: 'UNITREE G1 · Whole-Body MPC 概念示意',
     telemetryTag: 'WHOLE-BODY MPC',
-    archBadge: '500 Hz WB-MPC',
+    archBadge: '500 Hz WB-MPC（示意）',
     accentHex: 0x38bdf8,
     accentCss: '#38bdf8',
     hzText: '500 Hz',
@@ -1148,6 +1148,31 @@ function selectRobot(robotId) {
   }
 }
 
+// 關鍵字解析示意（非真 Helix VLM）：只認紅/藍箱、A/B 區、交換、優先。
+// 預設：紅箱→A 區、藍箱→B 區；helixSwapped=true 時對調。
+function parseHelixCommand(raw) {
+  const text = (raw || '').trim();
+  if (!text) return { ok: false, msg: '指令是空的，沒有執行。例：「紅色箱送 B 區」或「交換紅藍箱」。' };
+  const zoneOf = (colorRe) => {
+    const m = text.match(new RegExp(colorRe + '[^，。；]*?([AB])\\s*區', 'i'))
+           || text.match(new RegExp('([AB])\\s*區[^，。；]*?' + colorRe, 'i'));
+    return m ? m[1].toUpperCase() : null;
+  };
+  const redZone = zoneOf('紅'), blueZone = zoneOf('藍');
+  const handNote = /左手|右手/.test(text) ? '（左/右手指定為示意，動作未區分手別）' : '';
+  if (redZone || blueZone) {
+    const swapped = redZone ? redZone === 'B' : blueZone === 'A';
+    return { ok: true, swapped, msg: `關鍵字解析（示意，非真 Helix）：紅箱→${swapped ? 'B' : 'A'} 區、藍箱→${swapped ? 'A' : 'B'} 區，切換分揀目標。${handNote}` };
+  }
+  if (/交換|對調|互換|swap/i.test(text) && /紅|藍|箱|目標|區/.test(text)) {
+    return { ok: true, swapped: !helixSwapped, msg: `關鍵字解析（示意，非真 Helix）：交換紅藍箱目標區，現在紅箱→${!helixSwapped ? 'B' : 'A'} 區、藍箱→${!helixSwapped ? 'A' : 'B'} 區。${handNote}` };
+  }
+  if (/紅/.test(text) && /優先|先送|急件/.test(text)) {
+    return { ok: true, swapped: helixSwapped, msg: `關鍵字解析（示意）：聽懂「紅色優先」，但沒指定目標區，目標區維持紅箱→${helixSwapped ? 'B' : 'A'} 區。想改區請說「紅色箱送 B 區」。${handNote}` };
+  }
+  return { ok: false, msg: `聽不懂「${text}」，沒有執行（這是關鍵字解析示意，不是真 Helix）。請這樣說：「紅色箱送 B 區」「藍色箱送 A 區」或「交換紅藍箱」。` };
+}
+
 function selectTask(taskId, triggerPushIfBalance = false) {
   activeTask = taskId;
   taskTime = 0;
@@ -1172,9 +1197,9 @@ function selectTask(taskId, triggerPushIfBalance = false) {
   if (taskId === 'push_recovery' && triggerPushIfBalance) {
     triggerPushDisturbance();
   } else if (taskId === 'helix_reassign') {
-    helixSwapped = true;
-    helixReassignFlash = 1.0;
-    setStatus(`Apptronik Apollo × Helix S2 (7 Hz) 即時改派：「${helixInput.value}」→ S1 (200 Hz) 平滑切換軌跡。`);
+    const parsed = parseHelixCommand(helixInput.value);
+    if (parsed.ok) { helixSwapped = parsed.swapped; helixReassignFlash = 1.0; }
+    setStatus(parsed.msg);
   } else {
     setStatus(`${cfg.name} · ${cfg.archName} 執行中：${stageHud.textContent}`);
   }
@@ -1719,7 +1744,7 @@ function drawArchitectureCanvas(nowSec) {
     ctx.fillStyle = '#93a7b8';
     ctx.font = '500 9.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('LIVE MPC TORQUE ENVELOPE (500 Hz)', pad + 7, waveY + 13);
+    ctx.fillText('SIMULATED TORQUE ENVELOPE (示意)', pad + 7, waveY + 13);
 
     ctx.strokeStyle = disturbImpulse > 0.15 ? '#f87171' : '#38bdf8';
     ctx.lineWidth = 1.8;
@@ -1876,11 +1901,13 @@ resetBtn.addEventListener('click', () => {
 if (helixSendBtn) {
   helixSendBtn.addEventListener('click', () => {
     if (activeRobot !== 'figure') return;
-    helixSwapped = !helixSwapped;
+    const parsed = parseHelixCommand(helixInput.value);
+    if (!parsed.ok) { setStatus(parsed.msg); return; }
+    helixSwapped = parsed.swapped;
     helixReassignFlash = 1.0;
     activeTask = 'helix_reassign';
     renderTaskButtons();
-    setStatus(`Apptronik Apollo × Helix S2 (7 Hz) 接收新指令：「${helixInput.value}」→ 目標分揀區即時切換！`);
+    setStatus(parsed.msg);
   });
 }
 

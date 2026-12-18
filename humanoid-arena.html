@@ -443,7 +443,11 @@
 
     /* Helix Natural-Language Reassignment Box (shown for Figure 02) */
     .helix-prompt-wrap {
+      position: sticky;
+      bottom: 12px;
+      z-index: 20;
       margin-top: 10px;
+      box-shadow: 0 12px 28px rgba(0,0,0,.45);
       padding: 9px 10px;
       border-radius: 10px;
       background: rgba(168, 85, 247, 0.08);
@@ -592,6 +596,7 @@
           <span class="arena-badge">UNITREE G1 · APPTRONIK APOLLO · UNITREE H1</span>
         </h2>
         <p>載入 <strong>Google DeepMind MuJoCo Menagerie 原廠 3D 人形機器人模型（真實 MJCF 關節樹＋STL 網格）</strong>，在單一 Three.js PBR 舞台即時展示三大業界控制架構：<strong>Unitree G1</strong>（Boston Dynamics Atlas 風格 500 Hz Whole-Body MPC）、<strong>Apptronik Apollo</strong>（Figure Helix 風格 S2 7 Hz + S1 200 Hz 雙系統 VLA）與 <strong>Unitree H1</strong>（Tesla Optimus 風格 100 Hz 端到端視覺＋3D 佔據網格）。</p>
+        <div class="plain-intro" style="margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);line-height:1.7"><strong>白話版：</strong>這頁在演三種人形機器人的「腦袋」怎麼想：Atlas 風格靠即時算平衡、Figure Helix 風格聽人話改任務、Optimus 風格靠眼睛看路。<strong>誠實標示：這是概念示意</strong>——3D 機構模型是真的（MuJoCo Menagerie），但動作是預先編排的示範動畫，畫面上的遙測數字是示意公式算的，<strong>不是真的 500 Hz MPC／Helix／Optimus 控制程式在跑</strong>。改派輸入框是關鍵字解析示意，聽不懂會明說。<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px"><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>① 上方選一台機器人</span><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>② 按執行任務／外力推擠</span><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>③ Figure 頁在舞台下方輸入改派指令</span></div></div>
       </div>
     </div>
 
@@ -601,16 +606,16 @@
           <button type="button" class="emb-btn is-active" data-robot="atlas" role="tab" aria-selected="true">
             <span class="emb-top">
               <span class="emb-title">Boston Dynamics · Electric Atlas</span>
-              <span class="emb-tag">Whole-Body MPC · 500Hz</span>
+              <span class="emb-tag">Whole-Body MPC · 500Hz（概念示意）</span>
             </span>
-            <span class="emb-sub">載入 G1 機構模型演示 Atlas 500Hz 全身控制 · 動態深蹲 / 料箱搬運 / 推擠平衡</span>
+            <span class="emb-sub">載入 G1 機構模型演示 Atlas 風格全身控制（示意，非真 500Hz MPC） · 動態深蹲 / 料箱搬運 / 推擠平衡</span>
           </button>
           <button type="button" class="emb-btn" data-robot="figure" role="tab" aria-selected="false">
             <span class="emb-top">
               <span class="emb-title">Figure AI · Figure 02 × Helix</span>
               <span class="emb-tag">Helix S2+S1 VLA</span>
             </span>
-            <span class="emb-sub">載入 Apollo 機構模型演示 Helix S2 7Hz + S1 200Hz · 雙手物流分類與即時改派</span>
+            <span class="emb-sub">載入 Apollo 機構模型演示 Helix 風格雙系統（示意頻率） · 雙手物流分類與即時改派</span>
           </button>
           <button type="button" class="emb-btn" data-robot="optimus" role="tab" aria-selected="false">
             <span class="emb-top">
@@ -625,7 +630,7 @@
           <canvas id="scene" width="840" height="550"></canvas>
 
           <div class="hud-top-left">
-            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">UNITREE G1 · Whole-Body MPC (500 Hz)</span></span>
+            <span class="hud-pill"><span id="sim-dot" class="hud-dot live"></span><span id="sim-hud">UNITREE G1 · Whole-Body MPC 概念示意</span></span>
             <span class="hud-pill stage-pill" id="stage-hud">動態深蹲與全身平衡</span>
             <span class="hud-pill" id="mesh-hud" style="color:#a9ec70;">載入 Menagerie 原廠 3D 模型…</span>
           </div>
@@ -639,8 +644,8 @@
 
           <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
 
-          <div class="viewport-telemetry" id="viewport-telemetry" aria-label="即時控制遙測">
-            <span>LOOP<strong id="vt-hz">500 Hz</strong></span>
+          <div class="viewport-telemetry" id="viewport-telemetry" aria-label="模擬遙測（示意公式）">
+            <span>LOOP（示意）<strong id="vt-hz">500 Hz</strong></span>
             <span class="vt-sep">|</span>
             <span id="vt-k1">TORQUE<strong id="vt-v1">64 Nm</strong></span>
             <span class="vt-sep">|</span>
@@ -656,6 +661,17 @@
           </div>
           <p id="status" role="status">正在從 MuJoCo Menagerie 載入 Unitree G1 原廠 3D 模型（29-DoF MJCF + STL）…</p>
         </div>
+        <div class="helix-prompt-wrap" id="helix-prompt-wrap" hidden>
+          <div class="section-label" style="margin:0;">
+            <span>自然語言改派（關鍵字解析示意）</span>
+            <span style="color:#d8b4fe;">7 Hz VLM</span>
+          </div>
+          <div class="helix-input-row">
+            <input type="text" id="helix-input" value="改將紅色急件優先送入 B 區，藍色醫療箱交給右手" placeholder="例：紅色箱送 B 區／藍色箱送 A 區／交換紅藍箱">
+            <button type="button" id="helix-send">改派</button>
+          </div>
+        </div>
+
       </section>
 
       <aside class="panel">
@@ -676,19 +692,8 @@
         </div>
         <div class="task-grid" id="task-list"></div>
 
-        <div class="helix-prompt-wrap" id="helix-prompt-wrap" hidden>
-          <div class="section-label" style="margin:0;">
-            <span>Helix System 2 自然語言即時改派</span>
-            <span style="color:#d8b4fe;">7 Hz VLM</span>
-          </div>
-          <div class="helix-input-row">
-            <input type="text" id="helix-input" value="改將紅色急件優先送入 B 區，藍色醫療箱交給右手" placeholder="輸入自然語言改派指令…">
-            <button type="button" id="helix-send">改派</button>
-          </div>
-        </div>
-
         <div class="section-label">
-          <span>即時遙測儀表</span>
+          <span>模擬遙測儀表（示意公式）</span>
           <span id="telemetry-tag">MPC TELEMETRY</span>
         </div>
         <div class="metrics-grid">
@@ -716,7 +721,7 @@
 
         <div class="arch-wrap">
           <div class="section-label" style="margin:0 0 6px;">
-            <span>即時控制架構與頻率管線</span>
+            <span>控制架構與頻率管線（概念示意）</span>
             <span id="arch-badge">500 Hz WB-MPC</span>
           </div>
           <canvas id="arch-canvas" width="340" height="152"></canvas>
@@ -731,7 +736,7 @@
             <tr>
               <th>原廠模型</th>
               <th>示範架構</th>
-              <th>頻率</th>
+              <th>宣稱頻率（示意）</th>
               <th>自由度 / 任務</th>
             </tr>
           </thead>
