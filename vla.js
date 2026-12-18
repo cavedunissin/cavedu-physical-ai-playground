@@ -4,6 +4,8 @@
   const ctx = canvas.getContext('2d');
   const obsCanvas = $('obs');
   const obsCtx = obsCanvas.getContext('2d');
+  const wristCtx = $('wrist').getContext('2d');
+  const sideCtx = $('side').getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
   const BASE = { x: 260, y: 420 };
@@ -441,67 +443,111 @@
       ctx.fillText(o.name, o.x, o.y - o.r - 7);
     }
 
-    // Planar 2-link arm
+    // ---- Robot arm: tapered shaded links, joint housings, cable, wrist cam, gripper ----
     const ik = solveIK(ee.x, ee.y);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.lineWidth = 22;
-    ctx.beginPath();
-    ctx.moveTo(BASE.x, BASE.y + 3);
-    ctx.lineTo(ik.ex, ik.ey + 3);
-    ctx.lineTo(ik.fx, ik.fy + 3);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 17;
-    ctx.beginPath();
-    ctx.moveTo(BASE.x, BASE.y);
-    ctx.lineTo(ik.ex, ik.ey);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#a9ec70';
-    ctx.lineWidth = 13;
-    ctx.beginPath();
-    ctx.moveTo(ik.ex, ik.ey);
-    ctx.lineTo(ik.fx, ik.fy);
-    ctx.stroke();
-
-    for (const [jx, jy] of [[BASE.x, BASE.y], [ik.ex, ik.ey], [ik.fx, ik.fy]]) {
-      ctx.fillStyle = '#0e1620';
-      ctx.strokeStyle = '#eef4f8';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(jx, jy, 8.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+    const seg=(x1,y1,x2,y2,w1,w2)=>{
+      const ang=Math.atan2(y2-y1,x2-x1), px=Math.cos(ang+Math.PI/2), py=Math.sin(ang+Math.PI/2);
+      // drop shadow
+      ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();
+      ctx.moveTo(x1+px*w1/2,y1+py*w1/2+5);ctx.lineTo(x2+px*w2/2,y2+py*w2/2+5);
+      ctx.lineTo(x2-px*w2/2,y2-py*w2/2+5);ctx.lineTo(x1-px*w1/2,y1-py*w1/2+5);ctx.closePath();ctx.fill();
+      // shell with cross-light gradient (light grey shell, orange accent stripe)
+      const g=ctx.createLinearGradient(x1+px*w1/2,y1+py*w1/2,x1-px*w1/2,y1-py*w1/2);
+      g.addColorStop(0,'#f4f7fa');g.addColorStop(.45,'#c7d2dc');g.addColorStop(.8,'#7e93a6');g.addColorStop(1,'#54687c');
+      ctx.fillStyle=g;ctx.beginPath();
+      ctx.moveTo(x1+px*w1/2,y1+py*w1/2);ctx.lineTo(x2+px*w2/2,y2+py*w2/2);
+      ctx.lineTo(x2-px*w2/2,y2-py*w2/2);ctx.lineTo(x1-px*w1/2,y1-py*w1/2);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(10,18,26,.55)';ctx.lineWidth=1.2;ctx.stroke();
+      // accent stripe along centre
+      ctx.strokeStyle='#f97316';ctx.lineWidth=Math.max(3,w2*.16);ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(x1+Math.cos(ang)*14,y1+Math.sin(ang)*14);
+      ctx.lineTo(x2-Math.cos(ang)*14,y2-Math.sin(ang)*14);ctx.stroke();
+      // top highlight
+      ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x1+px*w1*.32,y1+py*w1*.32);ctx.lineTo(x2+px*w2*.32,y2+py*w2*.32);ctx.stroke();
+      return ang;
+    };
+    const joint=(x,y,r)=>{
+      const g=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.15,x,y,r);
+      g.addColorStop(0,'#eef4f8');g.addColorStop(.6,'#9db2c4');g.addColorStop(1,'#42566b');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#22303f';ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle='#22303f';ctx.beginPath();ctx.arc(x,y,r*.34,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#f97316';ctx.beginPath();ctx.arc(x,y,r*.15,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(20,32,44,.8)';
+      for(let i=0;i<6;i++){const t=i/6*Math.PI*2+.4;ctx.beginPath();ctx.arc(x+Math.cos(t)*r*.72,y+Math.sin(t)*r*.72,2.1,0,Math.PI*2);ctx.fill();}
+    };
+    // cable along the back of the arm
+    ctx.strokeStyle='#1b2836';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(BASE.x-16,BASE.y-6);
+    ctx.quadraticCurveTo((BASE.x+ik.ex)/2-26,(BASE.y+ik.ey)/2-10,ik.ex-14,ik.ey-8);
+    ctx.quadraticCurveTo((ik.ex+ik.fx)/2-18,(ik.ey+ik.fy)/2-8,ik.fx-8,ik.fy-10);ctx.stroke();
+    ctx.strokeStyle='rgba(249,115,22,.85)';ctx.lineWidth=1.6;ctx.stroke();
+    // links: upper arm thick -> forearm slimmer
+    seg(BASE.x,BASE.y,ik.ex,ik.ey,44,34);
+    const foreAng=seg(ik.ex,ik.ey,ik.fx,ik.fy,32,22);
+    // base turret + pedestal
+    ctx.fillStyle='#33475e';ctx.beginPath();
+    ctx.moveTo(BASE.x-34,BASE.y+16);ctx.lineTo(BASE.x-24,BASE.y-14);ctx.lineTo(BASE.x+24,BASE.y-14);ctx.lineTo(BASE.x+34,BASE.y+16);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(148,184,209,.4)';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle='#f97316';ctx.fillRect(BASE.x-24,BASE.y+8,48,4);
+    joint(BASE.x,BASE.y,23); joint(ik.ex,ik.ey,19); joint(ik.fx,ik.fy,14);
+    // wrist camera module on forearm (feeds WRIST CAM panel)
+    const wcx=ik.fx-Math.cos(foreAng)*34, wcy=ik.fy-Math.sin(foreAng)*34-16;
+    ctx.save();ctx.translate(wcx,wcy);ctx.rotate(foreAng);
+    ctx.fillStyle='#16222f';ctx.fillRect(-13,-9,26,18);
+    ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.4;ctx.strokeRect(-13,-9,26,18);
+    ctx.fillStyle='#0b1420';ctx.beginPath();ctx.arc(6,0,6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(6,0,3.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(4.8,-1.4,1.2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='rgba(125,211,252,.9)';ctx.font='700 9.5px monospace';ctx.textAlign='center';
+    ctx.fillText('WRIST CAM',wcx,wcy-15);
+    // gripper: palm block + two L fingers with pads
+    const spread=9+ee.grip*15;
+    ctx.fillStyle='#22303f';ctx.fillRect(ik.fx-17,ik.fy+2,34,13);
+    ctx.strokeStyle='rgba(238,244,248,.5)';ctx.lineWidth=1;ctx.strokeRect(ik.fx-17,ik.fy+2,34,13);
+    ctx.fillStyle='#f97316';ctx.fillRect(ik.fx-17,ik.fy+2,34,3);
+    for(const sgn of [-1,1]){
+      const fx0=ik.fx+sgn*spread;
+      const fg=ctx.createLinearGradient(fx0-4,0,fx0+4,0);
+      fg.addColorStop(0,'#e8eff4');fg.addColorStop(1,'#6d8399');
+      ctx.fillStyle=fg;
+      ctx.fillRect(fx0-3.5,ik.fy+13,7,20);                       // finger shaft
+      ctx.fillRect(sgn<0?fx0-3.5:fx0-3.5+ -0,ik.fy+29,7,5);     // tip
+      ctx.fillStyle='#16222f';ctx.fillRect(fx0+(sgn<0?2.5:-6),ik.fy+16,3.5,15); // grip pad
     }
 
-    // Parallel gripper jaws
-    const spread = 8 + ee.grip * 14;
-    ctx.strokeStyle = '#eef4f8';
-    ctx.lineWidth = 4.5;
-    ctx.beginPath();
-    ctx.moveTo(ik.fx - spread, ik.fy);
-    ctx.lineTo(ik.fx + spread, ik.fy);
-    ctx.moveTo(ik.fx - spread, ik.fy);
-    ctx.lineTo(ik.fx - spread, ik.fy + 20);
-    ctx.moveTo(ik.fx + spread, ik.fy);
-    ctx.lineTo(ik.fx + spread, ik.fy + 20);
-    ctx.stroke();
-
-    // Render 224x224 virtual RGB observation crop
-    obsCtx.fillStyle = '#0a121a';
-    obsCtx.fillRect(0, 0, 224, 224);
-    obsCtx.drawImage(canvas, 60, 40, 680, 420, 0, 0, 224, 224);
-    obsCtx.strokeStyle = 'rgba(169, 236, 112, 0.55)';
-    obsCtx.lineWidth = 2;
-    obsCtx.strokeRect(1, 1, 222, 222);
-    obsCtx.fillStyle = 'rgba(8, 14, 22, 0.78)';
-    obsCtx.fillRect(6, 6, 146, 18);
-    obsCtx.fillStyle = '#a9ec70';
-    obsCtx.font = '600 10.5px monospace';
-    obsCtx.textAlign = 'left';
-    obsCtx.fillText('RGB 224x224 · t=' + tickCount, 10, 18);
+    // ---- Multi-camera VLA observation: FRONT / WRIST / SIDE ----
+    const camLabel=(c,text,color)=>{
+      c.fillStyle='rgba(8,14,22,.8)';c.fillRect(6,6,158,19);
+      c.fillStyle=color;c.font='700 10.5px monospace';c.textAlign='left';
+      c.fillText(text,10,19);
+      c.fillStyle='#ef4444';c.beginPath();c.arc(208,15,4.5,0,Math.PI*2);c.fill();
+      c.strokeStyle=color;c.lineWidth=2;c.strokeRect(1,1,222,222);
+    };
+    // FRONT: full workspace
+    obsCtx.fillStyle='#0a121a';obsCtx.fillRect(0,0,224,224);
+    obsCtx.drawImage(canvas,60,40,680,420,0,0,224,224);
+    camLabel(obsCtx,'FRONT 224x224 t='+tickCount,'#a9ec70');
+    // WRIST: tight crop centred on gripper, slight roll with forearm
+    wristCtx.fillStyle='#0a121a';wristCtx.fillRect(0,0,224,224);
+    wristCtx.save();wristCtx.translate(112,112);wristCtx.rotate(clamp((foreAng+Math.PI/2)*.25,-.35,.35));
+    wristCtx.drawImage(canvas,ik.fx-105,ik.fy-85,210,210,-112,-112,224,224);
+    wristCtx.restore();
+    wristCtx.strokeStyle='rgba(125,211,252,.85)';wristCtx.lineWidth=1.4;
+    wristCtx.beginPath();wristCtx.moveTo(112,86);wristCtx.lineTo(112,138);wristCtx.moveTo(86,112);wristCtx.lineTo(138,112);wristCtx.stroke();
+    wristCtx.beginPath();wristCtx.arc(112,112,26,0,Math.PI*2);wristCtx.stroke();
+    camLabel(wristCtx,'WRIST 224x224 t='+tickCount,'#7dd3fc');
+    // SIDE: vertically compressed perspective + depth tint
+    sideCtx.fillStyle='#081018';sideCtx.fillRect(0,0,224,224);
+    sideCtx.save();sideCtx.translate(0,34);sideCtx.transform(1,0,-.14,.72,16,0);
+    sideCtx.drawImage(canvas,40,30,720,430,0,0,224,224);
+    sideCtx.restore();
+    sideCtx.fillStyle='rgba(56,189,248,.10)';sideCtx.fillRect(0,0,224,224);
+    sideCtx.strokeStyle='rgba(125,211,252,.35)';sideCtx.lineWidth=1;
+    for(let i=1;i<4;i++){sideCtx.beginPath();sideCtx.moveTo(0,56*i);sideCtx.lineTo(224,56*i-14);sideCtx.stroke();}
+    camLabel(sideCtx,'SIDE 224x224 t='+tickCount,'#facc15');
   }
 
   function updateOutput() {
