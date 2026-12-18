@@ -1340,41 +1340,43 @@ if (_visionParam && ['rgb', 'semantic', 'depth', 'part'].includes(_visionParam))
 
 requestAnimationFrame(animate);
 
-// --- Fun Easter Egg Hook: MicroDuck Santa Hat ---
+// --- Fun Easter Egg Hook: Saint Seiya-style Gold Cloth armor ---
 (() => {
-  let hatMesh = null;
-  let hatOn = false;
+  let cloth = null, clothOn = false, pieces = [];
   window.__CAVEDU_FUN_HOOK__ = (active) => {
-    hatOn = typeof active === 'boolean' ? active : !hatOn;
-    if (!hatMesh) {
-      hatMesh = new THREE.Group();
-      const brim = new THREE.Mesh(
-        new THREE.TorusGeometry(0.042, 0.011, 10, 24),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
-      );
-      brim.rotation.x = Math.PI / 2;
-      const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(0.04, 0.095, 20),
-        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 })
-      );
-      cone.position.y = 0.048;
-      cone.rotation.z = -0.18;
-      const pom = new THREE.Mesh(
-        new THREE.SphereGeometry(0.014, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
-      );
-      pom.position.set(0.018, 0.095, 0);
-      hatMesh.add(brim, cone, pom);
-      const headNode = (typeof jointMap !== 'undefined' && (jointMap.get('head_pitch') || jointMap.get('neck_pitch'))) || robotRoot;
-      if (headNode === robotRoot) {
-        hatMesh.position.set(0, 0.34, 0.02);
-      } else {
-        hatMesh.position.set(0, 0.085, 0.01);
-      }
-      headNode.add(hatMesh);
+    clothOn = typeof active === 'boolean' ? active : !clothOn;
+    if (!cloth) {
+      cloth = new THREE.Group();
+      const gold = new THREE.MeshStandardMaterial({ color: 0xf5c542, metalness: 0.95, roughness: 0.18, emissive: 0x92400e, emissiveIntensity: 0.35 });
+      const gem = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.2, roughness: 0.2 });
+      const mk = (geo, x, y, z, mat = gold) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.home = m.position.clone(); cloth.add(m); pieces.push(m); return m; };
+      mk(new THREE.ConeGeometry(0.035, 0.09, 6), 0, 0.42, 0.02);                 // helmet crest
+      mk(new THREE.SphereGeometry(0.016, 12, 10), 0, 0.40, 0.065, gem);          // forehead gem
+      mk(new THREE.BoxGeometry(0.11, 0.09, 0.025), 0, 0.27, 0.055);              // chest plate
+      mk(new THREE.SphereGeometry(0.02, 14, 12), 0, 0.27, 0.075, gem);           // chest gem
+      mk(new THREE.SphereGeometry(0.045, 14, 10), -0.085, 0.30, 0);              // shoulder L
+      mk(new THREE.SphereGeometry(0.045, 14, 10), 0.085, 0.30, 0);               // shoulder R
+      mk(new THREE.TorusGeometry(0.055, 0.012, 10, 24), 0, 0.20, 0.01).rotation.x = Math.PI / 2; // belt
+      mk(new THREE.BoxGeometry(0.05, 0.02, 0.09), -0.045, 0.02, 0.02);           // boot L
+      mk(new THREE.BoxGeometry(0.05, 0.02, 0.09), 0.045, 0.02, 0.02);            // boot R
+      robotRoot.add(cloth);
     }
-    hatMesh.visible = hatOn;
-    return hatOn;
+    cloth.visible = clothOn;
+    if (clothOn) { // pieces fly in from afar and assemble
+      const t0 = performance.now();
+      pieces.forEach((m, i) => {
+        const ang = i / pieces.length * Math.PI * 2;
+        m.position.copy(m.userData.home).add(new THREE.Vector3(Math.cos(ang) * 0.55, 0.35 + (i % 3) * 0.12, Math.sin(ang) * 0.55));
+      });
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / 850), e = 1 - Math.pow(1 - k, 3);
+        pieces.forEach((m) => m.position.lerp(m.userData.home, e * 0.35 + 0.08));
+        if (k < 1 && clothOn) requestAnimationFrame(step);
+        else pieces.forEach((m) => m.position.copy(m.userData.home));
+      };
+      requestAnimationFrame(step);
+    }
+    return clothOn;
   };
 })();
 

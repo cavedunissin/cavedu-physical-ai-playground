@@ -14,13 +14,13 @@
     robotics_timeline: { label: '🧱 1999 RCX 懷舊嗶聲', sound: 'chime', effect: 'confetti', quote: '還記得 1999 年紅外線傳輸頭對著 LEGO RCX 上傳 NQC 程式的感動嗎？' },
     so101: { label: '💥 機械手臂大爆炸', sound: 'boom', effect: 'boom', quote: '砰！SO-101 炸成卡通煙火（無害版），3 秒後自動復原 🦾' },
     microduck: { label: '🦆 一鍵讓鴨子跌倒', sound: 'fall', effect: 'fall', quote: '呱！MicroDuck 跌倒了……沒事，牠自己爬起來了 🦆' },
-    quadruped: { label: '🦌 變身聖誕麋鹿犬', sound: 'chime', effect: 'snow', quote: 'Unitree Go2 魯道夫模式：紅鼻子防撞雷達已亮起！' },
+    quadruped: { label: '🦾 鋼鐵人 HUD 模式', sound: 'power', effect: 'ironman', quote: 'J.A.R.V.I.S. 上線：Go2 方舟反應爐全功率，目標鎖定！' },
     xlerobot: { label: '🕶️ 居家摸魚派對模式', sound: 'boing', effect: 'confetti', quote: 'XLeRobot 戴上墨鏡：今天不擦桌子，直接開冰箱慶祝！' },
     gemini: { label: '🤪 中二病翻譯模式', sound: 'laser', effect: 'neon', quote: '「這不是橘色方塊，這是封印著強大重力的遠古聖物！」' },
     parallel_rl: { label: '👑 黃金作弊鴨模式', sound: 'quack', effect: 'confetti', quote: '256 隻小鴨同時發現：只要原地抽搐就能刷到 +999 分！' },
     beat_party: { label: '🪩 霓虹失控迪斯可', sound: 'chime', effect: 'neon', quote: 'BPM 突破天際！全體機器人進入週末狂熱狀態！' },
     mug_haptics: { label: '☕ 咖啡拉花彩蛋盃', sound: 'chime', effect: 'confetti', quote: '小心別摔破！這杯模擬拿鐵裡有滿滿的彈簧阻尼泡沫！' },
-    perception_grasp: { label: '🔍 萬物皆可框模式', sound: 'laser', effect: 'neon', quote: 'NanoOWL 回報：發現 99% 可能是草莓，也有 1% 是聖誕禮物！' },
+    perception_grasp: { label: '🔍 萬物皆可框模式', sound: 'laser', effect: 'neon', quote: 'NanoOWL 回報：發現 99% 可能是草莓，也有 1% 是外星聖物！' },
     live_vlm: { label: '👀 老闆來了偵測器', sound: 'boing', effect: 'confetti', quote: 'Live VLM 警告：偵測到背後有人影，自動幫你切換回工作畫面！' },
     vss_agent: { label: '🎬 精彩重播剪輯師', sound: 'chime', effect: 'confetti', quote: 'VSS 已幫你把所有翻車畫面剪成 10 秒精華短片！' },
     jetson_edge_loop: { label: '🐢 撥接上網延遲體驗', sound: 'boing', effect: 'neon', quote: '把延遲拉到 160ms：體會機械臂在太空打太極的感覺！' },
@@ -60,6 +60,12 @@
     asset: { label: '🪶 超輕量羽毛鐵塊', sound: 'boing', effect: 'confetti', quote: '把鐵塊質量設成 0.01 kg，看它被輕輕一碰就飛上天！' }
   };
 
+  const EXTRA = {
+    microduck: { label: '✨ 聖衣著裝', sound: 'cloth', effect: 'cloth', quote: '燃燒吧小宇宙！黃金聖衣零件飛來著裝——鴨子聖鬥士參上 ✨' },
+    so101: { label: '🦾 鋼鐵人裝甲模式', sound: 'power', effect: 'ironman', quote: 'J.A.R.V.I.S.：SO-101 紅金裝甲著裝完成，方舟反應爐亮起！' },
+    bimanual: { label: '🦾 鋼鐵人 HUD 模式', sound: 'power', effect: 'ironman', quote: '雙臂 HUD 鎖定完成，反應爐出力 100%！' },
+    industrial_arms: { label: '🦾 鋼鐵人 HUD 模式', sound: 'power', effect: 'ironman', quote: '產線裝甲模式啟動，J.A.R.V.I.S. 接管監控！' }
+  };
   const egg = EGGS[id] || { label: '🎁 神秘無用彩蛋', sound: 'chime', effect: 'confetti', quote: '恭喜觸發無用趣味彩蛋！實驗心情 +100 ✨' };
   let active = false;
   let audioCtx = null;
@@ -120,8 +126,22 @@
         g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
         osc.connect(g).connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.48);
         setTimeout(() => playFunSound('quack'), 650);
+      } else if (type === 'cloth') {
+        [392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+          const t0 = t + i * 0.11; const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.14, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+          osc.connect(g).connect(audioCtx.destination); osc.start(t0); osc.stop(t0 + 0.36);
+        });
+      } else if (type === 'power') {
+        const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(90, t);
+        osc.frequency.exponentialRampToValueAtTime(720, t + 0.55);
+        g.gain.setValueAtTime(0.05, t); g.gain.linearRampToValueAtTime(0.16, t + 0.4);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+        osc.connect(g).connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.72);
       } else {
-        // Festive 3-note chime
+        // 3-note chime
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
           const t0 = t + i * 0.08;
           const osc = audioCtx.createOscillator();
@@ -142,7 +162,7 @@
   st.textContent =
     '.fun-egg-fab{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.55);color:#fef08a;font-size:12px;font-weight:700;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}' +
     '.fun-egg-fab:hover{transform:translateY(-1px);border-color:#fde047}' +
-    '.fun-egg-fab.active{background:linear-gradient(135deg,#dc2626,#16a34a);color:#fff;border-color:#fef08a}' +
+    '.fun-egg-fab.active{background:linear-gradient(135deg,#b45309,#facc15);color:#1c1917;color:#fff;border-color:#fef08a}' +
     '.fun-egg-toast{position:fixed;right:18px;bottom:24px;z-index:9999;max-width:300px;padding:10px 14px;border-radius:12px;background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.45);color:#f8fafc;font-size:12.5px;line-height:1.45;box-shadow:0 10px 28px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}' +
     '.fun-egg-toast.show{opacity:1;transform:translateY(0)}' +
     '.fun-particle{position:fixed;top:-24px;z-index:9998;pointer-events:none;font-size:18px;animation:fun-fall 3.2s linear forwards}' +
@@ -155,7 +175,11 @@
     '.fun-boom-flash{position:fixed;inset:0;z-index:9997;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(254,240,138,.95),rgba(249,115,22,.55) 42%,transparent 72%);animation:fun-flash .65s ease-out forwards}' +
     '@keyframes fun-flash{from{opacity:1}to{opacity:0}}' +
     '.fun-boom-emoji{position:fixed;left:50%;top:42%;z-index:9999;pointer-events:none;font-size:96px;transform:translate(-50%,-50%);animation:fun-pop .9s ease-out forwards}' +
-    '@keyframes fun-pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}35%{opacity:1}100%{transform:translate(-50%,-58%) scale(1.5) rotate(10deg);opacity:0}}';
+    '@keyframes fun-pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}35%{opacity:1}100%{transform:translate(-50%,-58%) scale(1.5) rotate(10deg);opacity:0}}' +
+    '.fun-cloth-piece{position:fixed;z-index:9999;pointer-events:none;font-size:34px;filter:drop-shadow(0 0 10px gold);transition:all .85s cubic-bezier(.2,.9,.25,1.2)}' +
+    '.fun-cosmos{position:fixed;inset:0;z-index:9996;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(250,204,21,.38),rgba(30,27,75,.35) 55%,transparent 78%);animation:fun-flash 1.6s ease-out forwards}' +
+    '.fun-hud{position:fixed;inset:12px;z-index:9996;pointer-events:none;border:2px solid rgba(56,189,248,.75);border-radius:18px;box-shadow:inset 0 0 60px rgba(56,189,248,.25);color:#7dd3fc;font:700 13px monospace;padding:14px}' +
+    '.fun-reactor{position:fixed;left:50%;top:44%;z-index:9999;pointer-events:none;width:74px;height:74px;margin:-37px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#bae6fd 32%,#0284c7 58%,transparent 72%);box-shadow:0 0 42px 14px rgba(56,189,248,.8);animation:fun-pop 1.5s ease-out forwards}';
   document.head.append(st);
 
   const btn = document.createElement('button');
@@ -187,7 +211,7 @@
   function spawnParticle(mode) {
     const el = document.createElement('span');
     el.className = 'fun-particle';
-    const glyphs = mode === 'snow' ? ['❄️', '🎄', '✨', '⭐'] : ['🦆', '🎉', '✨', '🎁', '🪩'];
+    const glyphs = mode === 'snow' ? ['❄️', '✨', '⭐', '🪐'] : ['🦆', '🎉', '✨', '⭐', '🪩'];
     el.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
     el.style.left = Math.random() * 96 + 'vw';
     el.style.animationDuration = (2.2 + Math.random() * 1.8) + 's';
@@ -195,7 +219,32 @@
     setTimeout(() => el.remove(), 4000);
   }
 
-  btn.addEventListener('click', () => {
+  function runEgg(egg, btnEl) {
+    if (egg.effect === 'cloth' || egg.effect === 'ironman') {
+      active = !active; btnEl.classList.toggle('active', active);
+      playFunSound(egg.sound); showFunToast(active ? egg.quote : '裝甲解除，恢復嚴肅科學家模式 🔬');
+      if (typeof window.__CAVEDU_FUN_HOOK__ === 'function') { try { window.__CAVEDU_FUN_HOOK__(active); } catch {} }
+      if (active && egg.effect === 'cloth') {
+        const glow = document.createElement('div'); glow.className = 'fun-cosmos'; document.body.append(glow);
+        setTimeout(() => glow.remove(), 1700);
+        ['🪖','🛡️','⚜️','✨','👑','🥾','🧤','⭐'].forEach((glyph, i) => {
+          const el = document.createElement('span'); el.className = 'fun-cloth-piece'; el.textContent = glyph;
+          const ang = i / 8 * Math.PI * 2;
+          el.style.left = (50 + Math.cos(ang) * 46) + 'vw'; el.style.top = (45 + Math.sin(ang) * 42) + 'vh';
+          document.body.append(el);
+          requestAnimationFrame(() => { el.style.left = (50 + Math.cos(ang) * 7) + 'vw'; el.style.top = (45 + Math.sin(ang) * 8) + 'vh'; el.style.transform = 'scale(1.35) rotate(360deg)'; });
+          setTimeout(() => { el.style.opacity = '0'; }, 1050); setTimeout(() => el.remove(), 1500);
+        });
+      }
+      if (active && egg.effect === 'ironman') {
+        const hud = document.createElement('div'); hud.className = 'fun-hud';
+        hud.textContent = 'J.A.R.V.I.S. // ARC REACTOR 100% // TARGET LOCK';
+        const reactor = document.createElement('div'); reactor.className = 'fun-reactor';
+        document.body.append(hud, reactor);
+        setTimeout(() => { hud.remove(); reactor.remove(); }, 2600);
+      }
+      return;
+    }
     if (egg.effect === 'fall' || egg.effect === 'boom') {
       const stage = document.querySelector('.canvas-shell') || document.querySelector('canvas');
       playFunSound(egg.sound);
@@ -215,9 +264,9 @@
       return;
     }
     active = !active;
-    btn.classList.toggle('active', active);
+    btnEl.classList.toggle('active', active);
 
-    // Trigger 3D scene hook if available (SO-101 Christmas tree, MicroDuck Santa hat, Go2 antlers)
+    // Trigger 3D scene hook if available
     if (typeof window.__CAVEDU_FUN_HOOK__ === 'function') {
       try { window.__CAVEDU_FUN_HOOK__(active); } catch {}
     }
@@ -235,5 +284,12 @@
     } else {
       showFunToast('已恢復正常嚴肅科學家模式 🔬');
     }
-  });
+  }
+  btn.addEventListener('click', () => runEgg(egg, btn));
+  if (EXTRA[id]) {
+    const btn2 = document.createElement('button');
+    btn2.type = 'button'; btn2.className = 'fun-egg-fab'; btn2.textContent = EXTRA[id].label;
+    btn.after(btn2);
+    btn2.addEventListener('click', () => runEgg(EXTRA[id], btn2));
+  }
 })();

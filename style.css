@@ -639,19 +639,36 @@ pre {
 
 @media (max-width: 640px) {
   header {
-    flex-wrap: wrap;
+    flex-wrap: wrap !important;
     row-gap: 8px;
+    column-gap: 10px;
+    padding: 10px 14px;
+  }
+  header .brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   header nav {
-    flex-wrap: wrap;
+    flex: 1 1 100%;
+    width: 100%;
+    flex-wrap: wrap !important;
     gap: 8px;
-    margin-left: auto;
-    justify-content: flex-end;
+    margin-left: 0;
+    justify-content: flex-start;
   }
   header nav button,
-  header nav a {
-    white-space: nowrap;
-    flex: none;
+  header nav a,
+  header .fun-egg-fab,
+  header .theme-toggle-btn {
+    white-space: nowrap !important;
+    writing-mode: horizontal-tb !important;
+    word-break: keep-all;
+    flex: none !important;
+    width: auto !important;
+    max-width: 100%;
   }
 }
 

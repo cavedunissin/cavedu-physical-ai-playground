@@ -753,43 +753,43 @@ function frame(now) {
 
 requestAnimationFrame(frame);
 
-// --- Fun Easter Egg Hook: Christmas Tree SO-101 Skin ---
+// --- Fun Easter Egg Hook: Iron Man red/gold armor skin ---
 (() => {
-  let xmasOn = false;
+  let armorOn = false;
   const savedMats = new Map();
   let starGroup = null;
-  const xmasColors = [0xdc2626, 0x16a34a, 0xfacc15, 0x15803d, 0xef4444];
+  const armorColors = [0xb91c1c, 0xf5c542, 0x991b1b, 0xfbbf24, 0x7f1d1d];
   window.__CAVEDU_FUN_HOOK__ = (active) => {
-    xmasOn = typeof active === 'boolean' ? active : !xmasOn;
+    armorOn = typeof active === 'boolean' ? active : !armorOn;
     let idx = 0;
     threeScene.traverse((obj) => {
       if (!obj.isMesh || obj.geometry?.type === 'PlaneGeometry' || obj.geometry?.type === 'CylinderGeometry' && obj.position.y < 0) return;
       if (obj === floor || obj === basePad || obj === baseRing) return;
       if (!savedMats.has(obj)) savedMats.set(obj, obj.material);
-      if (xmasOn) {
-        const col = xmasColors[idx++ % xmasColors.length];
+      if (armorOn) {
+        const col = armorColors[idx++ % armorColors.length];
         obj.material = new THREE.MeshPhysicalMaterial({
           color: col,
           emissive: col,
-          emissiveIntensity: col === 0xfacc15 ? 0.35 : 0.14,
+          emissiveIntensity: col === 0xf5c542 ? 0.35 : 0.14,
           roughness: 0.25,
-          metalness: 0.45,
+          metalness: 0.85,
           clearcoat: 0.8
         });
       } else {
         obj.material = savedMats.get(obj);
       }
     });
-    if (xmasOn && !starGroup) {
+    if (armorOn && !starGroup) {
       starGroup = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.032, 0),
-        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.9 })
+        new THREE.CylinderGeometry(0.034, 0.034, 0.012, 24),
+        new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 2.2 })
       );
       starGroup.position.set(0, 0.42, 0);
       threeScene.add(starGroup);
     }
-    if (starGroup) starGroup.visible = xmasOn;
-    return xmasOn;
+    if (starGroup) starGroup.visible = armorOn;
+    return armorOn;
   };
 })();
 

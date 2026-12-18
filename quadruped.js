@@ -914,34 +914,34 @@ function animate(now) {
 loadGo2Meshes();
 requestAnimationFrame(animate);
 
-// --- Fun Easter Egg Hook: Go2 Reindeer Antlers + Red Nose ---
+// --- Fun Easter Egg Hook: Iron Man arc reactor + red/gold armor ---
 (() => {
-  let reindeer = null;
-  let activeState = false;
+  let armor = null, activeState = false;
   window.__CAVEDU_FUN_HOOK__ = (active) => {
     activeState = typeof active === 'boolean' ? active : !activeState;
-    if (!reindeer) {
-      reindeer = new THREE.Group();
-      const nose = new THREE.Mesh(
-        new THREE.SphereGeometry(0.026, 16, 14),
-        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.9 })
-      );
-      nose.position.set(0.32, 0.03, 0);
-      const antlerMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 });
+    if (!armor) {
+      armor = new THREE.Group();
+      const reactor = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.012, 24),
+        new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 2.2 }));
+      reactor.rotation.z = Math.PI / 2; reactor.position.set(0.30, 0.02, 0);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 10, 28),
+        new THREE.MeshStandardMaterial({ color: 0xf5c542, metalness: 0.9, roughness: 0.25 }));
+      ring.rotation.y = Math.PI / 2; ring.position.copy(reactor.position);
+      const red = new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.75, roughness: 0.3 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xf5c542, metalness: 0.9, roughness: 0.25 });
       for (const side of [-1, 1]) {
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.16, 10), antlerMat);
-        stem.position.set(0.20, 0.14, side * 0.065);
-        stem.rotation.x = side * 0.35;
-        stem.rotation.z = -0.25;
-        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.09, 8), antlerMat);
-        fork.position.set(0.23, 0.19, side * 0.095);
-        fork.rotation.x = side * 0.85;
-        reindeer.add(stem, fork);
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.05, 0.012), red);
+        plate.position.set(0, 0.055, side * 0.085); armor.add(plate);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 0.03), gold);
+        fin.position.set(-0.05, 0.105, side * 0.05); fin.rotation.z = 0.18; armor.add(fin);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8),
+          new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 2 }));
+        eye.position.set(0.325, 0.055, side * 0.035); armor.add(eye);
       }
-      reindeer.add(nose);
-      bodyGroup.add(reindeer);
+      armor.add(reactor, ring);
+      bodyGroup.add(armor);
     }
-    reindeer.visible = activeState;
+    armor.visible = activeState;
     return activeState;
   };
 })();
