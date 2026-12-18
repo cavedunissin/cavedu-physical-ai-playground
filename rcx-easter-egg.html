@@ -17,7 +17,10 @@
     .rcx-pill { pointer-events:auto; padding:4px 10px; border-radius:999px; background:rgba(15,23,42,.85); border:1px solid rgba(250,204,21,.45); color:#fde047; font-family:var(--font-mono); font-size:11px; font-weight:700; }
     .rcx-cam-btns { pointer-events:auto; display:flex; gap:6px; }
     .rcx-cam-btns button { padding:4px 9px; font-size:11px; border-radius:8px; }
-    .rcx-brick { padding:18px; border-radius:16px; background:linear-gradient(145deg,#facc15,#eab308); border:4px solid #854d0e; box-shadow:0 16px 40px rgba(0,0,0,.45); color:#1c1917; text-align:center; }
+    .rcx-brick { padding:18px; border-radius:16px; background:linear-gradient(145deg,#facc15,#eab308); border:4px solid #854d0e; box-shadow:0 16px 40px rgba(0,0,0,.45); color:#1c1917; text-align:center; transition:background .3s,border-color .3s; }
+    .rcx-brick[data-gen="nxt"] { background:linear-gradient(145deg,#f8fafc,#e2e8f0); border-color:#64748b; }
+    .rcx-brick[data-gen="ev3"] { background:linear-gradient(145deg,#ffffff,#f1f5f9); border-color:#475569; }
+    .rcx-brick[data-gen="all"] { background:linear-gradient(145deg,#facc15 0%,#f8fafc 55%,#ffffff 100%); border-color:#78716c; }
     .rcx-lcd { margin:12px 0; padding:14px; border-radius:8px; background:#84a98c; border:4px solid #292524; font-family:var(--font-mono); color:#0f172a; box-shadow:inset 0 3px 8px rgba(0,0,0,.35); }
     .rcx-btns { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
     .rcx-btn { padding:8px 4px; border-radius:8px; border:2px solid #44403c; font-weight:800; font-size:11px; cursor:pointer; color:#fff; }
@@ -59,7 +62,7 @@
       </div>
 
       <div>
-        <div class="rcx-brick">
+        <div class="rcx-brick" id="brick-panel" data-gen="rcx">
           <div id="brick-title" style="font-weight:900;letter-spacing:.08em;font-size:13px">LEGO MINDSTORMS RCX 1.0 (1999)</div>
           <div class="rcx-lcd">
             <div style="font-size:11px;display:flex;justify-content:space-between"><span id="brick-spec">H8/300 8-bit · 32KB RAM</span><span id="rcx-ir">IR ●</span></div>
@@ -188,6 +191,7 @@ task main() {
       document.getElementById('brick-spec').textContent = info.spec;
       document.getElementById('rcx-screen').textContent = info.screen;
       document.getElementById('brick-code').textContent = info.code;
+      document.getElementById('brick-panel').dataset.gen = gen;
 
       if (gen === 'all') {
         ['rcx', 'nxt', 'ev3'].forEach((k, idx) => {
