@@ -286,6 +286,15 @@ function makePbrMaterial(rgba) {
   });
 }
 
+
+// MuJoCo quaternions are (w,x,y,z) and are NOT always unit length in the
+// source MJCF (e.g. quat="1 1 1 1", "1 -1 -1 -1"). THREE assumes unit
+// quaternions; feeding those raw scales/shears every link (broken model).
+// Always normalize when converting MJCF -> THREE.
+function setMjcfQuat(obj, q) {
+  obj.quaternion.set(q[1], q[2], q[3], q[0]).normalize();
+}
+
 function parseDefaults(doc) {
   const defaults = new Map();
   function walkDefault(el, inherited) {
@@ -377,7 +386,7 @@ async function loadOfficialSO101() {
     bodyGroup.position.set(pos[0], pos[1], pos[2]);
     if (bodyEl.hasAttribute('quat')) {
       const q = parseVec(bodyEl.getAttribute('quat'), [1, 0, 0, 0]);
-      bodyGroup.quaternion.set(q[1], q[2], q[3], q[0]);
+      setMjcfQuat(bodyGroup, q);
     }
     parentObj.add(bodyGroup);
 
@@ -444,7 +453,7 @@ async function loadOfficialSO101() {
         mesh.position.set(gPos[0], gPos[1], gPos[2]);
         if (child.hasAttribute('quat')) {
           const gq = parseVec(child.getAttribute('quat'), [1, 0, 0, 0]);
-          mesh.quaternion.set(gq[1], gq[2], gq[3], gq[0]);
+          setMjcfQuat(mesh, gq);
         }
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -457,7 +466,7 @@ async function loadOfficialSO101() {
         siteObj.position.set(sPos[0], sPos[1], sPos[2]);
         if (child.hasAttribute('quat')) {
           const sq = parseVec(child.getAttribute('quat'), [1, 0, 0, 0]);
-          siteObj.quaternion.set(sq[1], sq[2], sq[3], sq[0]);
+          setMjcfQuat(siteObj, sq);
         }
         contentParent.add(siteObj);
         if (sName === 'gripperframe' || sName.includes('gripper')) {
@@ -502,6 +511,18 @@ async function loadOfficialSO101() {
     wristCam.lookAt(tcpLocal.clone().addScaledVector(dir, 0.04));
   }
 
+  // Sanity guard: a correctly assembled SO-101 spans ~0.45 m. If the
+  // bounding box is absurd, something in the MJCF->THREE conversion broke;
+  // throw so the caller swaps in the procedural fallback instead of
+  // showing a mangled model.
+  worldGroup.updateMatrixWorld(true);
+  const bbox = new THREE.Box3().setFromObject(worldGroup);
+  const bboxSize = bbox.getSize(new THREE.Vector3());
+  const maxSpan = Math.max(bboxSize.x, bboxSize.y, bboxSize.z);
+  if (joints.length !== 6 || !(maxSpan > 0.15 && maxSpan < 1.2)) {
+    throw new Error(`SO-101 模型組裝異常 (joints=${joints.length}, span=${maxSpan.toFixed(3)}m)`);
+  }
+
   // Apply initial ready pose
   setJointAngles(READY_Q);
   armReady = true;
@@ -509,6 +530,10 @@ async function loadOfficialSO101() {
 
 // Offline fallback procedural SO-101 (only used if GitHub CDN is unreachable)
 function buildFallbackSO101() {
+  // Clear any partially-built official model so fallback never stacks on it.
+  while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+  joints.length = 0;
+  gripperBodyRef = null;
   const yellowMat = makePbrMaterial([0.95, 0.76, 0.16, 1]);
   const darkMat = makePbrMaterial([0.12, 0.14, 0.18, 1]);
 
