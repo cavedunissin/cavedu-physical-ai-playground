@@ -371,7 +371,7 @@
       <div>
         <small>GELSIGHT · VISUOTACTILE PHOTOMETRIC STEREO &amp; ANTI-SLIP STUDIO</small>
         <h2>GelSight 視觸覺感測與防滑落實驗室</h2>
-        <p>三色定向 LED 光度立體矽膠指尖＋標記點切向光流偵測；即時觀察不同表面微結構壓痕、初發滑移向量與閉迴路防滑落加壓回饋。</p>
+        <p>機器人手指怎麼知道東西快滑掉了？指尖裡有相機看著矽膠墊被壓出的紋路，東西一開始滑，黑點就先動 — 趕在掉下去之前自動夾緊。</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:13px"><span class="hud-pill">① 指尖壓上物體，矽膠墊印出紋路</span><span class="hud-pill">② 拉力太大 → 黑點先滑（初發滑移）</span><span class="hud-pill">③ 防滑開啟 → 自動加壓夾緊</span></div>
       </div>
     </div>
 
@@ -392,6 +392,12 @@
           <span class="scene-hint">左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
         </div>
 
+        <div id="verdict" style="margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:15px;font-weight:700">抓穩了</div>
+        <div style="margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line)">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>⬅ 拉力（想把東西拉走）</span><span>摩擦上限（抓得住的極限）➡</span></div>
+          <div style="position:relative;height:18px;border-radius:999px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden"><div id="tugbar" style="height:100%;width:30%;background:#38bdf8;border-radius:999px;transition:width .15s,background .15s"></div></div>
+          <div id="tuglabel" style="font-size:12.5px;color:var(--muted);margin-top:6px">拉力佔摩擦上限 0%</div>
+        </div>
         <div class="stage-toolbar">
           <div class="controls">
             <button id="play">暫停</button>
@@ -405,10 +411,10 @@
         <div class="telemetry-grid">
           <div class="telemetry-card">
             <div class="telemetry-head">
-              <h3>GelSight RGB 視觸覺影像</h3>
+              <h3>👆 指尖相機看到的畫面</h3>
               <span class="telemetry-tag" id="gel-tag">RGB LED</span>
             </div>
-            <canvas id="gelsight" width="240" height="240"></canvas>
+            <canvas id="gelsight" width="240" height="240"></canvas><p style="font-size:12px;color:var(--muted);margin:8px 0 0">彩色紋路＝矽膠墊被壓出的形狀；黑點陣列一偏移，就是東西開始滑了。</p>
           </div>
           <div class="telemetry-card">
             <div class="telemetry-head">
@@ -432,7 +438,14 @@
           <span id="mode-pill" class="mode-pill">防滑回饋 ON</span>
         </div>
 
-        <span class="section-label first">目標物體表面</span>
+        <span class="section-label first">先試一個情境</span>
+        <div class="surface-grid">
+          <button type="button" class="surf-btn" data-preset="glass">🥛 抓玻璃杯</button>
+          <button type="button" class="surf-btn" data-preset="egg">🍓 抓草莓</button>
+          <button type="button" class="surf-btn" data-preset="screw">🔩 抓螺絲</button>
+          <button type="button" class="surf-btn" data-preset="heavy">🏋️ 重物拉扯</button>
+        </div>
+        <span class="section-label">目標物體表面</span>
         <div class="surface-grid" role="group" aria-label="快速切換表面">
           <button type="button" class="surf-btn is-active" data-surface="screw">螺絲紋</button>
           <button type="button" class="surf-btn" data-surface="strawberry">草莓表面</button>
@@ -450,26 +463,26 @@
 
         <span class="section-label">力學載荷控制</span>
         <label>
-          <span class="slider-head"><span>基礎正向夾力 Fn (N)</span><output id="fnVal">5.5</output></span>
+          <span class="slider-head"><span>夾多緊 Fn（N，越大夾越死）</span><output id="fnVal">5.5</output></span>
           <input id="normalForce" type="range" min="0" max="15" step="0.1" value="5.5">
         </label>
         <label>
-          <span class="slider-head"><span>切向拉力 Ft (N)</span><output id="ftVal">2.4</output></span>
+          <span class="slider-head"><span>往下拉多用力 Ft（N，東西的重量）</span><output id="ftVal">2.4</output></span>
           <input id="shearForce" type="range" min="0" max="12" step="0.1" value="2.4">
         </label>
         <label>
-          <span class="slider-head"><span>表面摩擦係數倍率</span><output id="muVal">1.00×</output></span>
+          <span class="slider-head"><span>表面滑不滑（摩擦倍率）</span><output id="muVal">1.00×</output></span>
           <input id="muScale" type="range" min="0.5" max="1.5" step="0.05" value="1.0">
         </label>
 
         <span class="section-label">閉迴路防滑與視圖</span>
         <label class="check-row">
           <input id="antislip" type="checkbox" checked>
-          <span>啟用閉迴路防滑落控制（Anti-Slip）</span>
+          <span>防滑自動加壓（關掉試試，會掉）</span>
         </label>
         <label class="check-row">
           <input id="showFlow" type="checkbox" checked>
-          <span>顯示標記點光流滑移箭頭</span>
+          <span>顯示黑點滑移箭頭</span>
         </label>
         <label>觸覺影像模式
           <select id="ledMode">
@@ -489,7 +502,7 @@
     </div>
   </main>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="tactile.js"></script>
+  <script type="module" src="tactile.js?v=2"></script>
   <script src="tech-info.js?v=6" data-lab="tactile"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

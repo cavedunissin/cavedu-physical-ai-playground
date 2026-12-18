@@ -693,6 +693,11 @@ function updateUI(fnEff, ftEff, fMax, slipRate) {
     modePill.classList.toggle('manual', !antiSlipEnabled);
   }
 
+  const ratio2 = fMax > 0.05 ? ftEff / fMax : 0;
+  const tug = $('tugbar'), tugL = $('tuglabel'), verdict = $('verdict');
+  if (tug) { tug.style.width = Math.min(100, ratio2 * 100) + '%'; tug.style.background = isSlipping ? '#f87171' : isNearSlip ? '#f59e0b' : '#38bdf8'; }
+  if (tugL) tugL.textContent = '拉力 ' + ftEff.toFixed(1) + ' N / 摩擦上限 ' + fMax.toFixed(1) + ' N = ' + Math.round(ratio2 * 100) + '%（超過 100% 就滑）';
+  if (verdict) verdict.textContent = fnEff <= 0.2 ? '👆 還沒碰到東西 — 把夾力拉大' : isSlipping ? (antiSlipEnabled ? '⚠️ 開始滑了！防滑自動加壓中 +' + fnBoost.toFixed(1) + ' N' : '💥 滑掉了！防滑關著，沒人救') : isNearSlip ? '😬 快滑了 — 拉力接近摩擦上限' : '✅ 抓穩了（拉力只用掉摩擦上限 ' + Math.round(ratio2 * 100) + '%）';
   const slipCls = slipRate > 0.5 ? 'danger' : slipRate > 0.1 ? 'warn' : '';
   $('metrics').innerHTML =
     '<div class="metric-tile"><span>有效正向力 Fn</span><b>' + fnEff.toFixed(2) + ' N</b></div>' +
@@ -859,6 +864,15 @@ for (const btn of document.querySelectorAll('.cam-preset')) {
   };
 }
 
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.onclick = () => {
+    const P = { glass: ['glass', 4, 2.2], egg: ['strawberry', 2.5, 1.2], screw: ['screw', 5.5, 2.4], heavy: ['screw', 5.5, 6.5] }[btn.dataset.preset];
+    if (!P) return;
+    selectSurface(P[0]); baseFn = P[1]; baseFt = P[2]; fnBoost = 0;
+    $('normalForce').value = baseFn; $('fnVal').value = baseFn.toFixed(1);
+    $('shearForce').value = baseFt; $('ftVal').value = baseFt.toFixed(1);
+  };
+}
 initThree();
 selectSurface('screw');
 requestAnimationFrame(tick);
