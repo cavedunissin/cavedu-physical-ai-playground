@@ -19,6 +19,8 @@ let run = true;
 let last = 0;
 let err = '';
 let compareToken = 0;
+let particles = [];
+function seedParticles(){ particles = Array.from({length:420},()=>({x:Math.random()*canvas.width,y:Math.random()*canvas.height,age:Math.random()*200})); }
 
 // Offscreen ImageData buffer for fast field rendering
 const offscreen = document.createElement('canvas');
@@ -71,10 +73,13 @@ function reset() {
   imgData = offCtx.createImageData(sim.nx, sim.ny);
   err = '';
   run = true;
+  seedParticles();
   $('play').textContent = '暫停';
   syncHud();
 }
 
+$('inlet').addEventListener('input', e => { if (sim) sim.inlet = +e.target.value; });
+$('layout').addEventListener('change', e => { if (sim) { sim.layout = e.target.value; seedParticles(); } });
 for (const x of document.querySelectorAll('input[type=range]')) {
   const out = x.closest('label')?.querySelector('output') || x.nextElementSibling;
   if (out) out.value = x.value;
@@ -197,6 +202,27 @@ function draw() {
   if (normal) {
     label(10, canvas.height - 38, '👁 一般視角：看不出哪裡熱', '#e2e8f0');
     label(canvas.width * 0.30, 10, '機櫃（灰色）', '#e2e8f0');
+  }
+  if (mode === 'wind' || mode === 'air') {
+    // 粒子流線：跟著速度場跑，風往哪吹一眼看懂
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath();
+    const dir = sim.layout === 'right' ? -1 : 1;
+    for (const p of particles) {
+      const gx = Math.floor(p.x / w), gy = Math.floor(p.y / h);
+      if (gx < 1 || gy < 1 || gx >= nx - 1 || gy >= ny - 1 || solid[gy*nx+gx] || p.age > 260) {
+        p.x = dir > 0 ? Math.random()*30 : canvas.width - Math.random()*30;
+        p.y = 12 + Math.random()*(canvas.height-24); p.age = 0; continue;
+      }
+      const i = gy*nx+gx, vx = u[i]*2600, vy = v[i]*2600;
+      ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - vx*0.016, p.y - vy*0.016);
+      p.x += vx*0.016; p.y += vy*0.016; p.age++;
+    }
+    ctx.stroke();
+    label(dir>0?10:canvas.width-190, 10, dir>0?'🌬 風向 →→→':'🌬 風向 ←←←', '#7dd3fc');
+    if (mode === 'wind') {
+      label(canvas.width*0.30, canvas.height-38, '⭕ 圓柱障礙', '#fde68a');
+      label(canvas.width*0.62, 10, '🌀 後方尾流渦街', '#fca5a5');
+    }
   }
   // Velocity vectors with subtle arrowheads
   ctx.strokeStyle = 'rgba(241, 245, 249, 0.68)';
