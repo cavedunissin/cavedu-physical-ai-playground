@@ -102,10 +102,10 @@ const LABS = [
   {
     id: 'factory',
     name: 'AI 智慧工廠',
-    category: '排程',
+    category: '智慧製造',
     group: 'systems',
-    tags: ['Queueing', 'Scheduling'],
-    desc: '以離散事件佇列模型比較輪詢與最短佇列派工策略在設備故障時的產能影響。'
+    tags: ['Vision Inspection', 'Robot Arm', 'Conveyor'],
+    desc: '一條產線看懂智慧工廠：輸送帶入料、AI 相機檢測判 OK／NG、機械手臂抓走 NG、OK 入箱；調帶速與檢測門檻找產量與良率的平衡。'
   },
   {
     id: 'air',
@@ -1019,22 +1019,26 @@ function thumbnail(c, id, t = 0) {
     drawCurve('#a9ec70', 60, 0.045, 0);
     drawCurve('#38bdf8', 115, 0.032, 18);
   } else if (id === 'factory') {
-    // 3 workstations + queues + progress bars
-    for (let i = 0; i < 3; i++) {
-      const py = 22 + i * 42;
-      x.fillStyle = i === 1 ? '#6e3235' : '#1d4540';
-      x.strokeStyle = i === 1 ? '#e06b6b' : '#4fa99c';
-      x.fillRect(216, py, 96, 30);
-      x.strokeRect(216, py, 96, 30);
-      x.fillStyle = '#a9ec70';
-      const prog = i === 1 ? 0.25 : ((phase * 0.4 + i * 0.35) % 1);
-      x.fillRect(224, py + 18, 80 * prog, 5);
-      const qCount = i === 1 ? 5 : 2 + i;
-      for (let q = 0; q < qCount; q++) {
-        x.fillStyle = '#55b5e7';
-        x.fillRect(194 - q * 22, py + 7, 15, 15);
-      }
+    // conveyor + camera arch + arm + OK/NG parts
+    x.fillStyle = '#16232f'; x.fillRect(14, 108, 332, 16);
+    x.strokeStyle = 'rgba(148,184,209,0.5)'; x.strokeRect(14, 108, 332, 16);
+    for (let i = 0; i < 4; i++) {
+      const px = 30 + ((i * 92 + phase * 40) % 320);
+      x.fillStyle = ['#2f7fc4', '#1f9d8a', '#d9822b', '#7c5cd6'][i];
+      x.fillRect(px, 82, 34, 26);
+      if (px > 150) { x.strokeStyle = i === 1 ? '#f87171' : '#a9ec70'; x.setLineDash([4, 3]); x.strokeRect(px - 3, 79, 40, 32); x.setLineDash([]); }
     }
+    x.fillStyle = '#1d3145'; x.fillRect(140, 30, 64, 12);
+    x.strokeStyle = '#38bdf8'; x.strokeRect(140, 30, 64, 12);
+    x.fillStyle = '#38bdf8'; x.beginPath(); x.arc(172, 50, 7, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(56,189,248,0.10)';
+    x.beginPath(); x.moveTo(162, 54); x.lineTo(182, 54); x.lineTo(205, 108); x.lineTo(139, 108); x.closePath(); x.fill();
+    x.strokeStyle = '#f59e0b'; x.lineWidth = 9; x.lineCap = 'round';
+    const sway = Math.sin(phase * 1.6) * 16;
+    x.beginPath(); x.moveTo(278, 108); x.lineTo(262, 58); x.lineTo(238 + sway, 82); x.stroke();
+    x.fillStyle = '#92400e'; x.beginPath(); x.arc(278, 108, 9, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(248,113,113,0.18)'; x.fillRect(252, 128, 52, 24);
+    x.strokeStyle = '#f87171'; x.lineWidth = 1.5; x.strokeRect(252, 128, 52, 24);
   } else if (id === 'air' || id === 'hvac') {
     // Streamlines around obstacles / HVAC ducts
     for (let i = 0; i < 6; i++) {
