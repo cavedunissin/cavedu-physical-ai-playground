@@ -6,7 +6,7 @@
   }
   if (!document.querySelector('script[src*="fun-eggs.js"]')) {
     const fe = document.createElement('script');
-    fe.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../fun-eggs.js?v=1' : 'fun-eggs.js?v=1';
+    fe.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../fun-eggs.js?v=2' : 'fun-eggs.js?v=2';
     document.head.append(fe);
   }
 

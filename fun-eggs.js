@@ -12,8 +12,8 @@
     sensor_fusion: { label: '🦇 蝙蝠超音波模式', sound: 'laser', effect: 'neon', quote: '攝影機全黑也沒關係！LiDAR + IMU 蝙蝠雷達接管全場！' },
     groot_dual: { label: '⚡ 反射神經覺醒', sound: 'laser', effect: 'neon', quote: 'System 1 速度拉滿：System 2 還在想中午吃什麼，手已經閃完障礙了！' },
     robotics_timeline: { label: '🧱 1999 RCX 懷舊嗶聲', sound: 'chime', effect: 'confetti', quote: '還記得 1999 年紅外線傳輸頭對著 LEGO RCX 上傳 NQC 程式的感動嗎？' },
-    so101: { label: '🎄 聖誕樹紅綠金塗裝', sound: 'chime', effect: 'snow', quote: 'SO-101 聖誕樹限定版啟動！頂端已掛上許願星星 ✨' },
-    microduck: { label: '🎅 幫小鴨戴聖誕帽', sound: 'quack', effect: 'confetti', quote: '呱呱！MicroDuck 戴上聖誕帽，平衡感 +100%（心理作用）🦆' },
+    so101: { label: '💥 機械手臂大爆炸', sound: 'boom', effect: 'boom', quote: '砰！SO-101 炸成卡通煙火（無害版），3 秒後自動復原 🦾' },
+    microduck: { label: '🦆 一鍵讓鴨子跌倒', sound: 'fall', effect: 'fall', quote: '呱！MicroDuck 跌倒了……沒事，牠自己爬起來了 🦆' },
     quadruped: { label: '🦌 變身聖誕麋鹿犬', sound: 'chime', effect: 'snow', quote: 'Unitree Go2 魯道夫模式：紅鼻子防撞雷達已亮起！' },
     xlerobot: { label: '🕶️ 居家摸魚派對模式', sound: 'boing', effect: 'confetti', quote: 'XLeRobot 戴上墨鏡：今天不擦桌子，直接開冰箱慶祝！' },
     gemini: { label: '🤪 中二病翻譯模式', sound: 'laser', effect: 'neon', quote: '「這不是橘色方塊，這是封印著強大重力的遠古聖物！」' },
@@ -29,10 +29,10 @@
     softgrasp: { label: '🍓 超Q彈果凍草莓', sound: 'boing', effect: 'confetti', quote: '草莓硬度調成 Q 彈軟糖模式，夾太大力會彈飛喔！' },
     tactile: { label: '🖐️ 觸覺搔癢模式', sound: 'boing', effect: 'confetti', quote: 'GelSight 回報：物體表示好癢，請輕拿輕放！' },
     dexhand: { label: '🤘 搖滾手勢彩蛋', sound: 'laser', effect: 'neon', quote: '16 自由度全部比出 🤘 搖滾手勢（心意已送達）！' },
-    bimanual: { label: '🥢 左右手互搏模式', sound: 'boing', effect: 'confetti', quote: '左臂跟右臂決定自己猜拳決定誰拿方塊 ✌️' },
+    bimanual: { label: '💥 雙臂一起大爆炸', sound: 'boom', effect: 'boom', quote: '砰砰！左右手猜拳猜到爆炸（卡通版），馬上復原 🥢' },
     umi: { label: '🎥 Vlog 網美手持模式', sound: 'chime', effect: 'confetti', quote: 'Diffusion Policy 已學會用最優雅的角度自拍夾爪！' },
     humanoid_arena: { label: '🕺 人形機器人熱身操', sound: 'chime', effect: 'confetti', quote: 'G1 × Apollo × H1 聯合宣布：工程師也要記得起來伸展！' },
-    industrial_arms: { label: '🦾 下班倒數加速模式', sound: 'laser', effect: 'neon', quote: 'UR10e 週五下午 5:59 的手速自動提升 300%！' },
+    industrial_arms: { label: '💥 工業手臂大爆炸', sound: 'boom', effect: 'boom', quote: '轟！產線卡通大爆炸，老闆表示這是模擬的所以沒關係 🦾' },
     air: { label: '🌈 極光彩虹風場', sound: 'chime', effect: 'neon', quote: '這不是層流，這是極光在風洞裡跳舞！' },
     thermal: { label: '🔥 過熱泡麵模式', sound: 'boing', effect: 'snow', quote: '警告：伺服器太燙了，可以順便泡一碗來一客！' },
     hvac: { label: '❄️ 凍僵企鵝冷氣房', sound: 'chime', effect: 'snow', quote: '冷氣開太強啦！室內飄雪中（冷氣費由老闆支付）❄️' },
@@ -107,6 +107,19 @@
         osc.connect(g).connect(audioCtx.destination);
         osc.start(t);
         osc.stop(t + 0.24);
+      } else if (type === 'boom') {
+        const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(160, t);
+        osc.frequency.exponentialRampToValueAtTime(38, t + 0.45);
+        g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+        osc.connect(g).connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.52);
+      } else if (type === 'fall') {
+        const osc = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(620, t);
+        osc.frequency.exponentialRampToValueAtTime(140, t + 0.42);
+        g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
+        osc.connect(g).connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.48);
+        setTimeout(() => playFunSound('quack'), 650);
       } else {
         // Festive 3-note chime
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
@@ -127,14 +140,22 @@
 
   const st = document.createElement('style');
   st.textContent =
-    '.fun-egg-fab{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.55);color:#fef08a;font-size:12px;font-weight:700;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}' +
+    '.fun-egg-fab{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(15,23,42,.92);border:1px solid rgba(250,204,21,.55);color:#fef08a;font-size:12px;font-weight:700;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}' +
     '.fun-egg-fab:hover{transform:translateY(-1px);border-color:#fde047}' +
     '.fun-egg-fab.active{background:linear-gradient(135deg,#dc2626,#16a34a);color:#fff;border-color:#fef08a}' +
     '.fun-egg-toast{position:fixed;right:18px;bottom:24px;z-index:9999;max-width:300px;padding:10px 14px;border-radius:12px;background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.45);color:#f8fafc;font-size:12.5px;line-height:1.45;box-shadow:0 10px 28px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}' +
     '.fun-egg-toast.show{opacity:1;transform:translateY(0)}' +
     '.fun-particle{position:fixed;top:-24px;z-index:9998;pointer-events:none;font-size:18px;animation:fun-fall 3.2s linear forwards}' +
     '@keyframes fun-fall{to{transform:translateY(105vh) rotate(360deg);opacity:.2}}' +
-    'body.fun-neon-filter canvas{filter:hue-rotate(155deg) saturate(1.45) contrast(1.08)}';
+    'body.fun-neon-filter canvas{filter:hue-rotate(155deg) saturate(1.45) contrast(1.08)}' +
+    '.fun-fall{animation:fun-fall-over 1.9s ease-in-out}' +
+    '@keyframes fun-fall-over{0%{transform:rotate(0)}18%{transform:rotate(-7deg) translateY(4px)}32%{transform:rotate(72deg) translateY(26px)}55%{transform:rotate(78deg) translateY(30px)}72%{transform:rotate(-6deg) translateY(0)}86%{transform:rotate(3deg)}100%{transform:rotate(0)}}' +
+    '.fun-boom-shake{animation:fun-boom-shake .7s ease-in-out}' +
+    '@keyframes fun-boom-shake{0%,100%{transform:translate(0)}15%{transform:translate(-9px,5px) rotate(-1.2deg)}30%{transform:translate(8px,-6px) rotate(1.2deg)}45%{transform:translate(-7px,-4px)}60%{transform:translate(6px,5px)}78%{transform:translate(-3px,2px)}}' +
+    '.fun-boom-flash{position:fixed;inset:0;z-index:9997;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(254,240,138,.95),rgba(249,115,22,.55) 42%,transparent 72%);animation:fun-flash .65s ease-out forwards}' +
+    '@keyframes fun-flash{from{opacity:1}to{opacity:0}}' +
+    '.fun-boom-emoji{position:fixed;left:50%;top:42%;z-index:9999;pointer-events:none;font-size:96px;transform:translate(-50%,-50%);animation:fun-pop .9s ease-out forwards}' +
+    '@keyframes fun-pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}35%{opacity:1}100%{transform:translate(-50%,-58%) scale(1.5) rotate(10deg);opacity:0}}';
   document.head.append(st);
 
   const btn = document.createElement('button');
@@ -175,6 +196,24 @@
   }
 
   btn.addEventListener('click', () => {
+    if (egg.effect === 'fall' || egg.effect === 'boom') {
+      const stage = document.querySelector('.canvas-shell') || document.querySelector('canvas');
+      playFunSound(egg.sound);
+      showFunToast(egg.quote);
+      if (egg.effect === 'fall' && stage) {
+        stage.classList.remove('fun-fall'); void stage.offsetWidth; stage.classList.add('fun-fall');
+        setTimeout(() => stage.classList.remove('fun-fall'), 2000);
+        for (let i = 0; i < 6; i++) setTimeout(() => spawnParticle('confetti'), 500 + i * 90);
+      }
+      if (egg.effect === 'boom') {
+        const flash = document.createElement('div'); flash.className = 'fun-boom-flash'; document.body.append(flash);
+        const bang = document.createElement('div'); bang.className = 'fun-boom-emoji'; bang.textContent = '💥'; document.body.append(bang);
+        setTimeout(() => { flash.remove(); bang.remove(); }, 950);
+        if (stage) { stage.classList.remove('fun-boom-shake'); void stage.offsetWidth; stage.classList.add('fun-boom-shake'); setTimeout(() => stage.classList.remove('fun-boom-shake'), 750); }
+        for (let i = 0; i < 10; i++) setTimeout(() => spawnParticle('confetti'), i * 70);
+      }
+      return;
+    }
     active = !active;
     btn.classList.toggle('active', active);
 
