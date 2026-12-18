@@ -70,7 +70,7 @@
           return '🖥️ 免外部設備';
         };
         popularGrid.innerHTML = ranked.slice(0, 4).map((item, idx) => {
-          const countTxt = item.count > 0 ? `👁️ ${item.count.toLocaleString()} 次瀏覽` : '🌟 精選推薦';
+          const countTxt = item.count > 0 ? `👁️ ${item.count.toLocaleString()} 次載入計數` : '🌟 精選推薦';
           return `<a href="${item.lab.href}" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px 16px;border-radius:12px;background:rgba(17,27,38,.86);border:1px solid rgba(56,189,248,.3);text-decoration:none;color:var(--fg);transition:transform .15s,border-color .15s">` +
             `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">` +
               `<span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fbbf24">${medals[idx] || '⭐ 精選'} · ${reqBadge(item.lab.id)}</span>` +

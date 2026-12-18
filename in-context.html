@@ -555,6 +555,7 @@
         <small>SKILD S1 STYLE · IN-CONTEXT ROBOT ADAPTATION · SO-101 6-DOF</small>
         <h2>機器人 In-Context Learning（少樣本即時適應）實驗室</h2>
         <p>體驗通用機器人策略（如 Skild AI S1）如何在<strong>零梯度更新、零微調</strong>下，僅靠在 Context Window 放入 1–3 筆示範軌跡，於推論當下即時適應全新的分類、避障與堆疊規則。</p>
+        <div class="plain-intro" style="margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);line-height:1.7"><strong>白話版：</strong>一般機器人學新規則要重新訓練。這頁演的是另一種：不改腦袋（權重凍結），只給它看 1–3 個範例，它當場照著範例做——像考試時看一題例題就會寫下一題。<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px"><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>① 選一個新規則 Rule</span><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>② 加入示範（0→1→2→3 Shot）</span><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>③ 按執行推論，對照沒範例時怎麼失敗</span></div></div>
       </div>
       <span class="zero-grad-hero-badge"><span class="lock-dot"></span>WEIGHT UPDATES: 0 (FROZEN BACKBONE)</span>
     </div>
@@ -596,6 +597,25 @@
           </div>
           <p id="status" role="status">正在初始化原廠 SO-101 場景…</p>
         </div>
+        <div class="sticky-controls" style="position:sticky;bottom:12px;z-index:20;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(10,16,24,.96);border:1px solid rgba(56,189,248,.45);box-shadow:0 12px 28px rgba(0,0,0,.45)">
+          <div style="font-weight:700;margin-bottom:8px">🎯 先選規則（不用捲控制台）</div>
+        <div class="section-label"><span>1. 選擇未見過的新規則（Novel Rule）</span></div>
+        <div class="rule-list" role="radiogroup" aria-label="新規則選擇">
+          <button type="button" class="rule-btn is-active" data-rule="color-invert">
+            <strong>Rule 1 · 顏色反轉分類</strong>
+            <span>紅方塊 → Zone B，藍長塊 → Zone A（與預訓練先驗相反）</span>
+          </button>
+          <button type="button" class="rule-btn" data-rule="high-arc">
+            <strong>Rule 2 · 高弧線避障搬運</strong>
+            <span>抬高跨越中央障礙柱，將紅方塊安全放入 Zone B</span>
+          </button>
+          <button type="button" class="rule-btn" data-rule="height-stack">
+            <strong>Rule 3 · 依高度排序堆疊</strong>
+            <span>夾取綠色圓柱，精準垂直堆疊於紅色方塊正上方</span>
+          </button>
+        </div>
+
+        </div>
 
         <div class="context-strip">
           <div class="context-strip-head">
@@ -626,22 +646,6 @@
         <div class="console-head">
           <h3>In-Context 策略控制台</h3>
           <span id="mode-pill" class="mode-pill">0-SHOT</span>
-        </div>
-
-        <div class="section-label"><span>1. 選擇未見過的新規則（Novel Rule）</span></div>
-        <div class="rule-list" role="radiogroup" aria-label="新規則選擇">
-          <button type="button" class="rule-btn is-active" data-rule="color-invert">
-            <strong>Rule 1 · 顏色反轉分類</strong>
-            <span>紅方塊 → Zone B，藍長塊 → Zone A（與預訓練先驗相反）</span>
-          </button>
-          <button type="button" class="rule-btn" data-rule="high-arc">
-            <strong>Rule 2 · 高弧線避障搬運</strong>
-            <span>抬高跨越中央障礙柱，將紅方塊安全放入 Zone B</span>
-          </button>
-          <button type="button" class="rule-btn" data-rule="height-stack">
-            <strong>Rule 3 · 依高度排序堆疊</strong>
-            <span>夾取綠色圓柱，精準垂直堆疊於紅色方塊正上方</span>
-          </button>
         </div>
 
         <div class="section-label"><span>2. Context Shots 數量切換</span></div>

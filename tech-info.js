@@ -61,6 +61,11 @@
   let id = document.currentScript?.dataset.lab || 'home';
   if (id === 'dynamic') id = new URLSearchParams(location.search).get('id') || 'arm';
   if (id === 'thermal-mode') id = new URLSearchParams(location.search).get('mode') || 'thermal';
+  // WorldForge 同頁兩種入口（?mode=world / ?mode=asset）：技術面板跟著 mode 走，不要寫死 asset
+  if (id === 'asset' && /\/worldforge(\/|$)/.test(location.pathname)) {
+    const wfMode = new URLSearchParams(location.search).get('mode');
+    if (wfMode === 'world' || wfMode === 'asset') id = wfMode;
+  }
 
   const m = {
     world: 'A*、文字規則解析、Canvas 2D',

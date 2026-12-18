@@ -502,7 +502,7 @@ async function load() {
   }
 }
 
-$('load').onclick = load;
+if ($('load')) $('load').onclick = load;
 if ($('overlay-load')) $('overlay-load').onclick = load;
 $('reset').onclick = () => {
   poseAnim = null;
@@ -646,7 +646,7 @@ $('camera').onclick = async () => {
     await video.play();
     $('status').textContent = model
       ? '手勢追蹤已啟用：請將手放入右下角預覽畫面'
-      : '手勢追蹤已啟用（請點「載入 SO-101」啟動 3D 模擬）';
+      : '手勢追蹤已啟用（請點畫面上的「載入 SO-101 引擎」啟動 3D 模擬）';
   } catch (e) {
     stop();
     $('status').textContent = '手勢啟用失敗：' + e.message;
