@@ -156,21 +156,29 @@ task main() {
     let autoSpin = true;
     const loadedModels = {};
 
-    const loader = new LDrawLoader();
-    loader.separateObjects = false;
-
-    function loadMpd(url) {
-      return new Promise((resolve, reject) => {
-        loader.load(url, (group) => {
-          group.rotation.x = Math.PI;
-          const box = new THREE.Box3().setFromObject(group);
-          const center = box.getCenter(new THREE.Vector3());
-          group.position.sub(center);
-          const wrap = new THREE.Group();
-          wrap.add(group);
-          resolve(wrap);
-        }, undefined, reject);
+    // Each MPD needs its OWN loader: LDrawLoader keeps a partsCache of
+    // embedded files, and all three MPDs contain a "main.ldr" plus shared
+    // primitive names. Sharing one loader (especially in parallel) mixes
+    // subparts between bricks and renders flat slabs instead of shells.
+    async function loadMpd(url) {
+      const loader = new LDrawLoader();
+      await loader.preloadMaterials('assets/ldraw/LDConfig.ldr');
+      const group = await new Promise((resolve, reject) => {
+        loader.load(url + '?v=3', resolve, undefined, reject);
       });
+      group.traverse((c) => {
+        if (c.isMesh) {
+          const mats = Array.isArray(c.material) ? c.material : [c.material];
+          mats.forEach((m) => { if (m && m.isMaterial) m.side = THREE.DoubleSide; });
+        }
+      });
+      group.rotation.x = Math.PI;
+      const box = new THREE.Box3().setFromObject(group);
+      const center = box.getCenter(new THREE.Vector3());
+      group.position.sub(center);
+      const wrap = new THREE.Group();
+      wrap.add(group);
+      return wrap;
     }
 
     function showGen(gen) {
@@ -199,13 +207,12 @@ task main() {
       controls.update();
     }
 
-    loader.preloadMaterials('assets/ldraw/LDConfig.ldr').then(async () => {
+    (async () => {
       try {
-        const [rcx, nxt, ev3] = await Promise.all([
-          loadMpd('assets/ldraw/rcx1.mpd'),
-          loadMpd('assets/ldraw/nxt.mpd'),
-          loadMpd('assets/ldraw/ev3.mpd'),
-        ]);
+        // Sequential, one fresh loader per brick (see loadMpd note).
+        const rcx = await loadMpd('assets/ldraw/rcx1.mpd');
+        const nxt = await loadMpd('assets/ldraw/nxt.mpd');
+        const ev3 = await loadMpd('assets/ldraw/ev3.mpd');
         loadedModels.rcx = rcx;
         loadedModels.nxt = nxt;
         loadedModels.ev3 = ev3;
@@ -215,7 +222,7 @@ task main() {
         pill.textContent = '⚠️ LDraw 載入失敗';
         console.error(err);
       }
-    });
+    })();
 
     document.querySelectorAll('.gen-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
