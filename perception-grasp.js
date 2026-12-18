@@ -66,44 +66,102 @@ const grid = new THREE.GridHelper(0.8, 16, 0x334155, 0x1e293b);
 grid.position.set(0.12, 0.001, 0);
 scene.add(grid);
 
-// Articulated SO-101-inspired 3D Arm
+// SO-101 (SO-ARM101) style arm: dark STS3215 servos + light PLA fork links,
+// twin side plates, servo horns, wrist camera and two-finger gripper.
 const armBase = new THREE.Group();
 scene.add(armBase);
-const matYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.25 });
-const matDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.55 });
+const matPLA = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.5, metalness: 0.05 });
+const matServo = new THREE.MeshStandardMaterial({ color: 0x232a33, roughness: 0.34, metalness: 0.45 });
+const matDark = new THREE.MeshStandardMaterial({ color: 0x141a21, roughness: 0.45, metalness: 0.5 });
+const matAccent = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.2 });
+const matLens = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.6, emissive: 0x0369a1, emissiveIntensity: 0.5 });
 
-const baseCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.05, 24), matDark);
-baseCyl.position.y = 0.025;
-armBase.add(baseCyl);
+function box(w, h, d, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  return m;
+}
+// STS3215 servo: rectangular body with round horn on the joint axis (z)
+function servo(scale = 1) {
+  const g = new THREE.Group();
+  g.add(box(0.046 * scale, 0.04 * scale, 0.034 * scale, matServo));
+  g.add(box(0.05 * scale, 0.012 * scale, 0.038 * scale, matDark, 0, -0.02 * scale, 0)); // mounting flange
+  const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.015 * scale, 0.015 * scale, 0.007, 24), matAccent);
+  horn.rotation.x = Math.PI / 2;
+  horn.position.z = 0.02 * scale;
+  horn.castShadow = true;
+  g.add(horn);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.01, 12), matDark);
+  hub.rotation.x = Math.PI / 2;
+  hub.position.z = 0.022 * scale;
+  g.add(hub);
+  return g;
+}
+// PLA fork link: twin side plates + cross spacers, from pivot up `len`
+function forkLink(len, plateW = 0.03) {
+  const g = new THREE.Group();
+  for (const side of [-1, 1]) {
+    g.add(box(plateW, len, 0.006, matPLA, 0, len / 2, side * 0.021));
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(plateW / 2, plateW / 2, 0.006, 20), matPLA);
+    cap.rotation.x = Math.PI / 2;
+    cap.position.set(0, len, side * 0.021);
+    cap.castShadow = true;
+    g.add(cap);
+  }
+  g.add(box(plateW * 0.7, 0.014, 0.036, matPLA, 0, len * 0.45, 0));
+  g.add(box(plateW * 0.7, 0.014, 0.036, matPLA, 0, len * 0.85, 0));
+  return g;
+}
+
+// Base plate + yaw servo (joint 1)
+armBase.add(box(0.115, 0.012, 0.115, matDark, 0, 0.006, 0));
+armBase.add(box(0.1, 0.004, 0.1, matAccent, 0, 0.014, 0));
+const baseServo = servo(1.15);
+baseServo.position.y = 0.038;
+armBase.add(baseServo);
 
 const j1Yaw = new THREE.Group();
-j1Yaw.position.y = 0.05;
+j1Yaw.position.y = 0.058;
 armBase.add(j1Yaw);
-const shoulderPivot = new THREE.Group();
-j1Yaw.add(shoulderPivot);
+j1Yaw.add(box(0.055, 0.016, 0.055, matPLA, 0, 0.002, 0)); // rotating turret deck
 
-const link1 = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.16, 0.028), matYellow);
-link1.position.y = 0.08;
-link1.castShadow = true;
-shoulderPivot.add(link1);
+const shoulderPivot = new THREE.Group();
+shoulderPivot.position.y = 0.012;
+j1Yaw.add(shoulderPivot);
+shoulderPivot.add(servo(1)); // shoulder STS3215
+shoulderPivot.add(forkLink(0.16, 0.032));
 
 const elbowPivot = new THREE.Group();
 elbowPivot.position.y = 0.16;
 shoulderPivot.add(elbowPivot);
-
-const link2 = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.15, 0.024), matYellow);
-link2.position.y = 0.075;
-link2.castShadow = true;
-elbowPivot.add(link2);
+elbowPivot.add(servo(0.92)); // elbow STS3215
+elbowPivot.add(forkLink(0.15, 0.027));
 
 const wristPivot = new THREE.Group();
 wristPivot.position.y = 0.15;
 elbowPivot.add(wristPivot);
-
-const gripperJawL = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.042, 0.014), matDark);
-const gripperJawR = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.042, 0.014), matDark);
-gripperJawL.position.set(-0.018, 0.024, 0);
-gripperJawR.position.set(0.018, 0.024, 0);
+wristPivot.add(servo(0.8)); // wrist STS3215
+// Wrist camera module beside the gripper
+const wristCam = new THREE.Group();
+wristCam.add(box(0.026, 0.02, 0.014, matDark));
+const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.007, 0.008, 16), matLens);
+lens.rotation.x = Math.PI / 2;
+lens.position.set(0, 0, 0.01);
+wristCam.add(lens);
+wristCam.position.set(0.032, 0.028, 0);
+wristPivot.add(wristCam);
+// Gripper palm + L-shaped fingers (jaw groups slide on x when closing)
+wristPivot.add(box(0.045, 0.018, 0.03, matPLA, 0, 0.026, 0));
+function finger(side) {
+  const g = new THREE.Group();
+  g.add(box(0.008, 0.04, 0.016, matServo, 0, 0.02, 0));
+  g.add(box(0.016, 0.01, 0.016, matDark, -side * 0.004, 0.042, 0)); // fingertip pad
+  g.position.set(side * 0.018, 0.03, 0);
+  return g;
+}
+const gripperJawL = finger(-1);
+const gripperJawR = finger(1);
 wristPivot.add(gripperJawL, gripperJawR);
 
 // ---------------------------------------------------------------------------
