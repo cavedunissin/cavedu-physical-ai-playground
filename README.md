@@ -1,6 +1,6 @@
 # CAVEDU Physical AI Playground
 
-純瀏覽器運行的 Physical AI 開放教育互動實驗室（目錄共收錄 42 個互動項目，涵蓋 30 個獨立 HTML 頁面與共用模擬引擎之多任務情境），免安裝環境即可體驗；部分實驗支援選填 API Key（BYOK）、Webcam 手勢遙操作或麥克風 FFT 互動。
+純瀏覽器運行的 Physical AI 開放教育互動實驗室（目錄共收錄 50 個互動項目，涵蓋 30 個獨立 HTML 頁面與共用模擬引擎之多任務情境），免安裝環境即可體驗；部分實驗支援選填 API Key（BYOK）、Webcam 手勢遙操作或麥克風 FFT 互動。
 
 線上體驗：<https://cavedunissin.github.io/cavedu-physical-ai-playground/>  
 GitBook 講義整合：<https://cavedu.gitbook.io/cavedu/physical-ai-labs>
@@ -23,7 +23,7 @@ python -m http.server 8000
 
 接著開啟 <http://localhost:8000>。
 
-## 實驗目錄總覽（42 個項目）
+## 實驗目錄總覽（50 個項目）
 
 - **3D 具身與遙操作旗艦**：XLeRobot 第一人稱雙手（`xlerobot.html`）、Gemini Robotics 展示廳（`gemini-robotics.html`）、3D 馬克杯擬真力回饋工作室（`mug-haptics.html`）、SO-101 MuJoCo 動力學（`so101.html`）、雙臂協作 Bi-SO-101（`bimanual.html`）、UMI 手持夾爪（`umi.html`）、Wonik Allegro 16-DOF 靈巧手（`dexterous-hand.html`）、4 機器人節拍派對（`beat-party.html`）。
 - **雙足／四足／人形與工業手臂**：Pollen MicroDuck（`microduck.html`）、Unitree Go2（`quadruped.html`）、世界級人形展示館 Atlas / Figure 02 / Optimus（`humanoid-arena.html`）、工業手臂 UR10e / KUKA / FR3 / ABB（`industrial-arms.html`）。

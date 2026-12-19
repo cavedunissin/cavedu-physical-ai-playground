@@ -6,7 +6,7 @@
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'NOSCRIPT', 'TEXTAREA']);
 
   // ---------------------------------------------------------------------------
-  // 1. EXACT_MAP: Idiomatic English translations for all 41 labs, homepage,
+  // 1. EXACT_MAP: Idiomatic English translations for all 50 labs, homepage,
   //    tech-info panels, vla-adapter, worldforge, and common lab UI controls.
   // ---------------------------------------------------------------------------
   const EXACT_MAP = {
@@ -38,10 +38,10 @@
     '讓人工智慧': 'Bring Artificial Intelligence',
     '走進物理世界。': 'into the Physical World.',
     '四十個免安裝、免 API Key 的瀏覽器互動實驗。涵蓋原廠 3D 機器人（SO-101、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics、V-JEPA 2 × Cosmos 世界模型、256 隻小鴨平行 RL 與流體熱傳模擬。':
-      '41 zero-install, zero-API-key interactive browser labs covering official 3D robots (SO-101, Unitree Go2, Pollen MicroDuck, UR10e, KUKA, Unitree G1), Gemini Robotics, V-JEPA 2 × Cosmos world models, 256-duck parallel RL, and CFD/thermal simulation.',
+      '50 zero-install, zero-API-key interactive browser labs covering official 3D robots (SO-101, Unitree Go2, Pollen MicroDuck, UR10e, KUKA, Unitree G1), Gemini Robotics, V-JEPA 2 × Cosmos world models, 256-duck parallel RL, and CFD/thermal simulation.',
     '體驗 Gemini Robotics 展示廳 ↗': 'Try Gemini Robotics Showroom ↗',
     'SO-101 MuJoCo 手勢控制 ↗': 'SO-101 MuJoCo Hand Control ↗',
-    '瀏覽全部 41 個實驗 ↓': 'Explore All 41 Labs ↓',
+    '瀏覽全部 50 個實驗 ↓': 'Explore All 50 Labs ↓',
     '互動教學實驗': 'Interactive Labs',
     'API Key / 安裝門檻': 'API Keys / Installs',
     'Physical AI 核心領域': 'Core Physical AI Tracks',
@@ -120,7 +120,7 @@
     '感知與學習': 'Perception & Learning',
     '模擬與多代理': 'Simulation & Multi-Agent',
 
-    // --- ALL 41 LABS: Names ---
+    // --- ALL 50 LABS: Names ---
     '文字生成模擬世界': 'Text-to-World Simulation',
     'SimReady 資產工作室': 'SimReady Asset Studio',
     'Interactive Lab #01：Physics & Collision': 'Interactive Lab #01: Physics & Collision',
@@ -161,7 +161,7 @@
     '256 隻小鴨 GPU 平行強化學習視覺牆（Reward Hacking）': '256-Duck GPU Parallel RL Wall (Reward Hacking)',
     'XLeRobot 第一人稱雙手 SO-101 居家互動實驗室': 'XLeRobot First-Person Dual SO-101 Home Interaction Lab',
 
-    // --- ALL 41 LABS: Categories & Badges ---
+    // --- ALL 50 LABS: Categories & Badges ---
     '生成式模擬': 'Generative Simulation',
     '資產與物理': 'Assets & Physics',
     '物理與碰撞': 'Physics & Collision',
@@ -204,7 +204,7 @@
     'NEW · 原廠人形展示館': 'NEW · Humanoid Arena',
     'WELCOME · 節拍派對': 'WELCOME · Beat Party',
 
-    // --- ALL 41 LABS: Descriptions ---
+    // --- ALL 50 LABS: Descriptions ---
     '輸入中英文描述建立智慧倉庫，即時觀察多台自主移動機器人導航、LiDAR 掃描與動態避障。':
       'Generate a smart warehouse from natural language and watch multiple AMRs navigate with LiDAR scanning and dynamic obstacle avoidance.',
     '匯入 3D 模型或以照片近似生成容器，配置質量、摩擦係數與碰撞體並測試剛體物理。':

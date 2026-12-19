@@ -33,25 +33,24 @@
     if (leadCnt) leadCnt.textContent = String(n);
     if (browseBtn) browseBtn.textContent = `瀏覽全部 ${n} 個實驗 ↓`;
 
-    // Live cross-visitor counter & Popular Labs Spotlight
-    const NS = 'cavedu-physical-ai-playground';
-    const hitOrGet = async (key, allowHit = true) => {
-      const sKey = 'cavedu_cnt_' + key;
-      const hitBefore = sessionStorage.getItem(sKey);
-      const endpoint = (allowHit && !hitBefore) ? 'hit' : 'get';
-      const r = await fetch(`https://abacus.jasoncameron.dev/${endpoint}/${NS}/${encodeURIComponent(key)}`);
-      if (!r.ok) return 0;
+    // Real pageview counter via GoatCounter public counts.
+    // Requires "Allow public access to counts" enabled in GoatCounter settings;
+    // until then the stat is hidden rather than showing a fake number.
+    const gcCount = async (path) => {
+      const r = await fetch(`https://cavedu.goatcounter.com/counter/${encodeURIComponent(path)}.json`);
+      if (!r.ok) return null;
       const d = await r.json();
-      if (allowHit && !hitBefore) sessionStorage.setItem(sKey, '1');
-      return Number(d.value || 0);
+      const n = Number(String(d.count || '').replace(/[^0-9]/g, ''));
+      return Number.isFinite(n) ? n : null;
     };
-
-    hitOrGet('site-total', true).then((val) => {
+    gcCount('/cavedu-physical-ai-playground/').then((val) => {
       const vc = document.getElementById('hero-visit-count');
-      if (vc) vc.textContent = val > 0 ? val.toLocaleString() : '計數中';
+      if (!vc) return;
+      if (val !== null) vc.textContent = val.toLocaleString();
+      else { const box = vc.closest('.hero-stat'); if (box) box.style.display = 'none'; }
     }).catch(() => {
       const vc = document.getElementById('hero-visit-count');
-      if (vc) vc.textContent = '離線';
+      const box = vc && vc.closest('.hero-stat'); if (box) box.style.display = 'none';
     });
 
     const popularGrid = document.getElementById('popular-grid');
@@ -70,11 +69,10 @@
           return '🖥️ 免外部設備';
         };
         popularGrid.innerHTML = ranked.slice(0, 4).map((item, idx) => {
-          const countTxt = item.count > 0 ? `👁️ ${item.count.toLocaleString()} 次載入計數` : '🌟 精選推薦';
           return `<a href="${item.lab.href}" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px 16px;border-radius:12px;background:rgba(17,27,38,.86);border:1px solid rgba(56,189,248,.3);text-decoration:none;color:var(--fg);transition:transform .15s,border-color .15s">` +
             `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">` +
               `<span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fbbf24">${medals[idx] || '⭐ 精選'} · ${reqBadge(item.lab.id)}</span>` +
-              `<span style="font-family:var(--font-mono);font-size:11px;color:#7dd3fc">${countTxt}</span>` +
+              `<span style="font-family:var(--font-mono);font-size:11px;color:#7dd3fc">🌟 精選推薦</span>` +
             `</div>` +
             `<strong style="font-size:15px;line-height:1.35">${item.lab.name}</strong>` +
             `<span style="font-size:12px;color:var(--muted);line-height:1.45">${item.lab.desc.slice(0, 56)}…</span>` +
@@ -82,14 +80,7 @@
           `</a>`;
         }).join('');
       };
-      // Render initial order immediately, then sort by real live counts
-      renderPopular(candidates.slice(0, 4).map(lab => ({ lab, count: 0 })));
-      Promise.all(
-        candidates.map(async (lab) => ({ lab, count: await hitOrGet('lab-' + lab.id, false).catch(() => 0) }))
-      ).then((items) => {
-        items.sort((a, b) => b.count - a.count);
-        renderPopular(items);
-      }).catch(() => {});
+      renderPopular(candidates.slice(0, 4).map(lab => ({ lab })));
     }
   }
 

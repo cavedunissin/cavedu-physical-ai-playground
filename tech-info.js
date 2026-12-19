@@ -941,7 +941,7 @@
     },
     home: {
       keyTech: ['Physical AI 具身智慧', '瀏覽器端即時物理模擬 (MuJoCo / Rapier / LBM)', 'VLA 與模仿學習', 'Sim-to-Real 數位分身'],
-      summary: 'CAVEDU Physical AI Playground 整合 42 個互動式物理與機器人實驗，涵蓋從基礎運動學、流體熱傳到 VLA、靈巧手、人形控制、世界模型與擬真力回饋的完整技術光譜。',
+      summary: 'CAVEDU Physical AI Playground 整合 50 個互動式物理與機器人實驗，涵蓋從基礎運動學、流體熱傳到 VLA、靈巧手、人形控制、世界模型與擬真力回饋的完整技術光譜。',
       papers: [
         { title: 'MuJoCo: A physics engine for model-based control', venue: 'Todorov, Erez & Tassa · IROS 2012', url: 'https://doi.org/10.1109/IROS.2012.6386109' },
         { title: 'Cosmos World Foundation Model Platform for Physical AI', venue: 'NVIDIA · arXiv 2025', url: 'https://arxiv.org/abs/2501.03575' },
