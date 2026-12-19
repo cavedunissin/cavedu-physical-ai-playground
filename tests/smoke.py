@@ -53,7 +53,7 @@ STANDALONE_PAGES = [
     ("simready-pipeline.html", "#drop-test"),
     ("leisaac-hub.html", "#run"),
     ("world-models.html", "#run"),
-    ("parallel-rl.html", "#run"),
+    ("parallel-rl.html", "#scene"),
     ("beat-party.html", "#play-beat"),
     ("xlerobot.html", "#camera"),
     ("mug-haptics.html", "#btn-webcam"),
