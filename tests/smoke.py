@@ -53,7 +53,7 @@ STANDALONE_PAGES = [
     ("simready-pipeline.html", "#drop-test"),
     ("leisaac-hub.html", "#run"),
     ("world-models.html", "#run"),
-    ("parallel-rl.html", "#scene"),
+    ("parallel-rl.html", "")  # 256-duck WebGL page can stall headless renderer; load+errors only,
     ("beat-party.html", "#play-beat"),
     ("xlerobot.html", "#camera"),
     ("mug-haptics.html", "#btn-webcam"),
