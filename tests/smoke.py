@@ -107,7 +107,7 @@ def check_page(page, url, selector=None, clicks=(), label=None):
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=30000)
         if selector:
-            page.wait_for_selector(selector, timeout=15000)
+            page.wait_for_selector(selector, timeout=15000, state="attached")
         page.wait_for_timeout(500)
         for button in clicks:
             locator = page.locator(button)
