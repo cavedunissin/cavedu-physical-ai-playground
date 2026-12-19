@@ -180,7 +180,7 @@ def main():
 
             # Standalone pages: load cleanly, key control present.
             for idx, (path, selector) in enumerate(STANDALONE_PAGES):
-                if idx > 0 and idx % 6 == 0:
+                if idx > 0:
                     page.close()
                     page = context.new_page()
                 errors = check_page(page, f"{base}/{path}", selector)
