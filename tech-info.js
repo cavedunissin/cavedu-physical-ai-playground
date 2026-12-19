@@ -1353,6 +1353,10 @@
     '</div>' +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' +
       '<span style="font-size:11.5px;font-weight:700;color:#7dd3fc;white-space:nowrap">🗺️ 建議學習路徑：</span>' + pathHtml +
+    '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' +
+      '<span style="font-size:11.5px;font-weight:700;color:#7dd3fc;white-space:nowrap">🧪 CAVEDU 四大實驗室：</span>' +
+      '<a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:rgba(169,236,112,.18);color:#a9ec70;border:1px solid rgba(169,236,112,.45);font-weight:700">Physical AI</a>' + '<a href="https://cavedunissin.github.io/cavedu-steam-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:rgba(15,23,42,.55);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)">STEAM</a>' + '<a href="https://cavedunissin.github.io/cavedu-ai-literacy-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:rgba(15,23,42,.55);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)">AI 素養</a>' + '<a href="https://cavedunissin.github.io/cavedu-maker-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:rgba(15,23,42,.55);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)">Maker</a>' + '' +
     '</div>';
   const mainEl = document.querySelector('main');
   const firstBlock = mainEl?.firstElementChild;
@@ -1397,16 +1401,16 @@
   (() => {
     const gc = async (path) => {
       const r = await fetch(`https://cavedu.goatcounter.com/counter/${encodeURIComponent(path)}.json`);
-      if (!r.ok) return null;
-      const d = await r.json();
+      const d = await r.json().catch(() => null); // 404 body carries count:0 for unviewed pages
+      if (!d || d.count === undefined) return null;
       const n = Number(String(d.count || '').replace(/[^0-9]/g, ''));
       return Number.isFinite(n) ? n : null;
     };
-    Promise.all([gc('/cavedu-physical-ai-playground/'), gc(window.location.pathname)])
+    Promise.all([gc('/cavedu-physical-ai-playground/'), gc(window.location.pathname + window.location.search)])
       .then(([siteVal, labVal]) => {
         const pill = document.getElementById('cavedu-visit-pill');
         if (!pill) return;
-        if (siteVal !== null && labVal !== null) pill.textContent = `👁️ 首頁瀏覽 ${siteVal.toLocaleString()} 次 ｜ 本頁 ${labVal.toLocaleString()} 次（GoatCounter）`;
+        if (siteVal !== null && labVal !== null) { pill.textContent = `👁️ 真實瀏覽 ${labVal.toLocaleString()} 次`; pill.title = `本頁 GoatCounter 真實瀏覽 ${labVal.toLocaleString()} 次｜首頁 ${siteVal.toLocaleString()} 次`; }
         else pill.style.display = 'none';
       })
       .catch(() => { const pill = document.getElementById('cavedu-visit-pill'); if (pill) pill.style.display = 'none'; });
