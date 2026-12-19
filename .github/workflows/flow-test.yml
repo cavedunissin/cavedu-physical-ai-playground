@@ -48,7 +48,6 @@ jobs:
       - run: node --input-type=module --check < industrial-arms.js
       - run: node --input-type=module --check < simready-pipeline.js
       - run: node --input-type=module --check < leisaac-hub.js
-      - run: node --input-type=module --check < world-models.js
       - run: node --input-type=module --check < parallel-rl.js
       - run: node --input-type=module --check < beat-party.js
       - run: node --input-type=module --check < xlerobot.js

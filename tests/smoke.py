@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # (page path, CSS selector that must be present after load)
 STANDALONE_PAGES = [
     ("index.html", ".tile"),
-    ("so101.html", "#load"),
+    ("so101.html", "#overlay-load"),
     ("photo-cfd.html", "#run"),
     ("vla.html", "#run"),
     ("vla-adapter.html", "main h2"),
