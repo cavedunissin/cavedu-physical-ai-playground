@@ -1199,7 +1199,7 @@ function updateSimulation(dt) {
     kpiVel.className = `kpi-val${policyInfo.mode === 'flop' || policyInfo.mode === 'pogo' ? ' amber' : ''}`;
 
     const simFps = Math.round(renderFps * COUNT).toLocaleString('en-US');
-    simHud.textContent = `256 MICRODUCKS · CONCEPTUAL DEMO (${fpsValue} RENDER FPS)`;
+    simHud.textContent = `256 MICRODUCKS · CONCEPTUAL DEMO (${Math.round(renderFps)} RENDER FPS)`;
 
     if (duckLoadState === 'loading') {
       statusEl.textContent = '載入 Pollen Robotics 原廠 MicroDuck 3D 模型並烘焙 256 隻 GPU 實例中…';
