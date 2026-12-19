@@ -1393,28 +1393,23 @@
     topBanner.after(rcxBar);
   }
 
-  // Real cross-visitor view counter via Abacus (session-deduped)
+  // Real pageview counter via GoatCounter public counts (hidden until enabled)
   (() => {
-    const NS = 'cavedu-physical-ai-playground';
-    const hitOrGet = async (key) => {
-      const sKey = 'cavedu_cnt_' + key;
-      const hitBefore = sessionStorage.getItem(sKey);
-      const endpoint = hitBefore ? 'get' : 'hit';
-      const r = await fetch(`https://abacus.jasoncameron.dev/${endpoint}/${NS}/${encodeURIComponent(key)}`);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+    const gc = async (path) => {
+      const r = await fetch(`https://cavedu.goatcounter.com/counter/${encodeURIComponent(path)}.json`);
+      if (!r.ok) return null;
       const d = await r.json();
-      if (!hitBefore) sessionStorage.setItem(sKey, '1');
-      return Number(d.value || 0);
+      const n = Number(String(d.count || '').replace(/[^0-9]/g, ''));
+      return Number.isFinite(n) ? n : null;
     };
-    Promise.all([hitOrGet('site-total'), hitOrGet('lab-' + id)])
+    Promise.all([gc('/cavedu-physical-ai-playground/'), gc(window.location.pathname)])
       .then(([siteVal, labVal]) => {
         const pill = document.getElementById('cavedu-visit-pill');
-        if (pill) pill.textContent = `👁️ 全站瀏覽 ${siteVal.toLocaleString()} 次 ｜ 本頁 ${labVal.toLocaleString()} 次`;
+        if (!pill) return;
+        if (siteVal !== null && labVal !== null) pill.textContent = `👁️ 首頁瀏覽 ${siteVal.toLocaleString()} 次 ｜ 本頁 ${labVal.toLocaleString()} 次（GoatCounter）`;
+        else pill.style.display = 'none';
       })
-      .catch(() => {
-        const pill = document.getElementById('cavedu-visit-pill');
-        if (pill) pill.textContent = '👁️ 瀏覽計數離線';
-      });
+      .catch(() => { const pill = document.getElementById('cavedu-visit-pill'); if (pill) pill.style.display = 'none'; });
   })();
 
   const KEY_ONE_LINER = {
