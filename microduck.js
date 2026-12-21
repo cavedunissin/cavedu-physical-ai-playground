@@ -37,7 +37,11 @@ const degToRad = d => (d * Math.PI) / 180;
 const fmtSignedDeg = d => `${d >= 0 ? '+' : ''}${d.toFixed(1)}°`;
 
 // --- Official Pollen Robotics MicroDuck Assets (Apache 2.0) ---
-const MICRODUCK_BASE = 'https://huggingface.co/spaces/pollen-robotics/microduck-simulator/resolve/main/app/public/robot/mjlab';
+// Self-hosted copy of Pollen Robotics MicroDuck assets (Apache 2.0, upstream:
+// https://huggingface.co/spaces/pollen-robotics/microduck-simulator).
+// Cross-origin HF signed-redirect loading failed in some Chrome setups while
+// working in Edge, so serve same-origin to remove CORS/redirect/extension risk.
+const MICRODUCK_BASE = 'assets/microduck';
 const KINEMATICS_URL = `${MICRODUCK_BASE}/kinematics.json`;
 const GLB_URL = `${MICRODUCK_BASE}/microduck.glb`;
 const CREASE_ANGLE = Math.PI / 5; // 36 deg, matching official duck.js

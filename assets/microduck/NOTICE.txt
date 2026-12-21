@@ -1,0 +1,3 @@
+Pollen Robotics MicroDuck 3D model (microduck.glb) and kinematics.json.
+Upstream: https://huggingface.co/spaces/pollen-robotics/microduck-simulator
+License: Apache License 2.0. Self-hosted copy for same-origin loading reliability.

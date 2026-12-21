@@ -52,7 +52,11 @@ const copySdkBtn = $('copy-sdk-btn');
 // --- Official Model Asset URLs ---
 const SO101_ROOT = 'https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/robotstudio_so101/';
 const GO2_ASSET_BASE = 'https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/main/unitree_go2/assets/';
-const MICRODUCK_BASE = 'https://huggingface.co/spaces/pollen-robotics/microduck-simulator/resolve/main/app/public/robot/mjlab';
+// Self-hosted copy of Pollen Robotics MicroDuck assets (Apache 2.0, upstream:
+// https://huggingface.co/spaces/pollen-robotics/microduck-simulator).
+// Cross-origin HF signed-redirect loading failed in some Chrome setups while
+// working in Edge, so serve same-origin to remove CORS/redirect/extension risk.
+const MICRODUCK_BASE = 'assets/microduck';
 
 const GO2_MESH_FILES = [
   'base_0', 'base_1', 'base_2', 'base_3', 'base_4',
