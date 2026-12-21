@@ -108,15 +108,80 @@ def check_page(page, url, selector=None, clicks=(), label=None):
         page.goto(url, wait_until="domcontentloaded", timeout=30000)
         if selector:
             page.wait_for_selector(selector, timeout=15000, state="attached")
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(800)
         for button in clicks:
             locator = page.locator(button)
             if locator.count():
                 locator.first.click(timeout=5000)
                 page.wait_for_timeout(150)
+    except Exception as exc:
+        errors.append(f"timeout/nav error on {label}: {exc}")
     finally:
         page.remove_listener("pageerror", handler)
     return errors
+
+
+def check_p0_behaviors(browser, base, disable_webgl=False):
+    """Verify PA0-A (Photo-to-CFD), PA0-B (Parallel RL), PA0-C (Sim2Real gap)."""
+    failures = []
+    mode_name = "no-webgl" if disable_webgl else "webgl"
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    try:
+        # PA0-A: Photo-to-CFD must step, pause, and resume even without WebGL
+        page.goto(f"{base}/photo-cfd.html", wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_selector("#run", timeout=15000)
+        page.locator("#run").click(timeout=5000)
+        page.wait_for_function(
+            "() => { const t = document.getElementById('status')?.textContent || ''; const m = t.match(/步數\\s*(\\d+)/); return m && Number(m[1]) > 2; }",
+            timeout=8000,
+        )
+        s1 = page.locator("#status").inner_text()
+        page.wait_for_timeout(400)
+        s2 = page.locator("#status").inner_text()
+        if s1 == s2:
+            failures.append(f"[{mode_name}] photo-cfd.html: step did not advance after #run ({s1})")
+        page.locator("#pause").click(timeout=5000)
+        p1 = page.locator("#status").inner_text()
+        page.wait_for_timeout(400)
+        p2 = page.locator("#status").inner_text()
+        if p1 != p2:
+            failures.append(f"[{mode_name}] photo-cfd.html: step changed while paused ({p1} -> {p2})")
+
+        # PA0-B: Parallel RL must advance Gen > 1 and reset to Gen 1 without uncaught error
+        page.goto(f"{base}/parallel-rl.html", wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_selector("#run", timeout=15000)
+        page.locator("#run").click(timeout=5000)
+        page.wait_for_function(
+            "() => { const t = document.getElementById('kpi-gen')?.textContent || ''; const m = t.match(/Gen\\s*(\\d+)/); return m && Number(m[1]) > 1; }",
+            timeout=8000,
+        )
+        page.locator("#reset").click(timeout=5000)
+        page.wait_for_function(
+            "() => (document.getElementById('kpi-gen')?.textContent || '').trim() === 'Gen 1'",
+            timeout=5000,
+        )
+
+        # PA0-C: Sim2Real gap must stay 0/3 idle, then advance to 1/3 on #lm-snap-btn
+        page.goto(f"{base}/lab.html?id=gap", wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_selector("#lm-count", timeout=15000)
+        page.wait_for_timeout(2500)
+        idle_cnt = page.locator("#lm-count").inner_text().strip()
+        if idle_cnt != "完成 0 / 3":
+            failures.append(f"[{mode_name}] lab.html?id=gap: idle mission count was '{idle_cnt}', expected '完成 0 / 3'")
+        page.locator("#lm-snap-btn").click(timeout=5000)
+        page.wait_for_function(
+            "() => (document.getElementById('lm-count')?.textContent || '').trim() === '完成 1 / 3'",
+            timeout=5000,
+        )
+    except Exception as exc:
+        failures.append(f"[{mode_name}] P0 behavior check failed: {exc}")
+    finally:
+        failures += [f"[{mode_name}] pageerror: {e}" for e in errors]
+        ctx.close()
+    return failures
 
 
 def main():
@@ -177,6 +242,14 @@ def main():
                 if args.screenshots:
                     page.screenshot(path=str(shot_dir / f"lab-{lab}.png"),
                                     full_page=True)
+
+            # P0 behavioral checks under both normal WebGL and --disable-webgl
+            failures += check_p0_behaviors(browser, base, disable_webgl=False)
+            browser_nowebgl = p.chromium.launch(args=["--no-sandbox", "--disable-webgl"])
+            try:
+                failures += check_p0_behaviors(browser_nowebgl, base, disable_webgl=True)
+            finally:
+                browser_nowebgl.close()
 
             # Standalone pages: load cleanly, key control present.
             for idx, (path, selector) in enumerate(STANDALONE_PAGES):

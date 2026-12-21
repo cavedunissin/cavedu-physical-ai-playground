@@ -5,6 +5,8 @@
   const isThermal = /thermal\.html$/i.test(location.pathname);
   const labId = isThermal ? (qs.get('mode') || 'thermal') : (qs.get('id') || 'arm');
 
+  let gapBaseline = null;
+
   const MISSIONS = {
     arm: [
       { title: '關卡 1｜初次抓取定位', desc: '調整連桿長度讓末端精準碰觸目標點，完成第 1 次目標切換。', check: (m) => m['到達次數'] >= 1 },
@@ -27,9 +29,9 @@
       { title: '關卡 3｜高負重 (≥ 1.5x) 無過衝', desc: '將「質量倍率」拉高至 1.5 以上並調高 Kd，抑制高度過衝震盪。', check: (m, p) => (p[3] >= 1.5 || p[2] >= 1.5) && Math.abs(m['高度誤差']) < 8 }
     ],
     gap: [
-      { title: '關卡 1｜同增益下的 Sim2Real 落差', desc: '保持預設參數，觀察系統 A（模擬）與系統 B（真實質量倍率）的誤差。', check: (m) => m['AB 高度差'] !== undefined },
-      { title: '關卡 2｜極端負重擾動測試', desc: '將質量倍率調至 1.6 以上並按下「施加擾動」，比較兩系統恢復速度。', check: (m, p) => p[0] >= 1.6 },
-      { title: '關卡 3｜尋找強健 PD 控制器', desc: '調高比例與微分增益，讓「AB 高度差」縮小到 12 px 以內。', check: (m) => m['AB 高度差'] !== undefined && m['AB 高度差'] <= 12 }
+      { title: '關卡 1｜主動記錄基準落差', desc: '觀察系統 A 與 B 的「環境差異」，並點擊下方「記錄實驗快照」留存基準。', check: () => Boolean(gapBaseline && gapBaseline.envDiff > 0) },
+      { title: '關卡 2｜極端負重擾動測試', desc: '將質量倍率調至 1.6× 以上並實際按下「施加擾動」，比較兩系統恢復速度。', check: () => { const gs = window.__caveduGapState; return Boolean(gs && gs.params.mass >= 1.6 && gs.perturbCount >= 1 && (gs.perturbMass ?? 0) >= 1.6); } },
+      { title: '關卡 3｜同條件調參縮小落差 ≥ 20%', desc: '維持與基準相同質量倍率，調整 Kp/Kd 並等待穩定窗 (≥ 2.5s)，使環境差異比基準縮小至少 20%。', check: () => { const gs = window.__caveduGapState; if (!gs || !gapBaseline || gapBaseline.envDiff <= 0 || !gs.settled) return false; if (Math.abs(gs.params.mass - gapBaseline.mass) > 1e-6) return false; if (gs.params.kp === gapBaseline.kp && gs.params.kd === gapBaseline.kd) return false; return gs.envDiff <= gapBaseline.envDiff * 0.80; } }
     ],
     slam: [
       { title: '關卡 1｜建立 40% 地圖覆蓋率', desc: '啟動自動巡航或微調感測距離，將已知地圖推進到 40% 以上。', check: (m) => m['已知比例'] >= 40 },
@@ -238,8 +240,26 @@
     const { m, p } = parseMetricsAndParams();
     const sec = Math.floor((Date.now() - startTime) / 1000);
     const timeStr = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
-    const metricText = Object.entries(m).slice(0, 3).map(([k, v]) => k + '=' + v).join(' · ');
-    snapshots.push({ time: timeStr, params: p.slice(0, 4).join(' / '), metrics: metricText || '--' });
+    if (labId === 'gap' && window.__caveduGapState) {
+      const gs = window.__caveduGapState;
+      if (!gapBaseline || gapBaseline.envDiff <= 0) {
+        gapBaseline = {
+          mass: gs.params.mass,
+          kp: gs.params.kp,
+          kd: gs.params.kd,
+          target: gs.params.target,
+          dragA: gs.dragA,
+          dragB: gs.dragB,
+          envDiff: gs.envDiff
+        };
+      }
+      const paramStr = `Kp=${gs.params.kp} / Kd=${gs.params.kd} / T=${gs.params.target}m / M=${gs.params.mass}x`;
+      const metricStr = Object.entries(gs.metrics).map(([k, v]) => k + '=' + v).join(' · ');
+      snapshots.push({ time: timeStr, params: paramStr, metrics: metricStr || '--' });
+    } else {
+      const metricText = Object.entries(m).slice(0, 4).map(([k, v]) => k + '=' + v).join(' · ');
+      snapshots.push({ time: timeStr, params: p.slice(0, 4).join(' / '), metrics: metricText || '--' });
+    }
     renderSnaps();
   });
 

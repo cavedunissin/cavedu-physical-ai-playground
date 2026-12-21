@@ -255,8 +255,27 @@ function config() {
       slider('kd', '微分增益 Kd', 0, 10, 0.2, 2);
       slider('target', '目標高度（m）', 1, 8, 0.5, 5);
       slider('mass', '質量倍率', 0.5, 3, 0.1, 1.6);
-      action('施加擾動', () => { s.v += 3; s.v2 -= 3; });
+      action('施加擾動', () => {
+        s.v += 3;
+        s.v2 -= 3;
+        s.gapPerturbCount = (s.gapPerturbCount || 0) + 1;
+        s.gapLastPerturbMass = p.mass;
+        s.gapLastPerturbT = t;
+      });
       note('垂直質點數值模擬，包含 PD 回饋、推力上限與空氣阻力。Sim2Real 比較兩個不同參數系統之軌跡差異。');
+      if (id === 'gap') {
+        window.__caveduGapState = {
+          get params() { return { kp: p.kp, kd: p.kd, target: p.target, mass: p.mass }; },
+          get metrics() { return { ...metrics }; },
+          get simTime() { return t; },
+          get perturbCount() { return s.gapPerturbCount || 0; },
+          get perturbMass() { return s.gapLastPerturbMass ?? null; },
+          get envDiff() { return Math.abs(s.z - s.z2); },
+          get dragA() { return 0.25; },
+          get dragB() { return 1; },
+          get settled() { return t >= 2.5; }
+        };
+      }
       break;
     case 'factory':
       slider('beltSpeed', '輸送帶速度（px/s）', 40, 220, 5, 95);
@@ -312,6 +331,9 @@ function reset() {
     v: 0,
     z2: 0,
     v2: 0,
+    gapPerturbCount: 0,
+    gapLastPerturbMass: null,
+    gapLastPerturbT: null,
     history: [],
     queue: [0, 0, 0],
     work: [0, 0, 0],

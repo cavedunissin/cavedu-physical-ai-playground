@@ -409,9 +409,9 @@
   <main>
     <div class="rl-header-row">
       <div>
-        <small>CONCEPTUAL VISUALIZER · REWARD HACKING 概念示意（非即時 GPU PPO 訓練）</small>
-        <h2>256 隻小鴨 GPU 平行強化學習視覺牆</h2>
-        <p>透過 Three.js <code>InstancedMesh</code> 載入原廠 <b>Pollen Robotics MicroDuck（<code>microduck.glb</code>）</b> 3D 機構，在單一 16×16 競技場以 60 FPS 同步驅動 256 隻多關節雙足小鴨；即時觀察 PPO 策略從 Gen 1 跌倒演化至 Gen 200 齊步快走，並親手觸發經典 <b>Reward Hacking（獎勵漏洞）</b> 翻車奇觀。</p>
+        <small>CONCEPTUAL VISUALIZER · REWARD HACKING 獎勵示意（非真實 PPO 實訓）</small>
+        <h2>256 隻小鴨平行獎勵示意牆</h2>
+        <p>透過 Three.js <code>InstancedMesh</code> 載入原廠 <b>Pollen Robotics MicroDuck（<code>microduck.glb</code>）</b> 3D 機構（無 WebGL 時自動切換 2D 狀態牆），在單一 16×16 競技場同步展示 256 隻小鴨從 Gen 1 跌倒到 Gen 200 齊步快走的預設獎勵曲線，並親手觸發經典 <b>Reward Hacking（獎勵漏洞）</b> 翻車奇觀。</p>
       </div>
     </div>
 
@@ -439,7 +439,7 @@
 
         <div class="stage-toolbar">
           <div class="controls">
-            <button id="run">開始演化訓練</button>
+            <button id="run">開始獎勵示意</button>
             <button id="reset" class="ghost">重置 Gen 1</button>
           </div>
           <p id="status" role="status">Gen 1 / 200 · 等待開始或拖曳世代滑桿</p>
@@ -458,7 +458,7 @@
 
         <div class="telemetry-card">
           <div class="telemetry-head">
-            <h3>即時 RL 訓練遙測與學習曲線</h3>
+            <h3>獎勵示意曲線與即時統計</h3>
             <span class="hud-pill" style="padding:3px 9px;font-size:11px;pointer-events:auto;">
               <span style="color:#a9ec70">● Mean Reward</span>
               <span style="color:#38bdf8;margin-left:8px;">● Survival %</span>
@@ -488,13 +488,13 @@
 
       <aside class="panel">
         <div class="console-head">
-          <h3>PPO 訓練與獎勵控制台</h3>
+          <h3>獎勵權重與示意控制台</h3>
           <span id="mode-pill" class="mode-pill">POLICY ALIGNED</span>
         </div>
 
         <label class="weight-row" style="margin-top:0;">
           <span class="slider-head">
-            <span class="weight-title"><span class="weight-tag">GEN</span>訓練演化世代</span>
+            <span class="weight-title"><span class="weight-tag">GEN</span>獎勵示意世代</span>
             <output id="gen-val">Gen 1 / 200</output>
           </span>
           <input id="gen-slider" type="range" min="1" max="200" step="1" value="1">

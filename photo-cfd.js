@@ -14,7 +14,18 @@ scene.background = new THREE.Color(0x0c1520);
 const cam = new THREE.PerspectiveCamera(40, 768 / 300, 0.01, 100);
 cam.position.set(3, 2.35, 3);
 
-let renderer;
+let object;
+let sim;
+let running = true;
+let photo = null;
+let photoMaskGrid = null; // { w, h, data: Uint8Array } for fast 2D rotated projection
+let token = 0;
+let compareToken = 0;
+let statusUntil = 0;
+let webglAvailable = false;
+const setStatus = (msg, holdMs = 8000) => { $('status').textContent = msg; statusUntil = Date.now() + holdMs; };
+
+let renderer = null;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(768, 300);
@@ -22,8 +33,22 @@ try {
   renderer.domElement.style.height = 'auto';
   $('model').append(renderer.domElement);
   new OrbitControls(cam, renderer.domElement);
+  webglAvailable = true;
 } catch (e) {
-  setStatus('WebGL 預覽不可用，仍可計算二維流場');
+  if (renderer) {
+    try {
+      renderer.domElement?.remove();
+      renderer.dispose?.();
+    } catch {}
+    renderer = null;
+  }
+  webglAvailable = false;
+  const fallbackNote = document.createElement('div');
+  fallbackNote.id = 'webgl-fallback-banner';
+  fallbackNote.style.cssText = 'padding:18px;text-align:center;font-family:var(--font-mono);font-size:12.5px;color:#ffd18c;background:rgba(16,36,45,.88);border-radius:12px;margin:12px;';
+  fallbackNote.textContent = '3D 預覽停用（未偵測到 WebGL）；已切換 CPU 投影、2D 格點計算與 CSV 匯出';
+  $('model')?.append(fallbackNote);
+  setStatus('3D 預覽停用（無 WebGL），仍可計算二維流場與匯出 CSV');
 }
 
 // Studio lighting & reference floor grid
@@ -38,16 +63,6 @@ scene.add(rimLight);
 const grid = new THREE.GridHelper(6, 18, 0x2b455d, 0x162433);
 grid.position.y = -0.85;
 scene.add(grid);
-
-let object;
-let sim;
-let running = true;
-let photo = null;
-let photoMaskGrid = null; // { w, h, data: Uint8Array } for fast 2D rotated projection
-let token = 0;
-let compareToken = 0;
-let statusUntil = 0;
-const setStatus = (msg, holdMs = 8000) => { $('status').textContent = msg; statusUntil = Date.now() + holdMs; };
 
 function syncHud() {
   const dot = $('sim-dot');
@@ -496,7 +511,9 @@ function frame() {
     drawFieldOverlay();
 
     if (renderer) renderer.render(scene, cam);
-    if (Date.now() > statusUntil) $('status').textContent = '二維 LBM 步數 ' + sim.stepCount + '；模型投影與格點速度（未校正）';
+    if (Date.now() > statusUntil) {
+      $('status').textContent = (webglAvailable ? '' : '3D 預覽停用 · ') + '二維 LBM 步數 ' + sim.stepCount + '；模型投影與格點速度（未校正）';
+    }
     syncHud();
   } catch (e) {
     running = false;

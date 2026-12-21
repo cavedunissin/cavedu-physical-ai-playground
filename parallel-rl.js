@@ -97,30 +97,53 @@ scene.fog = new THREE.FogExp2(0x0b121b, 0.0145);
 const camera = new THREE.PerspectiveCamera(40, 800 / 540, 0.1, 120);
 camera.position.set(...CAMERA_VIEWS.iso.pos);
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+let renderer = null;
+let orbit = null;
+let webglAvailable = false;
+let fallback2dCtx = null;
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-scene.environment = envRT.texture;
-scene.environmentIntensity = 0.68;
-pmrem.dispose();
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
 
-const orbit = new OrbitControls(camera, renderer.domElement);
-orbit.enableDamping = true;
-orbit.dampingFactor = 0.075;
-orbit.target.set(...CAMERA_VIEWS.iso.target);
-orbit.minDistance = 2.4;
-orbit.maxDistance = 42;
-orbit.maxPolarAngle = Math.PI * 0.485;
-orbit.addEventListener('start', () => {
-  camAnim = null;
-});
-orbit.update();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.68;
+  pmrem.dispose();
+
+  orbit = new OrbitControls(camera, renderer.domElement);
+  orbit.enableDamping = true;
+  orbit.dampingFactor = 0.075;
+  orbit.target.set(...CAMERA_VIEWS.iso.target);
+  orbit.minDistance = 2.4;
+  orbit.maxDistance = 42;
+  orbit.maxPolarAngle = Math.PI * 0.485;
+  orbit.addEventListener('start', () => {
+    camAnim = null;
+  });
+  orbit.update();
+  webglAvailable = true;
+} catch (e) {
+  if (renderer) {
+    try { renderer.dispose?.(); } catch {}
+    renderer = null;
+  }
+  orbit = null;
+  webglAvailable = false;
+  canvas.style.display = 'none';
+  const c2d = document.createElement('canvas');
+  c2d.id = 'scene-2d';
+  c2d.width = 800;
+  c2d.height = 540;
+  c2d.style.cssText = 'width:100%;height:100%;display:block;border-radius:14px;';
+  canvas.parentElement?.prepend(c2d);
+  fallback2dCtx = c2d.getContext('2d');
+}
 
 // Studio 3-point lighting
 scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x162230, 0.8));
@@ -881,7 +904,7 @@ genSlider.addEventListener('input', () => {
 
 function setAutoTrain(next) {
   autoTrain = next;
-  runBtn.textContent = autoTrain ? '暫停演化訓練' : '開始演化訓練';
+  runBtn.textContent = autoTrain ? '暫停獎勵示意' : '開始獎勵示意';
   syncPolicyUI(detectPolicyMode());
 }
 
@@ -911,12 +934,13 @@ resetBtn.addEventListener('click', () => {
     d.fallen = false;
     d.fallTimer = 0;
   }
-  statusEl.textContent = '已重置至 Gen 1 · 健康 PPO 初始權重';
+  statusEl.textContent = '已重置至 Gen 1 · 健康獎勵示意初始權重';
 });
 
 // Camera preset buttons
 document.querySelectorAll('.cam-preset').forEach(btn => {
   btn.addEventListener('click', () => {
+    if (!orbit) return;
     const v = CAMERA_VIEWS[btn.dataset.view];
     if (!v) return;
     document.querySelectorAll('.cam-preset').forEach(b => b.classList.toggle('is-active', b === btn));
@@ -932,6 +956,7 @@ document.querySelectorAll('.cam-preset').forEach(btn => {
 
 // Resize handling
 function handleResize() {
+  if (!renderer) return;
   const shell = canvas.parentElement;
   if (!shell) return;
   const w = Math.max(300, shell.clientWidth);
@@ -1198,19 +1223,20 @@ function updateSimulation(dt) {
     kpiVel.textContent = `${meanVel.toFixed(2)} m/s`;
     kpiVel.className = `kpi-val${policyInfo.mode === 'flop' || policyInfo.mode === 'pogo' ? ' amber' : ''}`;
 
-    const simFps = Math.round(renderFps * COUNT).toLocaleString('en-US');
-    simHud.textContent = `256 MICRODUCKS · CONCEPTUAL DEMO (${Math.round(renderFps)} RENDER FPS)`;
+    simHud.textContent = webglAvailable
+      ? `256 MICRODUCKS · 獎勵示意`
+      : `256 MICRODUCKS · 2D 降級示意（3D 預覽停用）`;
 
-    if (duckLoadState === 'loading') {
-      statusEl.textContent = '載入 Pollen Robotics 原廠 MicroDuck 3D 模型並烘焙 256 隻 GPU 實例中…';
+    if (webglAvailable && duckLoadState === 'loading') {
+      statusEl.textContent = '載入 Pollen Robotics 原廠 MicroDuck 3D 模型並準備 256 隻實例中…';
     } else if (policyInfo.mode !== 'healthy') {
       statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · ⚠ 偵測到獎勵漏洞 (${policyInfo.label})`;
     } else if (autoTrain && generation < MAX_GEN) {
-      statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · PPO 平行演化中… 存活率 ${survivalPct.toFixed(0)}%`;
+      statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · 獎勵示意進行中… 存活率 ${survivalPct.toFixed(0)}%`;
     } else if (generation >= MAX_GEN) {
-      statusEl.textContent = `Gen 200 / 200 · 策略收斂！256 隻原廠 MicroDuck 同步快走中`;
+      statusEl.textContent = `Gen 200 / 200 · 獎勵示意收斂！256 隻 MicroDuck 同步快走中`;
     } else {
-      statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · 存活率 ${survivalPct.toFixed(0)}% · 可拖曳滑桿或啟動演化`;
+      statusEl.textContent = `Gen ${generation} / ${MAX_GEN} · 存活率 ${survivalPct.toFixed(0)}% · 可拖曳滑桿或啟動獎勵示意`;
     }
 
     drawChart(meanRew, survivalPct, policyInfo);
@@ -1232,7 +1258,7 @@ function animate(now) {
   }
 
   // Smooth camera preset transition
-  if (camAnim) {
+  if (camAnim && orbit) {
     camAnim.t = Math.min(1, camAnim.t + dt * 2.8);
     const ease = 1 - Math.pow(1 - camAnim.t, 3);
     camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
@@ -1240,9 +1266,29 @@ function animate(now) {
     if (camAnim.t >= 1) camAnim = null;
   }
 
-  orbit.update();
+  if (orbit) orbit.update();
   updateSimulation(dt);
-  renderer.render(scene, camera);
+  if (renderer) {
+    renderer.render(scene, camera);
+  } else if (fallback2dCtx) {
+    const cw = fallback2dCtx.canvas.width, ch = fallback2dCtx.canvas.height;
+    fallback2dCtx.fillStyle = '#0b121b';
+    fallback2dCtx.fillRect(0, 0, cw, ch);
+    fallback2dCtx.fillStyle = '#ffd18c';
+    fallback2dCtx.font = 'bold 14px monospace';
+    fallback2dCtx.fillText('2D 獎勵示意牆（無 WebGL 降級模式）· Gen ' + generation + ' / ' + MAX_GEN, 24, 34);
+    const cols = 16, padX = 80, padY = 56, cellW = (cw - padX * 2) / cols, cellH = (ch - padY - 36) / cols;
+    const mode = detectPolicyMode().mode;
+    for (let i = 0; i < COUNT; i++) {
+      const r = Math.floor(i / cols), c = i % cols, d = ducks[i];
+      const cx = padX + c * cellW + cellW * 0.5 + (d.xOff || 0) * 6;
+      const cy = padY + r * cellH + cellH * 0.5;
+      fallback2dCtx.fillStyle = d.fallen ? '#f87171' : (mode !== 'healthy' ? '#f59e0b' : '#a9ec70');
+      fallback2dCtx.beginPath();
+      fallback2dCtx.arc(cx, cy, 7, 0, Math.PI * 2);
+      fallback2dCtx.fill();
+    }
+  }
 }
 
 // Initial setup
