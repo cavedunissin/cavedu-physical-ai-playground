@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=3">
-  <link rel="stylesheet" href="landing.css">
+  <link rel="stylesheet" href="landing.css?v=2">
 </head>
 <body class="landing">
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
@@ -26,61 +26,32 @@
         <line x1="4" y1="17" x2="20" y2="17"></line>
       </svg>
     </button>
-    <nav id="primary-nav" aria-label="主導覽">
-      <a href="#flagship">旗艦實驗</a>
-      <a href="#labs">全部實驗</a>
+    <nav id="primary-nav" aria-label="CAVEDU 系列網站">
       <a href="#tracks">學習路線</a>
-      <a href="robotics-timeline.html">📜 編年史</a>
-      <a href="https://cavedu.gitbook.io/cavedu" target="_blank" rel="noopener">GitBook 講義 ↗</a>
-      <a href="https://blog.cavedu.com/" target="_blank" rel="noopener">技術部落格 ↗</a>
+      <a href="#labs">全部實驗</a>
       <a href="https://cavedunissin.github.io/cavedu-steam-playground/">STEAM</a>
+      <a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/" aria-current="page" class="is-current">Physical AI</a>
       <a href="https://cavedunissin.github.io/cavedu-ai-literacy-playground/">AI 素養</a>
       <a href="https://cavedunissin.github.io/cavedu-maker-playground/">Maker</a>
+      <a href="https://cavedunissin.github.io/cavedu-ai-game-playground/">AI Game</a>
+      <a href="https://cavedunissin.github.io/cavedu-music-playground/">Music</a>
       <span class="nav-pill" id="nav-lab-count">50 LABS · IN-BROWSER</span>
     </nav>
   </header>
 
   <main>
-    <!-- Welcome Banner: 4-Robot Beat Party Concert Stage -->
-    <section class="welcome-party-banner" aria-label="機器人節拍派對歡迎橫幅">
-      <div class="wpb-glow" aria-hidden="true"></div>
-      <div class="wpb-left">
-        <div class="wpb-kicker-row">
-          <span class="wpb-live-dot"></span>
-          <span class="wpb-kicker">WELCOME SHOWCASE · LIVE BEAT SYNC</span>
-          <div class="wpb-eq" id="wpb-eq" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-          </div>
-        </div>
-        <h2 class="wpb-title">SO-101 × Go2 × MicroDuck × Allegro 機器人節拍派對</h2>
-        <p class="wpb-desc">四台原廠真實 3D 機器人同台共舞！支援內建 Web Audio 合成節拍與現場麥克風音樂 FFT 即時律動——演講、展場與課堂開場 5 秒直接炸場。</p>
-        <div class="wpb-chips">
-          <span>SO-101 STL</span>
-          <span>Unitree Go2 OBJ</span>
-          <span>Pollen MicroDuck GLB</span>
-          <span>Wonik Allegro Hand</span>
-          <span>🎤 麥克風音樂同步</span>
-        </div>
-      </div>
-      <div class="wpb-actions">
-        <a class="btn wpb-cta" href="beat-party.html">🎵 進入 3D 節拍派對舞台 ↗</a>
-        <a class="btn secondary" href="parallel-rl.html">⚡ 256 隻小鴨平行 RL</a>
-        <a class="btn ghost" href="world-models.html">🔮 V-JEPA 2 × Cosmos</a>
-      </div>
-    </section>
-
     <!-- Hero -->
     <section class="hero-section">
       <div class="hero-copy">
         <span class="eyebrow">Open Education · Robotics · Physics · WebGPU</span>
         <h1>讓人工智慧<br><em>走進物理世界。</em></h1>
         <p class="hero-lead">
-          <span id="hero-lead-count">50</span> 個免安裝瀏覽器互動實驗（含共用模擬引擎之多任務情境；部分實驗支援選填 API Key 或 Webcam 手勢）。涵蓋 3D 機器人（SO-101、Unitree Go2、Pollen MicroDuck、UR10e、KUKA、Unitree G1）、Gemini Robotics、世界模型概念示意與流體熱傳模擬。
+          <span id="hero-lead-count">50</span> 個免安裝瀏覽器互動實驗：機器人控制、感知與 VLA、流體熱傳、模擬場景，瀏覽器打開就能玩。
         </p>
+        <p class="hero-tags"><span>教學原型</span><span>部分實驗可選 Webcam／API Key</span></p>
         <div class="hero-actions">
-          <a class="btn" href="gemini-robotics.html">體驗 Gemini Robotics 展示廳 ↗</a>
-          <a class="btn secondary" href="so101.html">SO-101 MuJoCo 手勢控制 ↗</a>
-          <a class="btn ghost" id="hero-browse-btn" href="#labs">瀏覽全部 50 個實驗 ↓</a>
+          <a class="btn" id="hero-browse-btn" href="#labs">瀏覽全部 50 個實驗 ↓</a>
+          <a class="btn secondary" href="#tracks">依領域探索</a>
         </div>
         <div class="hero-metrics">
           <div class="hero-stat">
@@ -98,10 +69,6 @@
           <div class="hero-stat">
             <strong>WASM</strong>
             <span>Three.js / MuJoCo / LBM</span>
-          </div>
-          <div class="hero-stat">
-            <strong>231</strong>
-            <span>CAVEDU 四站互動 lab 總數</span>
           </div>
         </div>
       </div>
@@ -125,26 +92,13 @@
         <div class="stage-hud">
           <span id="hero-hud-text">MODE <b>FLEET_NAV</b> · LIVE INTERACTIVE PREVIEW</span>
           <div class="stage-hud-right">
-            <span id="hero-fps">LIVE PREVIEW</span>
             <a id="hero-open-lab" class="stage-open-link" href="lab.html?id=fleet">開啟完整實驗 ↗</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 00. Featured Spotlight & View Counter -->
-    <section id="popular-labs" class="section-block" style="padding-top:18px;padding-bottom:10px">
-      <div class="section-head" style="margin-bottom:14px">
-        <div>
-          <span class="kicker">SPOTLIGHT · VIEW COUNTER</span>
-          <h2>⭐ 精選主打推薦與瀏覽參考</h2>
-          <p>精選代表性互動實驗室，瀏覽統計由 GoatCounter 真實記錄。</p>
-        </div>
-      </div>
-      <div id="popular-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"></div>
-    </section>
-
-    <!-- 01. Learning Tracks (Top Quick Pathways) -->
+    <!-- Learning Tracks: 4 domain entrances -->
     <section id="tracks" class="section-block">
       <div class="section-head">
         <div>
@@ -181,32 +135,7 @@
       </div>
     </section>
 
-    <!-- 02. Daily 3 Picks -->
-    <section id="daily" class="section-block">
-      <div class="section-head">
-        <div>
-          <span class="kicker">DAILY PICKS · <span id="daily-date">今日精選</span></span>
-          <h2>每日精選 3 個實驗</h2>
-          <p>每天自動輪替推薦 3 個不同領域的互動實驗，每天 5 分鐘玩懂一個 Physical AI 核心技術。</p>
-        </div>
-        <button type="button" class="btn secondary" id="daily-shuffle">換一組推薦 ↻</button>
-      </div>
-      <div id="daily-grid" class="daily-grid"></div>
-    </section>
-
-    <!-- 03. Flagship Spotlight (Balanced 2x2 Bento - 4 Flagships) -->
-    <section id="flagship" class="section-block">
-      <div class="section-head">
-        <div>
-          <span class="kicker">FLAGSHIP EXPERIENCES</span>
-          <h2>精選旗艦實驗（4 大代表）</h2>
-          <p>精選 4 個最具代表性的原廠 3D 實體模型與具身 AI 旗艦模組。</p>
-        </div>
-      </div>
-      <div id="flagship-grid" class="flagship-grid"></div>
-    </section>
-
-    <!-- 04. Full Interactive Lab Catalog -->
+    <!-- Full Interactive Lab Catalog: 50 labs -->
     <section id="labs" class="section-block">
       <div class="section-head">
         <div>
@@ -228,28 +157,22 @@
 
       <div id="cards" class="lab-grid"></div>
 
-      <div class="notice-banner">
-        <div>
-          <h3>教育原型與物理近似聲明</h3>
-          <p>本站實驗為 CAVEDU Physical AI Playground 開放教學原型，旨在協助建立物理直覺與演算法概念；數值結果與簡化模型不應直接作為正式工程設計、實機安全評估或商業決策依據。</p>
-        </div>
-        <a class="btn secondary" href="engineering.html">前往工程工具鏈 ↗</a>
-      </div>
     </section>
   </main>
 
   <button type="button" id="back-top" class="back-top" aria-label="回到頂部" hidden>↑</button>
 
   <footer class="site-footer">
-    <span>CAVEDU Physical AI Playground · 開放教育用模擬原型</span>
+    <span>CAVEDU Physical AI Playground · 教學原型，數值僅供建立直覺，不作工程設計依據 · <a href="engineering.html">工程工具鏈 ↗</a></span>
     <span>
+      <a href="https://cavedu.gitbook.io/cavedu" target="_blank" rel="noopener">GitBook 講義</a> ·
       <a href="https://blog.cavedu.com/" target="_blank" rel="noopener">CAVEDU 技術部落格</a> ·
       <a href="https://github.com/cavedunissin/cavedu-physical-ai-playground" target="_blank" rel="noopener">GitHub Repository</a>
     </span>
   </footer>
 
   <script src="catalog.js"></script>
-  <script src="landing.js"></script>
+  <script src="landing.js?v=2"></script>
   <script src="i18n.js"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

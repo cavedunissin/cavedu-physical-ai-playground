@@ -53,35 +53,6 @@
       const box = vc && vc.closest('.hero-stat'); if (box) box.style.display = 'none';
     });
 
-    const popularGrid = document.getElementById('popular-grid');
-    if (popularGrid) {
-      const candidateIds = [
-        'xlerobot', 'gemini', 'mug_haptics', 'so101', 'microduck',
-        'quadruped', 'world_models', 'parallel_rl', 'beat_party', 'simready_pipeline'
-      ];
-      const candidates = candidateIds.map(id => LABS.find(l => l.id === id)).filter(Boolean);
-      const renderPopular = (ranked) => {
-        const medals = ['⭐ 精選 1', '⭐ 精選 2', '⭐ 精選 3', '⭐ 精選 4'];
-        const reqBadge = (id) => {
-          if (['hand', 'dexhand', 'umi', 'xlerobot', 'mug_haptics', 'so101'].includes(id)) return '📷 可用 Webcam';
-          if (id === 'beat_party') return '🎤 支援麥克風';
-          if (id === 'gemini') return '🔑 可選 API Key';
-          return '🖥️ 免外部設備';
-        };
-        popularGrid.innerHTML = ranked.slice(0, 4).map((item, idx) => {
-          return `<a href="${item.lab.href}" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px 16px;border-radius:12px;background:rgba(17,27,38,.86);border:1px solid rgba(56,189,248,.3);text-decoration:none;color:var(--fg);transition:transform .15s,border-color .15s">` +
-            `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">` +
-              `<span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:#fbbf24">${medals[idx] || '⭐ 精選'} · ${reqBadge(item.lab.id)}</span>` +
-              `<span style="font-family:var(--font-mono);font-size:11px;color:#7dd3fc">🌟 精選推薦</span>` +
-            `</div>` +
-            `<strong style="font-size:15px;line-height:1.35">${item.lab.name}</strong>` +
-            `<span style="font-size:12px;color:var(--muted);line-height:1.45">${item.lab.desc.slice(0, 56)}…</span>` +
-            `<span style="font-size:12px;font-weight:700;color:var(--accent)">立即體驗 ↗</span>` +
-          `</a>`;
-        }).join('');
-      };
-      renderPopular(candidates.slice(0, 4).map(lab => ({ lab })));
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -113,7 +84,7 @@
     });
   }
 
-  const spySections = ['flagship', 'labs', 'tracks']
+  const spySections = ['labs', 'tracks']
     .map(id => document.getElementById(id))
     .filter(Boolean);
   const spyLinks = new Map(
@@ -158,7 +129,6 @@
   const heroStage = document.getElementById('hero-stage');
   const heroCanvas = document.getElementById('hero-canvas');
   const heroHud = document.getElementById('hero-hud-text');
-  const heroFpsEl = document.getElementById('hero-fps');
   const heroPauseBtn = document.getElementById('hero-pause');
   const heroOpenLab = document.getElementById('hero-open-lab');
   const stageTabs = [...document.querySelectorAll('.stage-tab')];
@@ -176,8 +146,6 @@
   let heroPaused = prefersReducedMotion;
   let heroVisible = true;
   let heroRafId = 0;
-  let fpsLastTime = performance.now();
-  let fpsFrames = 0;
 
   const swarmAgents = Array.from({ length: 14 }, (_, i) => ({
     x: 80 + (i % 5) * 110,
@@ -598,14 +566,6 @@
     ctx.restore();
     if (stepPhysics) heroFrame++;
 
-    // Live FPS readout
-    fpsFrames++;
-    if (now - fpsLastTime >= 500) {
-      const fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
-      if (heroFpsEl) heroFpsEl.textContent = heroPaused ? 'PAUSED' : `${fps} FPS`;
-      fpsFrames = 0;
-      fpsLastTime = now;
-    }
 
     if (!heroPaused && !prefersReducedMotion && heroVisible && !document.hidden) {
       heroRafId = requestAnimationFrame(renderHero);
@@ -617,8 +577,6 @@
   function kickHeroLoop() {
     if (!heroCanvas) return;
     if (!heroRafId && !heroPaused && !prefersReducedMotion && heroVisible && !document.hidden) {
-      fpsLastTime = performance.now();
-      fpsFrames = 0;
       heroRafId = requestAnimationFrame(renderHero);
     } else if (heroPaused || prefersReducedMotion) {
       renderHero();
@@ -654,7 +612,6 @@
       heroPaused = !heroPaused;
       heroPauseBtn.textContent = heroPaused ? '繼續' : '暫停';
       heroPauseBtn.setAttribute('aria-pressed', String(heroPaused));
-      if (heroFpsEl && heroPaused) heroFpsEl.textContent = 'PAUSED';
       kickHeroLoop();
     });
     window.addEventListener('resize', () => {
@@ -679,16 +636,13 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 2. Flagship Spotlight Grid (Balanced 2x2)
+  // 2. Catalog card thumbnail hover animation
   // ---------------------------------------------------------------------------
-  const flagshipRoot = document.getElementById('flagship-grid');
-  const flagshipCanvases = [];
   let hoverRafId = 0;
 
   function ensureHoverLoop() {
     if (prefersReducedMotion || hoverRafId) return;
-    const hasHover =
-      flagshipCanvases.some(item => item.hover) || hoverTargets.size > 0;
+    const hasHover = hoverTargets.size > 0;
     if (!hasHover) return;
     hoverRafId = requestAnimationFrame(animateHovered);
   }
@@ -697,13 +651,6 @@
     hoverRafId = 0;
     if (prefersReducedMotion || document.hidden) return;
     let active = false;
-    for (const item of flagshipCanvases) {
-      if (item.hover) {
-        item.tick += 1.4;
-        thumbnail(item.cv, item.id, item.tick);
-        active = true;
-      }
-    }
     for (const [cv, state] of hoverTargets.entries()) {
       state.tick += 1.5;
       thumbnail(cv, state.id, state.tick);
@@ -729,126 +676,8 @@
     el.textContent = `檢視 ${n} 個實驗 →`;
   });
 
-  // Daily 3 Picks (deterministic by today's date, with manual shuffle button)
-  const dailyRoot = document.getElementById('daily-grid');
-  const dailyDateEl = document.getElementById('daily-date');
-  const dailyShuffleBtn = document.getElementById('daily-shuffle');
-  let dailySeedOffset = 0;
-
-  function renderDailyPicks() {
-    if (!dailyRoot) return;
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    if (dailyDateEl) dailyDateEl.textContent = `${y}-${m}-${d}`;
-
-    let seed = (y * 10000 + (now.getMonth() + 1) * 100 + now.getDate()) + dailySeedOffset * 7919;
-    const nextRand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-
-    const pool = LABS.slice();
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(nextRand() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    const picks = [];
-    const usedGroups = new Set();
-    for (const lab of pool) {
-      if (picks.length >= 3) break;
-      if (!usedGroups.has(lab.group)) {
-        picks.push(lab);
-        usedGroups.add(lab.group);
-      }
-    }
-    for (const lab of pool) {
-      if (picks.length >= 3) break;
-      if (!picks.includes(lab)) picks.push(lab);
-    }
-
-    dailyRoot.innerHTML = '';
-    picks.forEach((lab, idx) => {
-      const card = document.createElement('a');
-      card.className = 'flagship-card';
-      card.href = lab.href || 'lab.html?id=' + lab.id;
-      const tagsHtml = (lab.tags || []).slice(0, 3).map(t => `<span class="tag">${t}</span>`).join('');
-      card.innerHTML = `
-        <div class="flagship-media">
-          <canvas width="520" height="276"></canvas>
-          <span class="flagship-badge">今日精選 #${idx + 1} · ${lab.category}</span>
-        </div>
-        <div class="flagship-body">
-          <h3>${lab.name}</h3>
-          <p>${lab.desc}</p>
-          <div class="tag-row">${tagsHtml}</div>
-          <span class="flagship-cta"><span>立即體驗</span><span>↗</span></span>
-        </div>
-      `;
-      dailyRoot.append(card);
-      bindSpotlight(card);
-      const cv = card.querySelector('canvas');
-      thumbnail(cv, lab.id, 0);
-      const state = { cv, id: lab.id, hover: false, tick: 0 };
-      flagshipCanvases.push(state);
-      card.addEventListener('pointerenter', () => {
-        state.hover = true;
-        ensureHoverLoop();
-      });
-      card.addEventListener('pointerleave', () => {
-        state.hover = false;
-      });
-      card.addEventListener('click', () => markVisited(lab.id));
-    });
-  }
-
-  renderDailyPicks();
-  if (dailyShuffleBtn) {
-    dailyShuffleBtn.addEventListener('click', () => {
-      dailySeedOffset++;
-      renderDailyPicks();
-    });
-  }
-
-  if (flagshipRoot) {
-    const featuredLabs = LABS.filter(l => l.featured).slice(0, 4);
-    for (const lab of featuredLabs) {
-      const card = document.createElement('a');
-      card.className = 'flagship-card';
-      card.href = lab.href || 'lab.html?id=' + lab.id;
-      const tagsHtml = (lab.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
-      card.innerHTML = `
-        <div class="flagship-media">
-          <canvas width="520" height="276"></canvas>
-          <span class="flagship-badge">${lab.badge || lab.category}</span>
-        </div>
-        <div class="flagship-body">
-          <h3>${lab.name}</h3>
-          <p>${lab.desc}</p>
-          <div class="tag-row">${tagsHtml}</div>
-          <span class="flagship-cta"><span>立即進入實驗</span><span>↗</span></span>
-        </div>
-      `;
-      flagshipRoot.append(card);
-      bindSpotlight(card);
-      const cv = card.querySelector('canvas');
-      thumbnail(cv, lab.id, 0);
-      const state = { cv, id: lab.id, hover: false, tick: 0 };
-      flagshipCanvases.push(state);
-      card.addEventListener('pointerenter', () => {
-        state.hover = true;
-        ensureHoverLoop();
-      });
-      card.addEventListener('pointerleave', () => {
-        state.hover = false;
-      });
-      card.addEventListener('click', () => markVisited(lab.id));
-    }
-  }
-
   // ---------------------------------------------------------------------------
-  // 3. Interactive 24-Lab Explorer (Filter + Search + Tag Filter + Random)
+  // 3. Interactive Lab Catalog Explorer (Filter + Search + Tag Filter + Random)
   // ---------------------------------------------------------------------------
   const filterRoot = document.getElementById('filter-pills');
   const cardsRoot = document.getElementById('cards');

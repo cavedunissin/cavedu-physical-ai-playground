@@ -230,6 +230,16 @@
     .panel label output {
       margin-left: 6px;
     }
+    .fan-scenario { margin:14px 0 4px; padding:14px 16px; border-radius:14px; background:rgba(56,189,248,.07); border:1px solid rgba(56,189,248,.32); }
+    .fan-scenario-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .fan-scenario-head strong { font-size:16px; }
+    .fan-steps { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .fan-step { border-radius:999px; padding:6px 14px; }
+    .fan-step.is-active { background:var(--accent); color:#081406; border-color:var(--accent); font-weight:700; }
+    .fan-step-desc { margin:10px 0 0; line-height:1.7; color:var(--fg); }
+    .fan-speed { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px; }
+    .fan-speed input[type=range] { flex:1 1 220px; }
+    .fan-speed output { font-family:var(--font-mono); color:var(--accent); min-width:9ch; }
     .ref-card {
       margin-top: 20px;
     }
@@ -242,7 +252,7 @@
 <body>
   <header>
     <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
-    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+    <nav aria-label="CAVEDU 系列網站"><a href="index.html#labs">全部實驗</a><a href="https://cavedunissin.github.io/cavedu-steam-playground/">STEAM</a><a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/" aria-current="page">Physical AI</a><a href="https://cavedunissin.github.io/cavedu-ai-literacy-playground/">AI 素養</a><a href="https://cavedunissin.github.io/cavedu-maker-playground/">Maker</a><a href="https://cavedunissin.github.io/cavedu-ai-game-playground/">AI Game</a><a href="https://cavedunissin.github.io/cavedu-music-playground/">Music</a></nav>
   </header>
   <main>
     <div class="studio-header-row">
@@ -253,6 +263,21 @@
         <div class="plain-intro" style="margin:10px 0 4px;padding:12px 14px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);line-height:1.7"><strong>白話版：</strong>房間裡有會發熱的機器、也有冷氣在吹，熱到底跑去哪、哪個角落最悶？這頁用二維流體模擬把氣流和溫度畫出來，讓你自己調風速、熱源和送風口，看熱怎麼被帶走（教育模型，不能當工程預測）。<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px"><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>① 切熱影像看溫度分布</span><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>② 調風速／熱源／送風口數</span><span style='background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:3px 10px'>③ 按比較左右送風配置</span></div></div>
       </div>
     </div>
+    <section class="fan-scenario" aria-label="風扇吹房間預設情境">
+      <div class="fan-scenario-head">
+        <strong>🌀 預設情境：風扇吹房間</strong>
+        <button type="button" id="fan-preset">套用風扇吹房間</button>
+        <span>左側一台風扇送風、右側出風，房間裡有隔間與發熱機櫃。</span>
+      </div>
+      <div class="fan-steps" role="tablist" aria-label="風扇情境步驟">
+        <button type="button" class="fan-step secondary" data-fan-step="boundary" role="tab" aria-selected="false">1 設邊界</button>
+        <button type="button" class="fan-step secondary" data-fan-step="streamline" role="tab" aria-selected="false">2 看流線</button>
+        <button type="button" class="fan-step secondary" data-fan-step="speed" role="tab" aria-selected="false">3 改轉速</button>
+        <button type="button" class="fan-step secondary" data-fan-step="deadzone" role="tab" aria-selected="false">4 比死角</button>
+      </div>
+      <p class="fan-step-desc" id="fan-step-desc">按「套用風扇吹房間」，再依 1→4 步驟操作：設邊界 → 看流線 → 改轉速 → 比死角。</p>
+      <label class="fan-speed"><span>風扇轉速</span><input id="fan-speed" type="range" min="600" max="2600" step="100" value="1800" aria-label="風扇轉速"><output id="fan-speed-out">1800 rpm</output></label>
+    </section>
     <div class="labgrid">
       <section>
         <div class="canvas-shell cfd-stage">
@@ -326,7 +351,7 @@
     </section>
   </main>
   <script src="flow.js?v=2"></script>
-  <script src="thermal.js?v=3"></script>
+  <script src="thermal.js?v=4"></script>
   <script src="lab-missions.js?v=1"></script>
   <script src="tech-info.js?v=7" data-lab="thermal-mode"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

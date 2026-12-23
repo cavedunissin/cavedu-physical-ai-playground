@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const mode = new URLSearchParams(location.search).get('mode') || 'thermal';
+let mode = new URLSearchParams(location.search).get('mode') || 'thermal';
 const canvas = $('field');
 const ctx = canvas.getContext('2d');
 
@@ -7,7 +7,8 @@ const names = {
   air: ['氣流模擬', '觀察導流板與設備周圍的速度場與流向偏折。'],
   thermal: ['廠房熱流數位孿生原型', '觀察發熱機櫃陣列周圍的純量對流與擴散。'],
   hvac: ['空調配置比較', '在非對稱隔間內，使用相同初始條件比較左右送風配置。'],
-  wind: ['虛擬風洞', '觀察圓柱障礙物周圍的速度場與尾流。']
+  wind: ['虛擬風洞', '觀察圓柱障礙物周圍的速度場與尾流。'],
+  fan: ['風扇吹房間', '左側一台風扇把風吹進有隔間與發熱機櫃的房間：看流線怎麼繞、哪個角落是吹不到的死角。']
 };
 
 $('title').textContent = (names[mode] || names.thermal)[0];
@@ -40,7 +41,7 @@ function options() {
 
 function make(o = options()) {
   const n = +$('resolution').value;
-  return new Flow(n, Math.round((n * 7) / 12), mode, o);
+  return new Flow(n, Math.round((n * 7) / 12), mode === 'fan' ? 'hvac' : mode, o);
 }
 
 function syncHud() {
@@ -203,7 +204,7 @@ function draw() {
     label(10, canvas.height - 38, '👁 一般視角：看不出哪裡熱', '#e2e8f0');
     label(canvas.width * 0.30, 10, '機櫃（灰色）', '#e2e8f0');
   }
-  if (mode === 'wind' || mode === 'air') {
+  if (mode === 'wind' || mode === 'air' || mode === 'fan') {
     // 粒子流線：跟著速度場跑，風往哪吹一眼看懂
     ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.beginPath();
     const dir = sim.layout === 'right' ? -1 : 1;
@@ -218,7 +219,7 @@ function draw() {
       p.x += vx*0.016; p.y += vy*0.016; p.age++;
     }
     ctx.stroke();
-    label(dir>0?10:canvas.width-190, 10, dir>0?'🌬 風向 →→→':'🌬 風向 ←←←', '#7dd3fc');
+    label(dir>0?10:canvas.width-190, 10, mode === 'fan' ? '🌀 風扇 →→→' : (dir>0?'🌬 風向 →→→':'🌬 風向 ←←←'), '#7dd3fc');
     if (mode === 'wind') {
       label(canvas.width*0.30, canvas.height-38, '⭕ 圓柱障礙', '#fde68a');
       label(canvas.width*0.62, 10, '🌀 後方尾流渦街', '#fca5a5');
@@ -344,5 +345,88 @@ $('compareBtn').onclick = () => {
   batch();
 };
 
-reset();
+
+// ---- 風扇吹房間預設情境（沿用 hvac 房間幾何 + D2Q9 LBM，不動求解器核心）----
+const fanRpmToInlet = rpm => 0.015 + ((rpm - 600) / 2000) * 0.05;
+const inletToFanRpm = inlet => Math.round((600 + ((inlet - 0.015) / 0.05) * 2000) / 100) * 100;
+function syncRangeOutput(id) {
+  const el = $(id);
+  const out = el?.closest('label')?.querySelector('output');
+  if (el && out) out.value = el.value;
+}
+function setFanSpeed(rpm, { updateSim = true } = {}) {
+  const slider = $('fan-speed');
+  if (!slider) return;
+  slider.value = rpm;
+  $('fan-speed-out').textContent = rpm + ' rpm';
+  const inlet = fanRpmToInlet(rpm);
+  $('inlet').value = inlet.toFixed(3);
+  syncRangeOutput('inlet');
+  if (updateSim && sim) sim.inlet = inlet;
+}
+function deadZoneStats() {
+  let total = 0, dead = 0;
+  for (let i = 0; i < sim.n; i++) {
+    if (sim.solid[i]) continue;
+    total++;
+    if (Math.hypot(sim.u[i], sim.v[i]) < 0.005) dead++;
+  }
+  const m = sim.stats();
+  return { deadPct: total ? (dead / total) * 100 : 0, mean: m.mean, max: m.max, steps: m.steps };
+}
+function setFanStep(step) {
+  if (mode !== 'fan') { applyFanPreset(step); return; }
+  document.querySelectorAll('[data-fan-step]').forEach(btn => {
+    const active = btn.dataset.fanStep === step;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
+  const desc = $('fan-step-desc');
+  if (step === 'boundary') {
+    $('view').value = 'normal';
+    desc.textContent = '1 設邊界：左側藍色送風口＝風扇入口、右側＝出風口，灰色是隔間與機櫃。邊界先定好，流場才有意義；可在右側控制台改送風側與風口數。';
+  } else if (step === 'streamline') {
+    $('view').value = 'speed';
+    seedParticles();
+    desc.textContent = '2 看流線：白色粒子跟著速度場跑。風從左邊進來，撞到隔間與機櫃後怎麼繞、哪裡形成迴流，一眼看懂。';
+  } else if (step === 'speed') {
+    $('view').value = 'speed';
+    desc.textContent = '3 改轉速：拖下面的「風扇轉速」滑桿，入口速度即時改變，流線與死角會跟著變。轉速拉高，吹得到的範圍變大；拉低，角落先悶起來。';
+    $('fan-speed')?.focus({ preventScroll: true });
+  } else if (step === 'deadzone') {
+    $('view').value = 'temp';
+    const d = deadZoneStats();
+    desc.textContent = '4 比死角：切到熱影像看哪裡最熱。目前低流速死角（流速 < 0.005）佔 ' + d.deadPct.toFixed(1) + '%、平均 ' + d.mean.toFixed(1) + '°C、最高 ' + d.max.toFixed(1) + '°C（第 ' + d.steps + ' 步）。回步驟 3 拉高轉速，再回來比一次死角比例。';
+  }
+  syncHud();
+}
+function applyFanPreset(step = 'boundary') {
+  mode = 'fan';
+  $('title').textContent = names.fan[0];
+  $('intro').textContent = names.fan[1];
+  $('layout').value = 'left';
+  $('fans').value = 1;
+  $('supply').value = 22;
+  $('heat').value = 6;
+  $('nu').value = 0.075;
+  ['fans', 'supply', 'heat', 'nu'].forEach(syncRangeOutput);
+  setFanSpeed(+($('fan-speed')?.value || 1800), { updateSim: false });
+  reset();
+  setFanStep(step);
+}
+$('fan-preset')?.addEventListener('click', () => applyFanPreset('boundary'));
+document.querySelectorAll('[data-fan-step]').forEach(btn => {
+  btn.addEventListener('click', () => setFanStep(btn.dataset.fanStep));
+});
+$('fan-speed')?.addEventListener('input', e => {
+  if (mode !== 'fan') { applyFanPreset('speed'); }
+  setFanSpeed(+e.target.value);
+});
+$('inlet').addEventListener('input', e => {
+  const rpm = Math.max(600, Math.min(2600, inletToFanRpm(+e.target.value)));
+  const slider = $('fan-speed');
+  if (slider) { slider.value = rpm; $('fan-speed-out').textContent = rpm + ' rpm'; }
+});
+
+if (mode === 'fan') applyFanPreset('boundary'); else reset();
 requestAnimationFrame(frame);

@@ -230,6 +230,20 @@ body.landing {
   margin: 0 0 26px;
 }
 
+.hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -14px 0 22px;
+}
+.hero-tags span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
