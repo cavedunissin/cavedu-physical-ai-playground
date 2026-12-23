@@ -255,6 +255,7 @@
       }
       const paramStr = `Kp=${gs.params.kp} / Kd=${gs.params.kd} / T=${gs.params.target}m / M=${gs.params.mass}x`;
       const metricStr = Object.entries(gs.metrics).map(([k, v]) => k + '=' + v).join(' · ');
+      gapRuns.push(gs.buildExport());
       snapshots.push({ time: timeStr, params: paramStr, metrics: metricStr || '--' });
     } else {
       const metricText = Object.entries(m).slice(0, 4).map(([k, v]) => k + '=' + v).join(' · ');
@@ -263,9 +264,24 @@
     renderSnaps();
   });
 
+  const gapRuns = [];
+
   document.getElementById('lm-csv-btn')?.addEventListener('click', () => {
     if (snapshots.length === 0) {
       document.getElementById('lm-snap-btn')?.click();
+    }
+    if (labId === 'gap' && window.__caveduGapState) {
+      const payload = window.__caveduGapState.buildExport();
+      const cols = Object.keys(payload);
+      const rows = (gapRuns.length ? gapRuns : [payload]).map(r => cols.map(k => JSON.stringify(r[k] ?? '')).join(','));
+      const csv = [cols.join(',')].concat(rows).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'cavedu-gap-experiment-log.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      return;
     }
     const csv = ['Index,Time,Params,Metrics'].concat(
       snapshots.map((s, i) => `${i + 1},"${s.time}","${s.params}","${s.metrics}"`)

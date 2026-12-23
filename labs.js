@@ -260,20 +260,70 @@ function config() {
         s.v2 -= 3;
         s.gapPerturbCount = (s.gapPerturbCount || 0) + 1;
         s.gapLastPerturbMass = p.mass;
-        s.gapLastPerturbT = t;
+        s.gapLastPerturbT = (s.gapSteps || 0) / 120;
+        s.gapPerturbStep = s.gapSteps || 0;
       });
-      note('垂直質點數值模擬，包含 PD 回饋、推力上限與空氣阻力。Sim2Real 比較兩個不同參數系統之軌跡差異。');
+      note('固定步長 1/120 s（12 秒 = 1440 步）垂直質點數值模擬，含 PD 回饋、推力上限 0–35 與空氣阻力。');
       if (id === 'gap') {
+        const extra = document.createElement('div');
+        extra.style.cssText = 'display:grid;gap:8px;margin-top:8px';
+        extra.innerHTML =
+          '<label style="font-size:12px">阻力模式<select id="gap-drag-mode" style="width:100%;margin-top:4px">' +
+            '<option value="offset">質量＋阻力偏移 (A=0.25, B=1.00)</option>' +
+            '<option value="equal">只改質量・等阻力 (A=0.25, B=0.25)</option>' +
+          '</select></label>' +
+          '<label style="font-size:12px">先預測：B 在 12s 會如何？<select id="gap-pred" style="width:100%;margin-top:4px">' +
+            '<option value="">請先選擇預測…</option>' +
+            '<option value="below">低於目標 5 m</option>' +
+            '<option value="equal">等於目標 5 m</option>' +
+            '<option value="above">高於目標 5 m</option>' +
+          '</select></label>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button type="button" id="gap-save-overlay" class="secondary" style="flex:1;font-size:12px;padding:6px 8px">📌 儲存疊圖對照</button>' +
+            '<button type="button" id="gap-clear-overlay" class="ghost" style="font-size:12px;padding:6px 8px">清除疊圖</button>' +
+          '</div>';
+        $('params').append(extra);
+        $('gap-drag-mode').onchange = e => { p.dragMode = e.target.value; };
+        $('gap-pred').onchange = e => { p.prediction = e.target.value; };
+        $('gap-save-overlay').onclick = () => { s.gapOverlay = s.history.slice(); };
+        $('gap-clear-overlay').onclick = () => { s.gapOverlay = null; };
+        p.dragMode = 'offset';
+        p.prediction = '';
+
         window.__caveduGapState = {
-          get params() { return { kp: p.kp, kd: p.kd, target: p.target, mass: p.mass }; },
+          get params() { return { kp: p.kp, kd: p.kd, target: p.target, mass: p.mass, dragMode: p.dragMode || 'offset', prediction: p.prediction || '' }; },
           get metrics() { return { ...metrics }; },
-          get simTime() { return t; },
+          get simTime() { return (s.gapSteps || 0) / 120; },
+          get steps() { return s.gapSteps || 0; },
           get perturbCount() { return s.gapPerturbCount || 0; },
           get perturbMass() { return s.gapLastPerturbMass ?? null; },
           get envDiff() { return Math.abs(s.z - s.z2); },
           get dragA() { return 0.25; },
-          get dragB() { return 1; },
-          get settled() { return t >= 2.5; }
+          get dragB() { return (p.dragMode || 'offset') === 'equal' ? 0.25 : 1.0; },
+          get settled() { return (s.gapSteps || 0) >= 300; },
+          buildExport() {
+            const dragB = (p.dragMode || 'offset') === 'equal' ? 0.25 : 1.0;
+            return {
+              schema: 'cavedu.gap.v1',
+              build: '2026.12.24',
+              mode: p.dragMode || 'offset',
+              dt: 1 / 120,
+              steps: s.gapSteps || 0,
+              kp: p.kp,
+              kd: p.kd,
+              target: p.target,
+              dragA: 0.25,
+              dragB,
+              mass: p.mass,
+              perturbStep: s.gapPerturbStep ?? null,
+              zA: Number(s.z.toFixed(4)),
+              zB: Number(s.z2.toFixed(4)),
+              targetMinusB: Number((p.target - s.z2).toFixed(4)),
+              envDiff: Number(Math.abs(s.z - s.z2).toFixed(4)),
+              prediction: p.prediction || '',
+              stopReason: s.gapStopReason || ((s.gapSteps || 0) >= 1440 ? 'finished_12s' : 'in_progress')
+            };
+          }
         };
       }
       break;
@@ -331,9 +381,13 @@ function reset() {
     v: 0,
     z2: 0,
     v2: 0,
+    gapSteps: 0,
+    gapAccum: 0,
+    gapStopReason: '',
     gapPerturbCount: 0,
     gapLastPerturbMass: null,
     gapLastPerturbT: null,
+    gapPerturbStep: null,
     history: [],
     queue: [0, 0, 0],
     work: [0, 0, 0],
@@ -1900,11 +1954,11 @@ function tick(dt) {
 
     case 'drone':
     case 'gap': {
-      function integrate(z, v, m, drag) {
+      function integrate(z, v, m, drag, stepDt) {
         const u = clamp(9.81 + p.kp * (p.target - z) - p.kd * v, 0, 35);
         const acc = u / m - 9.81 - drag * v / m;
-        v += acc * dt;
-        z += v * dt;
+        v += acc * stepDt;
+        z += v * stepDt;
         if (z < 0) {
           z = 0;
           v = Math.max(0, v);
@@ -1912,12 +1966,31 @@ function tick(dt) {
         return [z, v];
       }
 
-      [s.z, s.v] = integrate(s.z, s.v, id === 'gap' ? 1 : p.mass, 0.25);
-      [s.z2, s.v2] = integrate(s.z2, s.v2, p.mass, 1);
-
-      if (dt && Math.floor(t * 10) !== Math.floor((t - dt) * 10)) {
-        s.history.push([s.z, s.z2]);
-        if (s.history.length > 240) s.history.shift();
+      if (id === 'gap') {
+        const FIXED_DT = 1 / 120;
+        const dragB = (p.dragMode || 'offset') === 'equal' ? 0.25 : 1.0;
+        s.gapAccum = (s.gapAccum || 0) + dt;
+        while (s.gapAccum >= FIXED_DT && s.gapSteps < 1440) {
+          [s.z, s.v] = integrate(s.z, s.v, 1, 0.25, FIXED_DT);
+          [s.z2, s.v2] = integrate(s.z2, s.v2, p.mass, dragB, FIXED_DT);
+          s.gapSteps++;
+          s.gapAccum -= FIXED_DT;
+          if (s.gapSteps % 12 === 0) {
+            s.history.push([s.z, s.z2]);
+            if (s.history.length > 240) s.history.shift();
+          }
+        }
+        if (s.gapSteps >= 1440 && running) {
+          s.gapStopReason = 'finished_12s';
+          running = false;
+          updateHudState();
+        }
+      } else {
+        [s.z, s.v] = integrate(s.z, s.v, p.mass, 0.25, dt);
+        if (dt && Math.floor(t * 10) !== Math.floor((t - dt) * 10)) {
+          s.history.push([s.z, s.z2]);
+          if (s.history.length > 240) s.history.shift();
+        }
       }
 
       const Y = z => 430 - z * 42;
@@ -1927,6 +2000,17 @@ function tick(dt) {
       line(40, Y(p.target), 760, Y(p.target), '#f59e0b', 1.8);
       g.restore();
       text(46, Y(p.target) - 8, `TARGET ${p.target.toFixed(1)} m`, '#f59e0b', '11px "JetBrains Mono", monospace');
+
+      if (id === 'gap' && s.gapOverlay && s.gapOverlay.length > 1) {
+        g.save();
+        g.setLineDash([4, 4]);
+        for (let i = 1; i < s.gapOverlay.length; i++) {
+          const a = s.gapOverlay[i - 1];
+          const b = s.gapOverlay[i];
+          line(40 + (i - 1) * 3, Y(a[1]), 40 + i * 3, Y(b[1]), 'rgba(148, 163, 184, 0.55)', 1.6);
+        }
+        g.restore();
+      }
 
       for (let i = 1; i < s.history.length; i++) {
         const a = s.history[i - 1];
@@ -1943,14 +2027,19 @@ function tick(dt) {
         ring(740, Y(s.z2), 14, 'rgba(56, 189, 248, 0.3)', 2);
         dot(740, Y(s.z2), 9, '#38bdf8');
         text(46, 464, '● 系統 A（標準參數）', '#a9ec70', '12px "Noto Sans TC", sans-serif');
-        text(200, 464, '● 系統 B（質量／阻力偏移）', '#38bdf8', '12px "Noto Sans TC", sans-serif');
+        text(200, 464, '● 系統 B（質量／阻力）', '#38bdf8', '12px "Noto Sans TC", sans-serif');
+        if (s.gapOverlay) text(380, 464, '--- 疊圖對照 B', '#94a3b8', '12px "Noto Sans TC", sans-serif');
       }
 
       metrics = {
-        '系統 A 高度': s.z.toFixed(2) + ' m',
-        '系統 A 誤差': (p.target - s.z).toFixed(2) + ' m',
+        '系統 A 高度': s.z.toFixed(3) + ' m',
+        '系統 A 誤差': (p.target - s.z).toFixed(3) + ' m',
         ...(id === 'gap'
-          ? { '系統 B 高度': s.z2.toFixed(2) + ' m', '環境差異': Math.abs(s.z - s.z2).toFixed(2) + ' m' }
+          ? {
+              '系統 B 高度': s.z2.toFixed(3) + ' m',
+              '環境差異': Math.abs(s.z - s.z2).toFixed(3) + ' m',
+              '固定步數': `${s.gapSteps} / 1440 (${(s.gapSteps / 120).toFixed(2)}s)`
+            }
           : { '速度': s.v.toFixed(2) + ' m/s' })
       };
       break;
@@ -1988,6 +2077,11 @@ $('export').onclick = () => {
     download(
       'annotations.json',
       new Blob([JSON.stringify({ width: W, height: H, seed: p.seed, annotations }, null, 2)], { type: 'application/json' })
+    );
+  } else if (id === 'gap' && window.__caveduGapState) {
+    download(
+      'gap-run.json',
+      new Blob([JSON.stringify(window.__caveduGapState.buildExport(), null, 2)], { type: 'application/json' })
     );
   } else {
     download(
