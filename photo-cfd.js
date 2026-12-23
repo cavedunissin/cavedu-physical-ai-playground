@@ -48,7 +48,7 @@ try {
   fallbackNote.style.cssText = 'padding:18px;text-align:center;font-family:var(--font-mono);font-size:12.5px;color:#ffd18c;background:rgba(16,36,45,.88);border-radius:12px;margin:12px;';
   fallbackNote.textContent = '3D 預覽停用（未偵測到 WebGL）；已切換 CPU 投影、2D 格點計算與 CSV 匯出';
   $('model')?.append(fallbackNote);
-  setStatus('3D 預覽停用（無 WebGL），仍可計算二維流場與匯出 CSV');
+  setStatus('3D 預覽停用（無 WebGL），仍可計算二維流場與匯出 CSV', 1500);
 }
 
 // Studio lighting & reference floor grid

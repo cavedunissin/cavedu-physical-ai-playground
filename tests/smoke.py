@@ -135,18 +135,18 @@ def check_p0_behaviors(browser, base, disable_webgl=False):
         page.wait_for_selector("#run", timeout=15000)
         page.locator("#run").click(timeout=5000)
         page.wait_for_function(
-            "() => { const t = document.getElementById('status')?.textContent || ''; const m = t.match(/步數\\s*(\\d+)/); return m && Number(m[1]) > 2; }",
-            timeout=8000,
+            "() => { const t = document.getElementById('step-hud')?.textContent || document.getElementById('status')?.textContent || ''; const m = t.match(/(?:STEP|步數)\\s*(\\d+)/); return m && Number(m[1]) > 2; }",
+            timeout=10000,
         )
-        s1 = page.locator("#status").inner_text()
+        s1 = page.locator("#step-hud").inner_text()
         page.wait_for_timeout(400)
-        s2 = page.locator("#status").inner_text()
+        s2 = page.locator("#step-hud").inner_text()
         if s1 == s2:
             failures.append(f"[{mode_name}] photo-cfd.html: step did not advance after #run ({s1})")
         page.locator("#pause").click(timeout=5000)
-        p1 = page.locator("#status").inner_text()
+        p1 = page.locator("#step-hud").inner_text()
         page.wait_for_timeout(400)
-        p2 = page.locator("#status").inner_text()
+        p2 = page.locator("#step-hud").inner_text()
         if p1 != p2:
             failures.append(f"[{mode_name}] photo-cfd.html: step changed while paused ({p1} -> {p2})")
 

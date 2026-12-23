@@ -142,8 +142,8 @@ task main() {
     controls.enableDamping = true;
     controls.target.set(0, 0, 0);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.4));
-    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+    scene.add(new THREE.AmbientLight(0xffffff, 1.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
     keyLight.position.set(200, 320, 220);
     scene.add(keyLight);
     const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.95);
@@ -200,7 +200,7 @@ task main() {
           clone.position.x = (idx - 1) * 240;
           stageRoot.add(clone);
         });
-        camera.position.set(0, 320, 520);
+        camera.position.set(0, 360, 620);
         pill.textContent = '✓ 已同台顯示：RCX 1.0 × NXT × EV3';
       } else if (loadedModels[gen]) {
         stageRoot.add(loadedModels[gen].clone());
