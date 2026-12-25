@@ -862,7 +862,7 @@ function resetToInitialScene() {
   pressureRings.forEach((r) => { r.group.visible = false; });
   mouseHoveringMug = false;
   applyMugHighlight('none', 0);
-  statusMsg.textContent = '已一鍵復原至初始場景與預設馬克杯';
+  statusMsg.textContent = '已一鍵復原至初始場景與預設馬克杯；直接拖曳杯子即可抓取';
 }
 btnDropTest.onclick = () => {
   unlockAudio();
@@ -880,12 +880,13 @@ viewportWrap.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.
 viewportWrap.addEventListener('dragleave', () => dropzone.classList.remove('show'));
 viewportWrap.addEventListener('drop', (e) => { e.preventDefault(); dropzone.classList.remove('show'); handleModel(e.dataTransfer?.files?.[0]); });
 
-// Shift + Left-Mouse Drag & Hover Highlight fallback
+// Direct drag fallback: grab the mug with mouse/touch (no Shift needed);
+// dragging empty space still orbits the camera.
 let mouseHoveringMug = false;
 const raycaster = new THREE.Raycaster(), pNDC = new THREE.Vector2(), dragPlane = new THREE.Plane(), dragHit = new THREE.Vector3();
 canvas.addEventListener('pointerdown', (ev) => {
   unlockAudio();
-  if (!ev.shiftKey || ev.button !== 0) return;
+  if (ev.pointerType === 'mouse' && ev.button !== 0) return;
   const r = canvas.getBoundingClientRect();
   pNDC.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(pNDC, camera);

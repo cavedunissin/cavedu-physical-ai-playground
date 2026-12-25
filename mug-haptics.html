@@ -159,6 +159,18 @@
     .tele-box small { display: block; font-size: 10.5px; color: var(--muted); }
     .tele-box b { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+    .mug-stage #scene { touch-action: none; }
+    .plain-steps { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0; }
+    .plain-steps span { padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--panel); font-size:13px; }
+    .honest-note { margin:10px 0 0; font-size:13px; color:var(--muted); line-height:1.6; }
+    details.advanced summary { cursor:pointer; font-size:13px; color:var(--muted); }
+    @media (max-width: 640px) {
+      .mug-stage { height: 420px; min-height: 340px; }
+      .cam-pip { width: 128px; left: 8px; bottom: 8px; }
+      .hud-top-left { left: 8px; top: 8px; } .hud-top-right { right: 8px; top: 8px; }
+      .hud-pill { font-size: 10.5px; padding: 4px 8px; }
+      .stage-toolbar { padding: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -170,8 +182,10 @@
     <div class="mug-header-row">
       <div>
         <small>PSEUDO-HAPTICS · MEDIAPIPE DUAL-HAND · PHOTO-TO-3D MUG</small>
-        <h2>3D 馬克杯擬真力回饋與雙手追蹤工作室</h2>
-        <p>在瀏覽器利用 Webcam 雙手 21 關節抓取、旋轉與拋接 3D 馬克杯，體驗彈簧阻尼重量感、撞擊微震動、接觸壓力光圈與 Web Audio 陶瓷撞擊聲；也支援上傳照片貼圖或拖曳匯入 `.glb`/`.usdz`（無 Webcam 時按住 <code>Shift</code> + 左鍵拖曳）。</p>
+        <h2>螢幕沒有真的推你的手，怎麼讓你覺得杯子有重量？</h2>
+        <p>抓住 3D 馬克杯拖一拖、放手讓它落下：杯子跟手時的延遲、晃動與陶瓷撞擊聲，會讓大腦自己補上「重量感」。這就是擬真力回饋（pseudo-haptics）——不靠馬達推手，只靠畫面與聲音騙過感覺。可用 Webcam 雙手隔空抓，也可直接用滑鼠或手指拖曳杯子（拖空白處旋轉視角）。</p>
+        <div class="plain-steps"><span>1️⃣ 抓住杯子拖曳</span><span>2️⃣ 調「重量感」滑桿再拖一次</span><span>3️⃣ 放手看延遲、晃動與撞擊聲</span></div>
+        <p class="honest-note">誠實標示：瀏覽器沒有真的對你的手施力。下方「深度」是依手掌在影像中的大小推估、「接觸壓力」是手指進入杯身範圍的代理值、「重量感」是無單位的彈簧阻尼參數（不是公斤），都是教學用示意值，不是感測器量測。</p>
       </div>
     </div>
 
@@ -208,7 +222,7 @@
             <button id="btn-drop-test" class="ghost">💥 測試落下撞擊</button>
             <button id="btn-reset" class="ghost">↺ 復原初始場景</button>
           </div>
-          <span id="status-msg" style="font-size:12px;color:var(--muted)">按住 Shift + 滑鼠左鍵可直接拖曳測試</span>
+          <span id="status-msg" style="font-size:12px;color:var(--muted)">直接拖曳杯子即可抓取（滑鼠／觸控皆可）；拖空白處旋轉視角</span>
         </div>
 
         <input id="input-photo" type="file" accept="image/*" capture="environment" class="sr-only">
@@ -222,38 +236,38 @@
         </div>
 
         <div class="console-section">
-          <label><span class="slider-head"><span>杯子重量（阻尼係數）</span><output id="val-weight">0.55</output></span>
+          <label><span class="slider-head"><span>重量感（無單位阻尼，越大越拖不動）</span><output id="val-weight">0.55</output></span>
             <input id="slider-weight" type="range" min="0.15" max="1.00" step="0.05" value="0.55">
           </label>
           <label><span class="slider-head"><span>撞擊震動強度</span><output id="val-shake">1.00</output></span>
             <input id="slider-shake" type="range" min="0.00" max="2.00" step="0.05" value="1.00">
           </label>
-          <label><span class="slider-head"><span>捏合抓取閾值</span><output id="val-pinch">0.065</output></span>
+          <label><span class="slider-head"><span>捏合抓取閾值（影像正規化距離）</span><output id="val-pinch">0.065</output></span>
             <input id="slider-pinch" type="range" min="0.035" max="0.110" step="0.005" value="0.065">
           </label>
         </div>
 
         <div class="telemetry-grid">
-          <div class="tele-box"><small>手部深度 Z</small><b id="tele-depth">-- m</b></div>
-          <div class="tele-box"><small>捏合距離</small><b id="tele-pinch">--</b></div>
-          <div class="tele-box"><small>指尖接觸壓力</small><b id="tele-pressure">0%</b></div>
+          <div class="tele-box"><small>手部深度 Z（影像推估）</small><b id="tele-depth">-- m</b></div>
+          <div class="tele-box"><small>捏合距離（正規化）</small><b id="tele-pinch">--</b></div>
+          <div class="tele-box"><small>指尖接觸壓力（代理值）</small><b id="tele-pressure">0%</b></div>
           <div class="tele-box"><small>碰撞次數</small><b id="tele-impacts">0</b></div>
         </div>
 
-        <div class="console-section" style="margin-top:12px">
-          <small class="section-label">選填：連接本機 FastAPI GPU 後端（選用）</small>
+        <details class="console-section advanced" style="margin-top:12px">
+          <summary>進階選項：連接本機 FastAPI GPU 後端（不連也能玩）</summary>
           <input id="backend-url" type="text" placeholder="http://127.0.0.1:8000" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#091018;color:var(--fg);font-size:12px">
           <p style="font-size:11.5px;color:var(--muted);margin:6px 0 0;line-height:1.45">
             未填寫或離線時，照片會直接在瀏覽器貼圖成 3D 馬克杯；若需 TripoSR / USD 轉換，可至
             <a href="https://github.com/cavedunissin/mug-pseudo-haptics-studio" target="_blank" rel="noopener noreferrer">mug-pseudo-haptics-studio ↗</a> 啟動全端版本。
           </p>
-        </div>
+        </details>
       </aside>
     </div>
   </main>
 
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="mug-haptics.js?v=1"></script>
+  <script type="module" src="mug-haptics.js?v=2"></script>
   <script src="tech-info.js?v=7" data-lab="mug_haptics"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
