@@ -152,6 +152,9 @@ function shatterMug(origin) {
   mugHp = 0;
   mugRoot.visible = false;
   physState = 'IDLE';
+  // stepPhysics stops running once shattered, so set the HUD here or it
+  // stays stuck on AIRBORNE.
+  hudState.textContent = '💥 SHATTERED · 杯子已摔破（請按復原）';
   grabbingHandId = -1;
   mouseGrab = false;
   applyMugHighlight('none', 0);
@@ -543,6 +546,9 @@ let pinchThreshold = 0.065;
 
 function resetMug() {
   physState = 'IDLE';
+  // stepPhysics stops running once shattered, so set the HUD here or it
+  // stays stuck on AIRBORNE.
+  hudState.textContent = '💥 SHATTERED · 杯子已摔破（請按復原）';
   grabbingHandId = -1;
   mouseGrab = false;
   mugRoot.position.set(0, 0, 0);
