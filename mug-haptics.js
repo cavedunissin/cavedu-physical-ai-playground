@@ -675,7 +675,10 @@ function stepPhysics(dt) {
     if (mugRoot.position.y <= 0) {
       mugRoot.position.y = 0;
       const sp = Math.abs(mugVel.y);
-      if (sp > 0.14) {
+      // One frame of gravity alone is ~0.16 m/s; below 0.35 treat as settled
+      // contact, otherwise the mug micro-bounces forever and the impact
+      // counter runs away while the state never returns to IDLE.
+      if (sp > 0.35) {
         const imp = sp * massFactor;
         triggerShake(imp, shakeIntensity);
         playCeramicImpact(imp);
@@ -696,6 +699,10 @@ function stepPhysics(dt) {
         mugVel.y = 0;
         mugVel.x *= 0.72;
         mugVel.z *= 0.72;
+        if (Math.hypot(mugVel.x, mugVel.z) < 0.05) {
+          mugVel.set(0, 0, 0);
+          physState = 'IDLE';
+        }
       }
     }
     if (Math.abs(mugRoot.position.x) > 0.46) { mugRoot.position.x = Math.sign(mugRoot.position.x) * 0.46; mugVel.x *= -0.45; }
