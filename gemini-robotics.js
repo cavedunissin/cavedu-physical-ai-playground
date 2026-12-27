@@ -282,20 +282,20 @@ const berryMesh = new THREE.Mesh(
   berryGeo,
   new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35, metalness: 0.06 })
 );
-berryMesh.position.y = 0.022;
+berryMesh.position.y = 0.024;
 berryMesh.castShadow = true;
 berryMesh.receiveShadow = true;
 const calyx = new THREE.Mesh(
   new THREE.ConeGeometry(0.015, 0.009, 6),
   new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.55, metalness: 0.05 })
 );
-calyx.position.y = 0.043;
+calyx.position.y = 0.045;
 calyx.rotation.x = Math.PI;
 const stem = new THREE.Mesh(
   new THREE.CylinderGeometry(0.002, 0.0025, 0.010, 8),
   new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 })
 );
-stem.position.y = 0.049;
+stem.position.y = 0.051;
 strawberry.add(berryMesh, calyx, stem);
 propsGroup.add(strawberry);
 
@@ -815,7 +815,7 @@ async function loadSO101() {
 
       if (g.name === 'gripper' || g.name === 'gripperframe') {
         const tip = new THREE.Object3D();
-        tip.position.set(0, -0.008, -0.088);
+        tip.position.set(0.0118, 0, -0.090);
         g.add(tip);
         so101State.gripperTip = tip;
       }
@@ -833,7 +833,7 @@ async function loadSO101() {
       const wf = so101State.joints.get('wrist_roll') || so101State.joints.get('wrist_flex');
       if (wf) {
         const tip = new THREE.Object3D();
-        tip.position.set(0, 0, -0.09);
+        tip.position.set(0.0118, 0, -0.090);
         wf.group.add(tip);
         so101State.gripperTip = tip;
       }
@@ -1388,7 +1388,9 @@ function setEmbodiment(embId, { keepPlan = false, showGate = false } = {}) {
     applyPropLayout(embId, showGate);
     resetRobotPose(embId);
   } else {
-    gateGroup.visible = showGate;
+    clearanceGate.visible = showGate;
+    if (showGate) obstaclePylon.visible = false;
+    else if (embId === 'go2') obstaclePylon.visible = true;
   }
   animateCameraTo(currentView, embId);
 
@@ -1468,9 +1470,9 @@ const SCENARIOS = {
       { t: 0.00, q: [ 0.00, -0.25,  0.45,  0.55, 0.0, 0.95], grip: false },
       { t: 0.20, q: [ 0.42,  0.18,  0.22,  0.75, 0.0, 0.95], grip: false },
       { t: 0.36, q: [ 0.42,  0.58, -0.05,  0.88, 0.0, 0.95], grip: false },
-      { t: 0.46, q: [ 0.42,  0.58, -0.05,  0.88, 0.0, 0.22], grip: true  },
-      { t: 0.62, q: [ 0.00,  0.02,  0.28,  0.70, 0.0, 0.22], grip: true  },
-      { t: 0.80, q: [-0.66,  0.46,  0.02,  0.85, 0.0, 0.22], grip: true  },
+      { t: 0.46, q: [ 0.42,  0.58, -0.05,  0.88, 0.0, 0.36], grip: true  },
+      { t: 0.62, q: [ 0.00,  0.02,  0.28,  0.70, 0.0, 0.36], grip: true  },
+      { t: 0.80, q: [-0.66,  0.46,  0.02,  0.85, 0.0, 0.36], grip: true  },
       { t: 0.90, q: [-0.66,  0.46,  0.02,  0.85, 0.0, 0.95], grip: false },
       { t: 1.00, q: [-0.45, -0.15,  0.40,  0.60, 0.0, 0.95], grip: false }
     ]
@@ -1501,9 +1503,9 @@ const SCENARIOS = {
       { t: 0.00, q: [ 0.00, -0.25,  0.45,  0.55, 0.0, 0.95], grip: false },
       { t: 0.20, q: [-0.14,  0.22,  0.18,  0.76, 0.0, 0.95], grip: false },
       { t: 0.36, q: [-0.14,  0.62, -0.10,  0.90, 0.0, 0.95], grip: false },
-      { t: 0.48, q: [-0.14,  0.62, -0.10,  0.90, 0.0, 0.36], grip: true  },
-      { t: 0.65, q: [ 0.48,  0.04,  0.28,  0.68, 0.0, 0.36], grip: true  },
-      { t: 0.82, q: [ 1.05,  0.48,  0.00,  0.86, 0.0, 0.36], grip: true  },
+      { t: 0.48, q: [-0.14,  0.62, -0.10,  0.90, 0.0, 0.30], grip: true  },
+      { t: 0.65, q: [ 0.48,  0.04,  0.28,  0.68, 0.0, 0.30], grip: true  },
+      { t: 0.82, q: [ 1.05,  0.48,  0.00,  0.86, 0.0, 0.30], grip: true  },
       { t: 0.91, q: [ 1.05,  0.48,  0.00,  0.86, 0.0, 0.95], grip: false },
       { t: 1.00, q: [ 0.72, -0.15,  0.42,  0.60, 0.0, 0.95], grip: false }
     ]
@@ -2053,7 +2055,7 @@ function buildToolCallsForPlan(plan, detections = []) {
       args: plan.embodiment === 'so101'
         ? {
             action: 'grasp_then_release',
-            close_pos: plan.target === 'strawberry' ? 0.36 : 0.22,
+            close_pos: plan.target === 'strawberry' ? 0.30 : 0.36,
             open_pos: 0.95,
             force_limit_n: forceN
           }
@@ -2394,48 +2396,214 @@ const pipelineState = {
   safetyAlertFlash: 0
 };
 
-function buildDynamicSO101Keyframes(baseKfs, targetPos, destPos) {
-  const kfs = baseKfs.map(k => ({ t: k.t, q: k.q.slice(), grip: k.grip }));
-  const pickYaw = clamp(Math.atan2(-targetPos.z, targetPos.x), -2.4, 2.4);
-  const placeYaw = clamp(Math.atan2(-destPos.z, destPos.x), -2.4, 2.4);
-  const midYaw = (pickYaw + placeYaw) * 0.5;
-  const pickR = clamp(Math.hypot(targetPos.x, targetPos.z), 0.14, 0.36);
-  const placeR = clamp(Math.hypot(destPos.x, destPos.z), 0.14, 0.36);
-  const pickReach = (pickR - 0.24) * 1.4;
-  const placeReach = (placeR - 0.24) * 1.4;
+// Grasp geometry measured from the official SO-101 MuJoCo model:
+// fixed-jaw inner face x=-0.0079 (gripper frame); moving-jaw inner face
+// x = 0.0202 - 0.0123*cos(q) + 0.078*sin(q). Close angles below leave
+// ~1-2 mm clearance per side so fingers touch but never penetrate:
+// strawberry (Ø~37 mm at grip height) q=0.30 -> gap 39.4 mm, centre x=0.0118
+// orange cube (42 mm wide)               q=0.36 -> gap 44.1 mm, centre x=0.0141
+const GRASP_SPECS = {
+  strawberry:  { close: 0.30, centerX: 0.0118, height: 0.028 },
+  orange_cube: { close: 0.36, centerX: 0.0141, height: 0.025 }
+};
+const DEST_SURFACE_Y = { green_zone: 0.004, blue_tray: 0.010 };
+const GRIPPER_OPEN = 0.95;
 
-  // Update pick (indices 1,2,3), mid-lift (4), place (5,6), retreat (7)
-  [1, 2, 3].forEach(i => {
-    if (!kfs[i]) return;
-    kfs[i].q[0] = pickYaw;
-    if (i >= 2) kfs[i].q[1] = clamp(kfs[i].q[1] + pickReach, -0.4, 1.15);
-  });
-  if (kfs[4]) kfs[4].q[0] = midYaw;
-  [5, 6].forEach(i => {
-    if (!kfs[i]) return;
-    kfs[i].q[0] = placeYaw;
-    kfs[i].q[1] = clamp(kfs[i].q[1] + placeReach, -0.4, 1.15);
-  });
-  if (kfs[7]) kfs[7].q[0] = placeYaw * 0.75;
-  return kfs;
+const _ikTip = new THREE.Vector3();
+function so101TipWorld(q) {
+  applySO101Joints(q);
+  so101Container.updateWorldMatrix(true, true);
+  so101State.gripperTip.getWorldPosition(_ikTip);
+  return _ikTip;
+}
+
+// Damped least-squares IK over pan/lift/elbow/wrist-flex so the grasp centre
+// (midpoint between the jaws) lands exactly on the placed object, instead of
+// hand-tuned keyframes that mirrored z, overshot radius and sank below table.
+function solveSO101IK(target, seedQ) {
+  const q = seedQ.slice();
+  const limits = [[-1.9, 1.9], [-1.7, 1.7], [-1.65, 1.65], [-1.62, 1.62]];
+  const eps = 1e-4;
+  const lam2 = 0.0004;
+  for (let iter = 0; iter < 60; iter++) {
+    const p0 = so101TipWorld(q).clone();
+    const err = [target.x - p0.x, target.y - p0.y, target.z - p0.z];
+    if (Math.hypot(...err) < 0.0005) break;
+    const J = [[], [], []]; // 3 x 4
+    for (let j = 0; j < 4; j++) {
+      const qq = q.slice();
+      qq[j] += eps;
+      const pj = so101TipWorld(qq);
+      J[0][j] = (pj.x - p0.x) / eps;
+      J[1][j] = (pj.y - p0.y) / eps;
+      J[2][j] = (pj.z - p0.z) / eps;
+    }
+    // A = J*J^T + lam^2 I (3x3), solve A*y = err, dq = J^T*y
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        let sum = r === c ? lam2 : 0;
+        for (let j = 0; j < 4; j++) sum += J[r][j] * J[c][j];
+        A[r][c] = sum;
+      }
+    }
+    const det =
+      A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) -
+      A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) +
+      A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+    if (Math.abs(det) < 1e-12) break;
+    const inv = [
+      [(A[1][1] * A[2][2] - A[1][2] * A[2][1]) / det, (A[0][2] * A[2][1] - A[0][1] * A[2][2]) / det, (A[0][1] * A[1][2] - A[0][2] * A[1][1]) / det],
+      [(A[1][2] * A[2][0] - A[1][0] * A[2][2]) / det, (A[0][0] * A[2][2] - A[0][2] * A[2][0]) / det, (A[0][2] * A[1][0] - A[0][0] * A[1][2]) / det],
+      [(A[1][0] * A[2][1] - A[1][1] * A[2][0]) / det, (A[0][1] * A[2][0] - A[0][0] * A[2][1]) / det, (A[0][0] * A[1][1] - A[0][1] * A[1][0]) / det]
+    ];
+    const y = [0, 1, 2].map(r => inv[r][0] * err[0] + inv[r][1] * err[1] + inv[r][2] * err[2]);
+    for (let j = 0; j < 4; j++) {
+      const dq = clamp(J[0][j] * y[0] + J[1][j] * y[1] + J[2][j] * y[2], -0.25, 0.25);
+      q[j] = clamp(q[j] + dq, limits[j][0], limits[j][1]);
+    }
+  }
+  return q;
+}
+
+function buildDynamicSO101Keyframes(plan, targetPos, destPos) {
+  const spec = GRASP_SPECS[plan.target] || GRASP_SPECS.orange_cube;
+  const surfaceY = DEST_SURFACE_Y[plan.destination] ?? 0;
+  const home = [0, -0.25, 0.45, 0.55, 0, GRIPPER_OPEN];
+  const pickSeed = [Math.atan2(targetPos.z, targetPos.x), 0.35, 0.05, 1.05, 0, GRIPPER_OPEN];
+  const placeSeed = [Math.atan2(destPos.z, destPos.x), 0.35, 0.05, 1.05, 0, GRIPPER_OPEN];
+  const at = (pos, y) => new THREE.Vector3(pos.x, y, pos.z);
+
+  if (so101State.gripperTip) so101State.gripperTip.position.set(spec.centerX, 0, -0.090);
+  let pick, approachPick, lift, place, approachPlace;
+  if (so101State.loaded && so101State.gripperTip) {
+    pick = solveSO101IK(at(targetPos, spec.height), pickSeed);
+    approachPick = solveSO101IK(at(targetPos, spec.height + 0.085), pick);
+    lift = solveSO101IK(at(targetPos, spec.height + 0.11), pick);
+    place = solveSO101IK(at(destPos, surfaceY + spec.height), placeSeed);
+    approachPlace = solveSO101IK(at(destPos, surfaceY + spec.height + 0.085), place);
+    applySO101Joints(so101State.q); // restore visible pose after planning
+  } else {
+    pick = pickSeed; approachPick = pickSeed; lift = pickSeed;
+    place = placeSeed; approachPlace = placeSeed;
+  }
+  const withGrip = (q, gripQ) => [...q.slice(0, 5), gripQ];
+  const kfs = [
+    { t: 0.00, q: home, grip: false },
+    { t: 0.14, q: withGrip(approachPick, GRIPPER_OPEN), grip: false },
+    { t: 0.30, q: withGrip(pick, GRIPPER_OPEN), grip: false },
+    { t: 0.42, q: withGrip(pick, spec.close), grip: true },
+    { t: 0.56, q: withGrip(lift, spec.close), grip: true },
+    { t: 0.72, q: withGrip(approachPlace, spec.close), grip: true },
+    { t: 0.84, q: withGrip(place, spec.close), grip: true },
+    { t: 0.92, q: withGrip(place, GRIPPER_OPEN), grip: false },
+    { t: 1.00, q: withGrip(approachPlace, GRIPPER_OPEN), grip: false }
+  ];
+  const waypoints = [
+    [targetPos.x, spec.height + 0.085, targetPos.z],
+    [targetPos.x, spec.height, targetPos.z],
+    [targetPos.x, spec.height + 0.11, targetPos.z],
+    [destPos.x, surfaceY + spec.height + 0.085, destPos.z],
+    [destPos.x, surfaceY + spec.height, destPos.z]
+  ];
+  return { kfs, waypoints, placePos: { x: destPos.x, y: surfaceY, z: destPos.z }, graspHeight: spec.height };
+}
+
+// Plan Go2 route from the CURRENT placed obstacle/gate + destination,
+// so dragging or randomising first actually changes the path.
+function buildGo2Waypoints(plan) {
+  const start = { x: -0.62, z: 0.10 };
+  const destObj = SCENE_OBJECTS.green_zone.obj.position;
+  const dest = { x: destObj.x, z: destObj.z };
+  if (plan.go2Mode === 'crouch') {
+    const gate = { x: clearanceGate.position.x, z: clearanceGate.position.z };
+    plan.gatePos = gate;
+    plan.steps[0] = `01 視覺感知：偵測限高門框 (${gate.x.toFixed(2)}, ${gate.z.toFixed(2)}) 與終點 (${dest.x.toFixed(2)}, ${dest.z.toFixed(2)})`;
+    plan.steps[2] = '03 動作區塊：依目前擺放規劃「接近門框 → 壓低穿越 → 出口恢復站立 → 終點」路徑';
+    return [
+      [start.x, 0.30, start.z],
+      [gate.x - 0.42, 0.18, gate.z],
+      [gate.x, 0.175, gate.z],
+      [gate.x + 0.42, 0.18, gate.z],
+      [dest.x, 0.30, dest.z]
+    ];
+  }
+  const obsObj = SCENE_OBJECTS.obstacle.obj.position;
+  const obs = { x: obsObj.x, z: obsObj.z };
+  plan.steps[0] = `01 視覺感知：偵測障礙物 (${obs.x.toFixed(2)}, ${obs.z.toFixed(2)}) 與終點 (${dest.x.toFixed(2)}, ${dest.z.toFixed(2)})`;
+  const dx = dest.x - start.x;
+  const dz = dest.z - start.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const dir = { x: dx / len, z: dz / len };
+  const perp = { x: -dir.z, z: dir.x };
+  const rel = { x: obs.x - start.x, z: obs.z - start.z };
+  const along = rel.x * dir.x + rel.z * dir.z;
+  const lateral = rel.x * perp.x + rel.z * perp.z;
+  if (along < 0.1 || along > len - 0.1 || Math.abs(lateral) > 0.42) {
+    plan.steps[2] = '03 動作區塊：障礙物不在直達路徑上，規劃直達終點的 Trot 步態路徑';
+    return [
+      [start.x, 0.04, start.z],
+      [(start.x + dest.x) / 2, 0.04, (start.z + dest.z) / 2],
+      [dest.x, 0.04, dest.z]
+    ];
+  }
+  const clearance = 0.36;
+  let best = null;
+  for (const side of [1, -1]) {
+    const p1 = { x: obs.x - dir.x * 0.22 + perp.x * side * clearance, z: obs.z - dir.z * 0.22 + perp.z * side * clearance };
+    const p2 = { x: obs.x + dir.x * 0.22 + perp.x * side * clearance, z: obs.z + dir.z * 0.22 + perp.z * side * clearance };
+    const penalty = Math.max(0, Math.abs(p1.z) - 0.8) + Math.max(0, Math.abs(p2.z) - 0.8);
+    const score = penalty * 10 + Math.hypot(p1.x - start.x, p1.z - start.z) + Math.hypot(dest.x - p2.x, dest.z - p2.z);
+    if (!best || score < best.score) best = { p1, p2, score, side };
+  }
+  plan.steps[2] = `03 動作區塊：依目前擺放規劃${best.side > 0 ? '左' : '右'}側繞行路徑（淨空 ${clearance.toFixed(2)} m）`;
+  return [
+    [start.x, 0.04, start.z],
+    [best.p1.x, 0.04, best.p1.z],
+    [best.p2.x, 0.04, best.p2.z],
+    [dest.x, 0.04, dest.z]
+  ];
+}
+
+function buildDuckWaypoints(plan) {
+  const targetObj = (SCENE_OBJECTS[plan.target] || SCENE_OBJECTS.orange_cube).obj.position;
+  const start = { x: -0.18, z: 0 };
+  const dx = targetObj.x - start.x;
+  const dz = targetObj.z - start.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const end = { x: targetObj.x - (dx / len) * 0.13, z: targetObj.z - (dz / len) * 0.13 };
+  plan.steps[0] = `01 視覺感知：定位互動目標 ${plan.target} (${targetObj.x.toFixed(2)}, ${targetObj.z.toFixed(2)})`;
+  plan.steps[2] = '03 動作區塊：依目前擺放規劃轉向、點頭與前進至目標前方的路徑';
+  return [0, 0.35, 0.7, 1].map(f => [
+    start.x + (end.x - start.x) * f,
+    0.02,
+    start.z + (end.z - start.z) * f
+  ]);
 }
 
 function startPlanExecution(plan, sourceLabel = 'BUILT-IN ER') {
   const showGate = Boolean(plan.showGate);
-  const switchedRobot = plan.embodiment !== activeEmbodiment;
-  setEmbodiment(plan.embodiment, { keepPlan: !switchedRobot, showGate });
+  // Execution must honour the user's current placement: switch robot and
+  // reset only the robot pose, never reset prop positions here.
+  setEmbodiment(plan.embodiment, { keepPlan: true, showGate });
+  resetRobotPose(plan.embodiment);
 
-  // Clone plan & dynamically retarget SO-101 keyframes & waypoints to current dragged prop positions!
+  // Clone plan & plan from current placed positions (dragged / randomised).
   const activePlan = { ...plan, steps: (plan.steps || []).slice() };
   const tObj = SCENE_OBJECTS[activePlan.target]?.obj;
   const dObj = SCENE_OBJECTS[activePlan.destination]?.obj;
-  if (activePlan.embodiment === 'so101' && tObj && dObj) {
-    activePlan.so101Keyframes = buildDynamicSO101Keyframes(
-      activePlan.so101Keyframes || SCENARIOS.cube_to_blue.so101Keyframes,
-      tObj.position,
-      dObj.position
-    );
+  if (activePlan.safety_ok && activePlan.embodiment === 'so101' && tObj && dObj && GRASP_SPECS[activePlan.target]) {
+    const built = buildDynamicSO101Keyframes(activePlan, tObj.position, dObj.position);
+    activePlan.so101Keyframes = built.kfs;
+    activePlan.waypoints = built.waypoints;
+    activePlan.placePos = built.placePos;
+    activePlan.graspHeight = built.graspHeight;
     activePlan.steps[0] = `01 視覺感知：即時鎖定 ${activePlan.target} (${tObj.position.x.toFixed(2)}, ${tObj.position.z.toFixed(2)}) → ${activePlan.destination} (${dObj.position.x.toFixed(2)}, ${dObj.position.z.toFixed(2)})`;
+    activePlan.steps[2] = '03 動作區塊：IK 對準夾爪中心，閉合間隙貼住物體表面不穿模';
+  } else if (activePlan.safety_ok && activePlan.embodiment === 'go2') {
+    activePlan.waypoints = buildGo2Waypoints(activePlan);
+  } else if (activePlan.safety_ok && activePlan.embodiment === 'microduck') {
+    activePlan.waypoints = buildDuckWaypoints(activePlan);
   }
 
   pipelineState.active = true;
@@ -2599,22 +2767,35 @@ function executeEmbodimentMotion(plan, u, dt) {
         break;
       }
     }
+    const segIdx = kfs.indexOf(k0);
     const segT = k1.t > k0.t ? smoothstep((u - k0.t) / (k1.t - k0.t)) : 1;
     for (let j = 0; j < 6; j++) {
       so101State.q[j] = lerp(k0.q[j], k1.q[j], segT);
     }
     if (so101State.loaded) applySO101Joints(so101State.q);
 
-    // Move grabbed object cleanly from target to destination
+    // Object follows the grasp centre between the jaws; release blends
+    // onto the destination surface instead of teleporting.
     const targetEntry = SCENE_OBJECTS[plan.target];
     const destEntry = SCENE_OBJECTS[plan.destination];
-    if (targetEntry && destEntry && (plan.target === 'orange_cube' || plan.target === 'strawberry')) {
-      if (k0.grip && k1.grip && so101State.gripperTip) {
+    if (targetEntry && destEntry && GRASP_SPECS[plan.target]) {
+      const placePos = plan.placePos || { x: destEntry.obj.position.x, y: 0.010, z: destEntry.obj.position.z };
+      const graspHeight = plan.graspHeight ?? GRASP_SPECS[plan.target].height;
+      if (so101State.gripperTip && (k0.grip || segIdx >= 6)) {
         so101Container.updateWorldMatrix(true, true);
         so101State.gripperTip.getWorldPosition(_tipWorld);
-        targetEntry.obj.position.set(_tipWorld.x, Math.max(0.008, _tipWorld.y - 0.018), _tipWorld.z);
-      } else if (u >= 0.86) {
-        targetEntry.obj.position.set(destEntry.obj.position.x, 0.010, destEntry.obj.position.z);
+        const attach = { x: _tipWorld.x, y: Math.max(placePos.y, _tipWorld.y - graspHeight), z: _tipWorld.z };
+        if (k0.grip && k1.grip) {
+          targetEntry.obj.position.set(attach.x, attach.y, attach.z);
+        } else if (k0.grip && !k1.grip) {
+          targetEntry.obj.position.set(
+            lerp(attach.x, placePos.x, segT),
+            lerp(attach.y, placePos.y, segT),
+            lerp(attach.z, placePos.z, segT)
+          );
+        } else if (segIdx >= 7) {
+          targetEntry.obj.position.set(placePos.x, placePos.y, placePos.z);
+        }
       }
     }
     return;
@@ -2636,9 +2817,10 @@ function executeEmbodimentMotion(plan, u, dt) {
     go2State.speed = u < 0.96 ? 0.52 : 0;
 
     if (plan.go2Mode === 'crouch') {
-      // Crouch smoothly when passing x in [-0.38, 0.38]
-      const underGate = Math.abs(pos.x - 0.02) < 0.36;
-      const targetH = underGate ? 0.175 : 0.30;
+      // Crouch while near the placed gate, stand back up after exiting.
+      const gate = plan.gatePos || { x: clearanceGate.position.x, z: clearanceGate.position.z };
+      const nearGate = Math.hypot(pos.x - gate.x, pos.z - gate.z) < 0.38;
+      const targetH = nearGate ? 0.175 : 0.30;
       go2State.height += (targetH - go2State.height) * Math.min(1, dt * 7);
     } else {
       go2State.height += (0.30 - go2State.height) * Math.min(1, dt * 6);
@@ -2730,11 +2912,42 @@ async function runEmbodiedReasoning(forcedScenarioKey = null) {
 }
 
 // =========================================================================
+// Scenario setup: click a scenario to place objects first, then press
+// 執行具身推理 to plan from the current placement and execute.
+// =========================================================================
+let selectedScenarioKey = 'cube_to_blue';
+let scenarioSetupPending = false;
+const SETUP_HINTS = {
+  cube_to_blue: '擺放階段：拖曳橘色方塊與藍色托盤（或按🎲隨機擺放），擺好後按「執行具身推理」才規劃夾取路徑。',
+  berry_to_green: '擺放階段：拖曳草莓與綠色安全區（或按🎲隨機擺放），擺好後按「執行具身推理」才規劃輕柔夾取路徑。',
+  go2_avoid: '擺放階段：拖曳障礙物與綠色終點（或按🎲隨機擺放），擺好後按「執行具身推理」才規劃繞行路徑。',
+  go2_crouch: '擺放階段：拖曳限高門框（障礙）與綠色終點（終點請放在門框右側），或按🎲隨機擺放；擺好後按「執行具身推理」才規劃穿越路徑。',
+  duck_greet: '擺放階段：拖曳橘色方塊（或按🎲隨機擺放），擺好後按「執行具身推理」MicroDuck 才轉向打招呼並前進。',
+  safety_guard: '安全測試：按「執行具身推理」看 Decision-2 如何攔截超出工作空間的指令。'
+};
+function setupScenario(key) {
+  const sc = SCENARIOS[key];
+  if (!sc) return;
+  selectedScenarioKey = key;
+  scenarioSetupPending = true;
+  pipelineState.active = false;
+  pipelineState.plan = null;
+  pipelineState.stage = -1;
+  setEmbodiment(sc.embodiment, { keepPlan: false, showGate: Boolean(sc.showGate) });
+  document.querySelectorAll('.scenario-chip').forEach(c => c.classList.toggle('is-active', c.dataset.scenario === key));
+  if (promptInput) promptInput.value = sc.prompt;
+  renderSdkSnippet();
+  if (stageHud) stageHud.textContent = 'SETUP · 先擺放，再執行';
+  if (statusEl) statusEl.textContent = SETUP_HINTS[key] || '擺放階段：拖曳物體後按「執行具身推理」。';
+}
+
+// =========================================================================
 // UI Event Listeners
 // =========================================================================
 document.querySelectorAll('.emb-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     pipelineState.active = false;
+    scenarioSetupPending = false;
     setEmbodiment(btn.dataset.emb);
   });
 });
@@ -2799,19 +3012,21 @@ if (promptInput) {
 }
 
 document.querySelectorAll('.scenario-chip').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const key = btn.dataset.scenario;
-    const sc = SCENARIOS[key];
-    if (!sc) return;
-    document.querySelectorAll('.scenario-chip').forEach(c => c.classList.toggle('is-active', c === btn));
-    if (promptInput) promptInput.value = sc.prompt;
-    renderSdkSnippet();
-    runEmbodiedReasoning(key);
-  });
+  btn.addEventListener('click', () => setupScenario(btn.dataset.scenario));
 });
 
 if (runBtn) {
-  runBtn.addEventListener('click', () => runEmbodiedReasoning(null));
+  runBtn.addEventListener('click', () => {
+    const apiKey = apiKeyInput ? apiKeyInput.value.trim() : '';
+    const promptUnchanged = promptInput && promptInput.value.trim() === SCENARIOS[selectedScenarioKey].prompt;
+    if (scenarioSetupPending && promptUnchanged && !apiKey) {
+      scenarioSetupPending = false;
+      runEmbodiedReasoning(selectedScenarioKey);
+    } else {
+      scenarioSetupPending = false;
+      runEmbodiedReasoning(null);
+    }
+  });
 }
 
 if (resetBtn) {
@@ -2820,6 +3035,7 @@ if (resetBtn) {
     pipelineState.plan = null;
     pipelineState.stage = -1;
     pipelineState.safetyAlertFlash = 0;
+    scenarioSetupPending = false;
     setEmbodiment(activeEmbodiment);
     sparkData = null;
     drawSparkline(0);
@@ -2834,17 +3050,48 @@ if (resetBtn) {
 const randBtn = $('randomize-props');
 if (randBtn) {
   randBtn.addEventListener('click', () => {
-    const spread = activeEmbodiment === 'go2' ? 0.55 : activeEmbodiment === 'microduck' ? 0.24 : 0.19;
-    const keys = Object.keys(SCENE_OBJECTS);
-    keys.forEach((k, idx) => {
-      const entry = SCENE_OBJECTS[k];
-      if (!entry?.obj) return;
-      const angle = (idx / keys.length) * Math.PI * 2 + Math.random() * 0.7;
-      const r = spread * (0.45 + Math.random() * 0.55);
-      entry.obj.position.x = Math.cos(angle) * r;
-      entry.obj.position.z = Math.sin(angle) * r;
-    });
-    if (statusEl) statusEl.textContent = '已隨機重排桌面物體（亦可直接用滑鼠拖拉物體！）';
+    const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
+    const key = scenarioSetupPending ? selectedScenarioKey : null;
+    if (key === 'go2_crouch') {
+      clearanceGate.position.x = rnd(-0.15, 0.25);
+      clearanceGate.position.z = rnd(-0.25, 0.25);
+      const gz = SCENE_OBJECTS.green_zone.obj;
+      gz.position.x = Math.min(0.85, clearanceGate.position.x + rnd(0.38, 0.58));
+      gz.position.z = clamp(clearanceGate.position.z + rnd(-0.3, 0.3), -0.55, 0.55);
+    } else if (key === 'go2_avoid' || activeEmbodiment === 'go2') {
+      const obs = SCENE_OBJECTS.obstacle.obj;
+      const gz = SCENE_OBJECTS.green_zone.obj;
+      for (let i = 0; i < 20; i++) {
+        obs.position.x = rnd(-0.1, 0.35);
+        obs.position.z = rnd(-0.35, 0.35);
+        gz.position.x = rnd(0.45, 0.8);
+        gz.position.z = rnd(-0.45, 0.45);
+        if (Math.hypot(obs.position.x - gz.position.x, obs.position.z - gz.position.z) > 0.45) break;
+      }
+    } else if (key === 'duck_greet' || activeEmbodiment === 'microduck') {
+      const cube = SCENE_OBJECTS.orange_cube.obj;
+      cube.position.x = rnd(0.15, 0.4);
+      cube.position.z = rnd(-0.25, 0.25);
+    } else {
+      // SO-101: keep target/destination inside the reachable annulus.
+      const placeInReach = (obj) => {
+        const ang = rnd(-1.05, 1.05);
+        const r = rnd(0.19, 0.31);
+        obj.position.x = Math.cos(ang) * r;
+        obj.position.z = Math.sin(ang) * r;
+      };
+      const sc = SCENARIOS[key] || SCENARIOS.cube_to_blue;
+      const tObj = SCENE_OBJECTS[sc.target]?.obj;
+      const dObj = SCENE_OBJECTS[sc.destination]?.obj;
+      if (tObj) placeInReach(tObj);
+      if (dObj) {
+        for (let i = 0; i < 20; i++) {
+          placeInReach(dObj);
+          if (!tObj || Math.hypot(tObj.position.x - dObj.position.x, tObj.position.z - dObj.position.z) > 0.16) break;
+        }
+      }
+    }
+    if (statusEl) statusEl.textContent = '已隨機擺放（亦可直接拖拉物體），擺好後按「執行具身推理」規劃路徑。';
   });
 }
 
@@ -2856,8 +3103,13 @@ if (randBtn) {
   let draggedObj = null;
   let draggedBaseY = 0;
 
+  const getDragRoots = () => {
+    const roots = Object.values(SCENE_OBJECTS).map(v => v?.obj).filter(o => o && o.visible);
+    if (clearanceGate.visible) roots.push(clearanceGate);
+    return roots;
+  };
   const getSceneObjRoot = (hitObj) => {
-    const roots = Object.values(SCENE_OBJECTS).map(v => v?.obj).filter(Boolean);
+    const roots = getDragRoots();
     let cur = hitObj;
     while (cur) {
       if (roots.includes(cur)) return cur;
@@ -2871,8 +3123,7 @@ if (randBtn) {
     const rect = canvas.getBoundingClientRect();
     dragNdc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     dragRay.setFromCamera(dragNdc, camera);
-    const roots = Object.values(SCENE_OBJECTS).map(v => v?.obj).filter(Boolean);
-    const hits = dragRay.intersectObjects(roots, true);
+    const hits = dragRay.intersectObjects(getDragRoots(), true);
     if (hits.length > 0) {
       const root = getSceneObjRoot(hits[0].object);
       if (root) {
@@ -2891,9 +3142,14 @@ if (randBtn) {
     dragNdc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     dragRay.setFromCamera(dragNdc, camera);
     if (dragRay.ray.intersectPlane(dragPlane, hitPt)) {
-      const maxR = activeEmbodiment === 'go2' ? 0.95 : 0.36;
-      draggedObj.position.x = Math.max(-maxR, Math.min(maxR, hitPt.x));
-      draggedObj.position.z = Math.max(-maxR, Math.min(maxR, hitPt.z));
+      if (draggedObj === clearanceGate) {
+        draggedObj.position.x = clamp(hitPt.x, -0.35, 0.45);
+        draggedObj.position.z = clamp(hitPt.z, -0.45, 0.45);
+      } else {
+        const maxR = activeEmbodiment === 'go2' ? 0.95 : 0.36;
+        draggedObj.position.x = Math.max(-maxR, Math.min(maxR, hitPt.x));
+        draggedObj.position.z = Math.max(-maxR, Math.min(maxR, hitPt.z));
+      }
       draggedObj.position.y = draggedBaseY;
     }
   });
