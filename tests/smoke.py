@@ -64,6 +64,8 @@ STANDALONE_PAGES = [
     ("jetbot-race.html", "#btn-auto"),
     ("sensor-fusion.html", "#sf-canvas"),
     ("groot-dual.html", "#btn-add-obs"),
+    ("gemini-live-commander.html", "#btn-barge"),
+    ("genie4-world.html", "#btn-world-setup"),
     ("robotics-timeline.html", "main"),
     ("gripper-prompt.html", "#btnRun"),
     ("rcx-easter-egg.html", "#rcx-screen"),

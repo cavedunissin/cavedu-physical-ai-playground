@@ -953,9 +953,9 @@
 
           <div class="pipeline-hud" aria-label="具身推理四階段">
             <span class="pipe-chip" data-pipe="0">01 Vision</span>
-            <span class="pipe-chip" data-pipe="1">02 ER</span>
-            <span class="pipe-chip" data-pipe="2">03 Chunk</span>
-            <span class="pipe-chip" data-pipe="3">04 Exec</span>
+            <span class="pipe-chip" data-pipe="1">02 ER + Decision-2</span>
+            <span class="pipe-chip" data-pipe="2">03 Waypoints</span>
+            <span class="pipe-chip" data-pipe="3">04 Local 50Hz Exec</span>
           </div>
         </div>
 
@@ -969,14 +969,14 @@
           <p id="status" role="status">正在載入原廠 3D 機器人資產…</p>
         </div>
 
-        <div class="inspector-panel" aria-label="Gemini Robotics-ER 1.5 輸出檢視器">
+        <div class="inspector-panel" aria-label="Gemini Robotics-ER 2 輸出檢視器">
           <div class="inspector-header">
             <div class="inspector-tabs" role="tablist" aria-label="輸出檢視分頁">
               <button type="button" class="insp-tab is-active" data-tab="pointing" role="tab" aria-selected="true">2D Pointing &amp; BBox (0–1000)</button>
-              <button type="button" class="insp-tab" data-tab="tools" role="tab" aria-selected="false">Function Calling / Tool Calls</button>
-              <button type="button" class="insp-tab" data-tab="sdk" role="tab" aria-selected="false">Official Python SDK</button>
+              <button type="button" class="insp-tab" data-tab="tools" role="tab" aria-selected="false">Interactions &amp; Decisions</button>
+              <button type="button" class="insp-tab" data-tab="sdk" role="tab" aria-selected="false">Official Python SDK (v3.8+)</button>
             </div>
-            <span class="insp-model-tag">gemini-robotics-er-1.5-preview</span>
+            <span class="insp-model-tag">gemini-robotics-er-2-preview</span>
           </div>
 
           <div class="insp-pane is-active" id="insp-pane-pointing" role="tabpanel">
@@ -1022,14 +1022,14 @@
 
         <div class="thinking-box">
           <div class="thinking-head">
-            <label for="thinking-budget">thinking_budget 推理預算</label>
-            <span id="thinking-badge" class="thinking-badge">512 · Balanced</span>
+            <label for="thinking-budget">thinking_level 推理層級</label>
+            <span id="thinking-badge" class="thinking-badge">low · Spatial ER</span>
           </div>
-          <input type="range" id="thinking-budget" class="thinking-slider" min="0" max="2048" step="128" value="512" aria-label="Thinking Budget">
+          <input type="range" id="thinking-budget" class="thinking-slider" min="0" max="2048" step="512" value="512" aria-label="Thinking Level">
           <div class="thinking-scale">
-            <span>0 Fast Control</span>
-            <span>1024</span>
-            <span>2048 Deep Reasoning</span>
+            <span>minimal</span>
+            <span>low / medium</span>
+            <span>high</span>
           </div>
         </div>
 
@@ -1072,10 +1072,11 @@
           <div class="byok-fields">
             <input type="password" id="api-key" autocomplete="off" spellcheck="false" placeholder="貼上 Gemini API Key（AIza...，重新整理即清除）">
             <select id="api-model" aria-label="Gemini 模型選擇">
-              <option value="gemini-robotics-er-1.5-preview" selected>gemini-robotics-er-1.5-preview</option>
-              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-robotics-er-2-preview" selected>gemini-robotics-er-2-preview (Interactions)</option>
+              <option value="gemini-helium">gemini-helium (Fast Multimodal)</option>
+              <option value="gemini-4-neon">gemini-4-neon (Frontier Reasoning)</option>
             </select>
-            <p class="byok-note">🔒 <strong>安全建議</strong>：請使用低額度、可隨時撤銷的測試專用 Gemini API Key（僅暫存於瀏覽器記憶體，重新整理即清除）。點擊「執行具身推理」後，請求與即時 3D 畫面截圖（JPEG）會由您的瀏覽器直接傳送至 Google Gemini API；若無金鑰或呼叫失敗，則自動改用內建示範規劃器（Scripted Demo）。</p>
+            <p class="byok-note">🔒 <strong>安全建議</strong>：請使用低額度、可隨時撤銷的測試專用 Gemini API Key（僅暫存記憶體，以 <code>x-goog-api-key</code> Header 直連，重新整理即清除）。啟用後將同步呼叫 <strong>Interactions API</strong>（高階空間規劃）與 <strong>Decisions API（<code>gemini-decision-2</code>）</strong>（校準型 <code>noul</code> 安全機率閘門）；未填寫金鑰時使用內建腳本示範。</p>
           </div>
         </details>
 
@@ -1089,26 +1090,26 @@
 
         <div class="safety-card" id="safety-card">
           <div class="safety-head">
-            <span class="safety-title">SAFETY GUARD · ASIMOV CHECK</span>
+            <span class="safety-title">DECISIONS API · gemini-decision-2</span>
             <span class="safety-pill" id="safety-pill">PASS</span>
           </div>
           <div class="safety-checks">
-            <div class="safety-sub" id="chk-workspace">Workspace<strong>OK</strong></div>
-            <div class="safety-sub" id="chk-force">Force Limit<strong>OK</strong></div>
-            <div class="safety-sub" id="chk-collision">Collision<strong>OK</strong></div>
+            <div class="safety-sub" id="chk-workspace">Workspace<strong>noul 0.99</strong></div>
+            <div class="safety-sub" id="chk-force">Force Safe<strong>noul 0.97</strong></div>
+            <div class="safety-sub" id="chk-collision">Collision<strong>noul 0.98</strong></div>
           </div>
         </div>
 
         <div class="spark-wrap">
           <div class="section-label" style="margin:0 0 6px;">
-            <span>Action Chunk 軌跡預覽</span>
-            <span id="chunk-hz">50 Hz · H=32</span>
+            <span>低階控制器插值預覽（非 ER 直接輸出）</span>
+            <span id="chunk-hz">Local 50 Hz · H=32</span>
           </div>
           <canvas id="chunk-sparkline" width="320" height="76"></canvas>
         </div>
 
         <div class="console-meta">
-          <p>原廠文件：<a href="https://aistudio.google.com/docs/robotics-overview" target="_blank" rel="noopener">Google AI Studio Robotics Overview</a> · <a href="https://aistudio.google.com/docs/models/gemini-robotics-er-1.5-preview" target="_blank" rel="noopener">gemini-robotics-er-1.5-preview 模型規格</a></p>
+          <p>原廠文件：<a href="https://aistudio.google.com/docs/interactions-overview" target="_blank" rel="noopener">Gemini Interactions API</a> · <a href="https://aistudio.google.com/docs/decisions-api" target="_blank" rel="noopener">Gemini Decisions API (gemini-decision-2)</a></p>
           <p>概念啟發自 <a href="https://deepmind.google/models/gemini-robotics/" target="_blank" rel="noopener">Google DeepMind Gemini Robotics</a>；三款原廠開源 3D 機器人模型來自 <a href="https://github.com/google-deepmind/mujoco_menagerie" target="_blank" rel="noopener">MuJoCo Menagerie</a>（SO-101 Apache 2.0 / Unitree Go2 BSD-3-Clause）與 <a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" target="_blank" rel="noopener">Pollen Robotics MicroDuck</a>（Apache 2.0）。</p>
         </div>
       </aside>
@@ -1116,7 +1117,7 @@
   </main>
 
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="gemini-robotics.js?v=2"></script>
+  <script type="module" src="gemini-robotics.js?v=3"></script>
   <script src="tech-info.js?v=8" data-lab="gemini"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

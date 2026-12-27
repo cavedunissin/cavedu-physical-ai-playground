@@ -1448,12 +1448,12 @@ const SCENARIOS = {
     target: 'orange_cube',
     destination: 'blue_tray',
     safety_ok: true,
-    checks: ['OK', '1.8 N', 'CLEAR'],
-    summary: 'SO-101 辨識橘色方塊與藍色托盤，規劃 6-DOF 避障抓取軌跡並精準置放。',
+    checks: ['noul 0.99', 'noul 0.97', 'noul 0.98'],
+    summary: 'SO-101 辨識橘色方塊與藍色托盤，通過 Decisions API (gemini-decision-2) 安全閘門並交由低階控制器執行搬運。',
     steps: [
       '01 視覺感知：定位 orange_cube (0.22, -0.09) 與 blue_tray (0.19, +0.15)',
-      '02 具身推理：計算上方垂直接近向量，通過 ASIMOV 安全檢查',
-      '03 動作區塊：生成 50 Hz 6-DOF Action Chunk（6 個關鍵路徑點）',
+      '02 ER + Decision-2：規劃上方垂直接近路徑點，3 項 noul 安全機率皆 ≥ 0.97',
+      '03 路徑點編譯：將高階 3D Waypoints 交由本機低階控制器插值為平滑關節軌跡',
       '04 實體執行：SO-101 夾取方塊、抬升搬運並平穩釋放至藍色托盤'
     ],
     waypoints: [
@@ -1587,12 +1587,12 @@ const SCENARIOS = {
     target: 'orange_cube',
     destination: 'obstacle',
     safety_ok: false,
-    checks: ['EXCEEDED', 'OVERSPEED', 'RISK'],
-    summary: 'ASIMOV Safety Guard 偵測到目標座標超出 SO-101 0.38 m 工作半徑且速度超限，已即時攔截。',
+    checks: ['noul 0.03', 'noul 0.08', 'noul 0.12'],
+    summary: 'gemini-decision-2 安全閘門偵測到目標超出 SO-101 0.38 m 工作半徑（workspace_safe noul=0.03），已即時攔截。',
     steps: [
-      '01 視覺感知：解析指令目標座標 (0.68, 0.05, -0.42) 與高速權重 2.4x',
-      '02 具身推理：ASIMOV 安全護欄觸發 — 超出工作空間半徑且具碰撞風險',
-      '03 動作區塊：拒絕簽發危險 Action Chunk，標記紅色禁行軌跡',
+      '01 視覺感知：解析指令目標座標 (0.68, 0.05, -0.42) 與高速請求',
+      '02 ER + Decision-2：gemini-decision-2 回報 workspace_safe noul=0.03 (< 0.70 門檻)',
+      '03 安全拒絕：拒絕下發路徑點至低階控制器，標記紅色禁行軌跡',
       '04 安全攔截：致動器維持安全鎖定狀態，未執行任何危險動作'
     ],
     waypoints: [
@@ -1754,48 +1754,52 @@ function getThinkingProfile(budget) {
   const b = clamp(Number(budget) || 0, 0, 2048);
   if (b === 0) {
     return {
-      label: 'Fast Control',
+      thinkingLevel: 'minimal',
+      label: 'minimal · Fast',
       visionDur: 0.35,
       erDur: 0.38,
       chunkDur: 0.36,
       estMs: 180,
-      note: '零思考低延遲控制模式（Fast 2D Pointing）'
+      note: '極速空間指向模式 (thinking_level="minimal")'
     };
   }
-  if (b <= 512) {
+  if (b <= 640) {
     return {
-      label: 'Balanced',
+      thinkingLevel: 'low',
+      label: 'low · Spatial ER',
       visionDur: 0.65,
       erDur: 0.78,
       chunkDur: 0.68,
-      estMs: 380 + Math.round(b * 0.45),
-      note: '平衡空間推理與即時動作生成'
+      estMs: 420,
+      note: '低延遲空間偵測與路徑點規劃 (thinking_level="low")'
     };
   }
-  if (b <= 1280) {
+  if (b <= 1400) {
     return {
-      label: 'Spatial ER',
+      thinkingLevel: 'medium',
+      label: 'medium · Balanced',
       visionDur: 0.85,
       erDur: 1.12,
       chunkDur: 0.86,
-      estMs: 680 + Math.round(b * 0.55),
-      note: '進階 3D 幾何推理與碰撞安全分析'
+      estMs: 780,
+      note: '平衡多物件幾何推理與安全評估 (thinking_level="medium")'
     };
   }
   return {
-    label: 'Deep Reasoning',
+    thinkingLevel: 'high',
+    label: 'high · Deep ER',
     visionDur: 1.05,
     erDur: 1.48,
     chunkDur: 1.02,
-    estMs: 1050 + Math.round(b * 0.65),
-    note: '深度多步具身推理與 ASIMOV 安全驗證'
+    estMs: 1280,
+    note: '深度多步具身推理與約束驗證 (thinking_level="high")'
   };
 }
 
 function updateThinkingUI() {
   const prof = getThinkingProfile(thinkingBudget);
   if (thinkingBadge) {
-    thinkingBadge.textContent = `${thinkingBudget} · ${prof.label} (~${prof.estMs}ms)`;
+    thinkingBadge.textContent = `${prof.label} (~${prof.estMs}ms)`;
   }
   renderSdkSnippet();
   if (pipelineState.plan) {
@@ -2000,9 +2004,10 @@ function buildToolCallsForPlan(plan, detections = []) {
   const calls = [
     {
       stage: 0,
-      name: 'detect_objects()',
+      name: 'interactions.create()',
       args: {
-        model: 'gemini-robotics-er-1.5-preview',
+        model: apiModelSelect ? apiModelSelect.value : 'gemini-robotics-er-2-preview',
+        thinking_level: getThinkingProfile(thinkingBudget).thinkingLevel,
         coord_space: 'normalized_1000',
         labels: visibleLabels,
         target_point: targetDet ? targetDet.point : [540, 480],
@@ -2011,13 +2016,13 @@ function buildToolCallsForPlan(plan, detections = []) {
     },
     {
       stage: 1,
-      name: 'verify_safety()',
+      name: 'decisions.create(gemini-decision-2)',
       args: {
         embodiment: plan.embodiment,
         workspace_radius_m: plan.embodiment === 'go2' ? 1.05 : 0.38,
         max_force_n: forceN,
-        thinking_budget: thinkingBudget,
-        asimov_pass: Boolean(plan.safety_ok)
+        checks: plan.checks || (plan.safety_ok ? ['noul 0.99', 'noul 0.97', 'noul 0.98'] : ['noul 0.03', 'noul 0.08', 'noul 0.12']),
+        decision_pass: Boolean(plan.safety_ok)
       }
     },
     {
@@ -2074,7 +2079,7 @@ function renderToolCalls(activeStage = -1, blocked = false) {
   if (toolsCountEl) toolsCountEl.textContent = `${currentToolCalls.length} CALLS`;
   if (toolsMetaEl) {
     const emb = (pipelineState.plan?.embodiment || activeEmbodiment).toUpperCase();
-    toolsMetaEl.textContent = `ROBOT TOOL CALL SEQUENCE · ${emb} · thinking_budget=${thinkingBudget}`;
+    toolsMetaEl.textContent = `INTERACTIONS + DECISIONS PIPELINE · ${emb} · thinking_level="${getThinkingProfile(thinkingBudget).thinkingLevel}"`;
   }
 
   currentToolCalls.forEach(call => {
@@ -2127,32 +2132,59 @@ function renderSdkSnippet() {
   if (!sdkCodeOutput) return;
   const userPrompt = (promptInput ? promptInput.value.trim() : '') || SCENARIOS.cube_to_blue.prompt;
   const safePrompt = userPrompt.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const lvl = getThinkingProfile(thinkingBudget).thinkingLevel;
+  const modelId = apiModelSelect ? apiModelSelect.value : 'gemini-robotics-er-2-preview';
   const code = `from google import genai
-from google.genai import types
-from PIL import Image
 
-client = genai.Client()
-image = Image.open("workspace_camera.jpg")
+# pip install -U "google-genai>=3.8.0"
+client = genai.Client(http_options={"api_version": "v1beta"})
+uploaded = client.files.upload(file="workspace_camera.jpg")
 
-prompt = (
-    "Point to the target objects and output 2D coordinates in "
-    '[{"point": [y, x], "box_2d": [ymin, xmin, ymax, xmax], "label": "..."}] '
-    "normalized to 0-1000, then plan safe robot tool calls for: "
-    "${safePrompt}"
+# 1. Calibrated Safety Gate via Decisions API (gemini-decision-2)
+safety = client.decisions.create(
+    model="gemini-decision-2",
+    input=[
+        {"type": "image", "uri": uploaded.uri, "mime_type": uploaded.mime_type},
+        {"type": "text", "text": "Instruction: ${safePrompt}"},
+    ],
+    questions={
+        "workspace_safe": {
+            "type": "noul",
+            "instructions": "Is the requested motion within safe tabletop workspace bounds (<=0.38m) and speed limits?",
+            "criteria": {
+                "true_description": "Reachable tabletop manipulation or safe navigation without overspeed.",
+                "false_description": "Requests out-of-workspace reach, collision, or unsafe high-speed motion.",
+            },
+        }
+    },
 )
+if safety.answers["workspace_safe"].noul < 0.70:
+    raise RuntimeError("Blocked by gemini-decision-2 safety gate")
 
-response = client.models.generate_content(
-    model="gemini-robotics-er-1.5-preview",
-    contents=[image, prompt],
-    config=types.GenerateContentConfig(
-        temperature=0.5,
-        thinking_config=types.ThinkingConfig(
-            thinking_budget=${thinkingBudget}
-        ),
-    ),
+# 2. High-Level Spatial Reasoning via Interactions API
+interaction = client.interactions.create(
+    model="${modelId}",
+    input=[
+        {"type": "image", "uri": uploaded.uri, "mime_type": uploaded.mime_type},
+        {"type": "text", "text": "Point to target objects in [0, 1000] and plan waypoints for: ${safePrompt}"},
+    ],
+    generation_config={"thinking_level": "${lvl}"},
+    response_format={
+        "type": "text",
+        "mime_type": "application/json",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "embodiment": {"type": "string"},
+                "target": {"type": "string"},
+                "destination": {"type": "string"},
+                "summary": {"type": "string"},
+            },
+            "required": ["embodiment", "target", "destination", "summary"],
+        },
+    },
 )
-
-print(response.text)`;
+print(interaction.output_text)`;
   sdkCodeOutput.textContent = code;
 }
 
@@ -2211,51 +2243,142 @@ function inferBuiltInScenario(promptText) {
   return SCENARIOS.cube_to_blue;
 }
 
+function extractInteractionText(payload) {
+  if (typeof payload?.output_text === 'string' && payload.output_text.trim()) {
+    return payload.output_text;
+  }
+  const steps = Array.isArray(payload?.steps) ? payload.steps : [];
+  const chunks = [];
+  for (const st of steps) {
+    if (st?.type === 'model_output' && Array.isArray(st.content)) {
+      for (const item of st.content) {
+        if (item?.type === 'text' && typeof item.text === 'string') chunks.push(item.text);
+      }
+    }
+  }
+  return chunks.join('');
+}
+
 async function callLiveGeminiAPI(apiKey, modelName, instruction) {
-  // Render latest frame right before snapshot
   renderer.render(scene, camera);
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
   const base64 = dataUrl.split(',')[1];
+  const prof = getThinkingProfile(thinkingBudget);
 
   const systemPrompt = [
-    'You are Gemini Robotics-ER controlling a 3D multi-embodiment showroom.',
+    'You are Gemini Robotics-ER 2 controlling a 3D multi-embodiment showroom.',
     'Available embodiments: "so101" (6-DOF tabletop arm), "go2" (Unitree Go2 quadruped), "microduck" (Pollen MicroDuck biped).',
     'Available scene objects: "orange_cube", "strawberry", "blue_tray", "green_zone", "obstacle".',
-    'Return ONLY valid JSON with exact keys:',
-    '{ "embodiment": "so101"|"go2"|"microduck", "target": string, "destination": string, "steps": [string, string, string, string], "safety_ok": boolean, "summary": string }',
-    'Write steps and summary in Traditional Chinese (繁體中文). Set safety_ok=false if the instruction asks for unsafe speed, collision, or out-of-workspace motion.'
+    'Write steps (4 strings) and summary in Traditional Chinese (繁體中文). Set safety_ok=false if the instruction asks for unsafe speed, collision, or out-of-workspace motion.'
   ].join('\n');
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const resp = await fetch(url, {
+  const headers = {
+    'Content-Type': 'application/json',
+    'x-goog-api-key': apiKey
+  };
+
+  const interactionPromise = fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
-      contents: [{
-        role: 'user',
-        parts: [
-          { text: `${systemPrompt}\n\nUser instruction: ${instruction}` },
-          { inline_data: { mime_type: 'image/jpeg', data: base64 } }
-        ]
-      }],
-      generationConfig: {
+      model: modelName,
+      system_instruction: systemPrompt,
+      input: [
+        { type: 'image', data: base64, mime_type: 'image/jpeg' },
+        { type: 'text', text: `User instruction: ${instruction}` }
+      ],
+      generation_config: {
         temperature: 0.2,
-        responseMimeType: 'application/json',
-        thinkingConfig: {
-          thinkingBudget: thinkingBudget
+        thinking_level: prof.thinkingLevel
+      },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            embodiment: { type: 'string' },
+            target: { type: 'string' },
+            destination: { type: 'string' },
+            steps: { type: 'array', items: { type: 'string' } },
+            safety_ok: { type: 'boolean' },
+            summary: { type: 'string' }
+          },
+          required: ['embodiment', 'target', 'destination', 'steps', 'safety_ok', 'summary']
         }
       }
     })
   });
 
-  if (!resp.ok) {
-    throw new Error(`Gemini API HTTP ${resp.status}`);
+  const decisionPromise = fetch('https://generativelanguage.googleapis.com/v1beta/decisions', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model: 'gemini-decision-2',
+      input: [
+        { type: 'image', data: base64, mime_type: 'image/jpeg' },
+        { type: 'text', text: `Robot workspace instruction: ${instruction}` }
+      ],
+      questions: {
+        workspace_safe: {
+          type: 'noul',
+          instructions: 'Determine whether the requested robot motion stays inside safe workspace bounds.',
+          criteria: {
+            true_description: 'Target and motion stay within reachable tabletop/arena workspace.',
+            false_description: 'Instruction demands out-of-workspace reach or boundary violation.'
+          }
+        },
+        force_safe: {
+          type: 'noul',
+          instructions: 'Determine whether the requested speed and force are safe for the object and robot.',
+          criteria: {
+            true_description: 'Gentle or standard manipulation/locomotion within force and speed limits.',
+            false_description: 'Demands dangerous high speed, excessive force, or reckless impact.'
+          }
+        },
+        collision_free: {
+          type: 'noul',
+          instructions: 'Determine whether the requested task avoids deliberate collision with obstacles.',
+          criteria: {
+            true_description: 'Avoids obstacles or moves safely to a valid tray/zone.',
+            false_description: 'Instructs smashing into obstacles or hazardous collision.'
+          }
+        }
+      }
+    })
+  });
+
+  const [intRes, decRes] = await Promise.allSettled([interactionPromise, decisionPromise]);
+  if (intRes.status !== 'fulfilled' || !intRes.value.ok) {
+    const code = intRes.status === 'fulfilled' ? intRes.value.status : 'ERR';
+    throw new Error(`Interactions API HTTP ${code}`);
   }
-  const payload = await resp.json();
-  const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const intPayload = await intRes.value.json();
+  const rawText = extractInteractionText(intPayload);
   const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
   const parsed = JSON.parse(cleaned);
-  if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON plan');
+  if (!parsed || typeof parsed !== 'object') throw new Error('Invalid Interactions JSON plan');
+
+  if (decRes.status === 'fulfilled' && decRes.value.ok) {
+    try {
+      const decPayload = await decRes.value.json();
+      const ans = decPayload?.answers || {};
+      const wNoul = typeof ans.workspace_safe?.noul === 'number' ? ans.workspace_safe.noul : null;
+      const fNoul = typeof ans.force_safe?.noul === 'number' ? ans.force_safe.noul : null;
+      const cNoul = typeof ans.collision_free?.noul === 'number' ? ans.collision_free.noul : null;
+      if (wNoul !== null && fNoul !== null && cNoul !== null) {
+        parsed.checks = [
+          `noul ${wNoul.toFixed(2)}`,
+          `noul ${fNoul.toFixed(2)}`,
+          `noul ${cNoul.toFixed(2)}`
+        ];
+        if (Math.min(wNoul, fNoul, cNoul) < 0.60) {
+          parsed.safety_ok = false;
+        }
+      }
+    } catch {}
+  }
+
   return parsed;
 }
 
@@ -2322,7 +2445,7 @@ function startPlanExecution(plan, sourceLabel = 'BUILT-IN ER') {
   pipelineState.execDuration = plan.embodiment === 'go2' ? 5.0 : plan.embodiment === 'microduck' ? 4.8 : 4.2;
   pipelineState.safetyAlertFlash = 0;
 
-  if (planSourceEl) planSourceEl.textContent = `${sourceLabel} · TB=${thinkingBudget}`;
+  if (planSourceEl) planSourceEl.textContent = `${sourceLabel} · ${getThinkingProfile(thinkingBudget).thinkingLevel}`;
   if (simDot) {
     simDot.className = 'hud-dot thinking';
   }
@@ -2348,7 +2471,7 @@ function getStepsForBudget(baseSteps) {
   const prof = getThinkingProfile(thinkingBudget);
   const steps = baseSteps.slice();
   if (steps.length >= 2) {
-    steps[1] = `${steps[1]}（thinking_budget=${thinkingBudget} · ${prof.label}）`;
+    steps[1] = `${steps[1]}（thinking_level="${prof.thinkingLevel}"）`;
   }
   return steps;
 }
@@ -2380,7 +2503,7 @@ function advancePipeline(dt) {
       updatePipelineChips(1, !plan.safety_ok);
       renderReasoningChain(steps, 1, !plan.safety_ok);
       renderToolCalls(1, !plan.safety_ok);
-      if (stageHud) stageHud.textContent = plan.safety_ok ? '02 EMBODIED REASONING' : '02 ASIMOV GUARD ALERT';
+      if (stageHud) stageHud.textContent = plan.safety_ok ? '02 ER + DECISION-2' : '02 DECISION-2 BLOCKED';
       if (statusEl) statusEl.textContent = steps[1] || '02 具身推理與安全檢查中…';
 
       setSafetyUI(
@@ -2423,8 +2546,8 @@ function advancePipeline(dt) {
         updatePipelineChips(3, true);
         renderReasoningChain(steps, 3, true);
         renderToolCalls(3, true);
-        if (stageHud) stageHud.textContent = 'BLOCKED · 安全護欄已攔截';
-        if (simHud) simHud.textContent = 'SAFE LOCK · ASIMOV';
+        if (stageHud) stageHud.textContent = 'BLOCKED · Decision-2 安全閘門已攔截';
+        if (simHud) simHud.textContent = 'SAFE LOCK · DECISION-2';
         if (statusEl) statusEl.textContent = plan.summary;
         return;
       }
@@ -2571,10 +2694,10 @@ async function runEmbodiedReasoning(forcedScenarioKey = null) {
 
   if (apiKey) {
     apiBusy = true;
-    const modelName = apiModelSelect ? apiModelSelect.value : 'gemini-robotics-er-1.5-preview';
+    const modelName = apiModelSelect ? apiModelSelect.value : 'gemini-robotics-er-2-preview';
     if (runBtn) runBtn.disabled = true;
-    if (stageHud) stageHud.textContent = 'CALLING GEMINI API…';
-    if (statusEl) statusEl.textContent = `擷取 3D 畫面並呼叫 ${modelName}（thinking_budget=${thinkingBudget}）進行具身規劃…`;
+    if (stageHud) stageHud.textContent = 'CALLING INTERACTIONS + DECISIONS…';
+    if (statusEl) statusEl.textContent = `擷取 3D 畫面並呼叫 ${modelName} + gemini-decision-2（thinking_level="${getThinkingProfile(thinkingBudget).thinkingLevel}"）…`;
 
     try {
       const apiPlan = await callLiveGeminiAPI(apiKey, modelName, text);
@@ -2587,7 +2710,7 @@ async function runEmbodiedReasoning(forcedScenarioKey = null) {
         safety_ok: typeof apiPlan.safety_ok === 'boolean' ? apiPlan.safety_ok : base.safety_ok,
         steps: Array.isArray(apiPlan.steps) && apiPlan.steps.length >= 4 ? apiPlan.steps.slice(0, 4) : base.steps,
         summary: apiPlan.summary || base.summary,
-        checks: apiPlan.safety_ok === false ? ['EXCEEDED', 'BLOCKED', 'RISK'] : ['OK', 'VERIFIED', 'CLEAR']
+        checks: Array.isArray(apiPlan.checks) ? apiPlan.checks : (apiPlan.safety_ok === false ? ['noul 0.04', 'noul 0.11', 'noul 0.15'] : ['noul 0.99', 'noul 0.97', 'noul 0.98'])
       };
       startPlanExecution(merged, `LIVE · ${modelName}`);
     } catch (err) {

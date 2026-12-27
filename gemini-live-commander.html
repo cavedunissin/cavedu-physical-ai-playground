@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gemini Live API 即時語音＋視覺指揮官 | CAVEDU Physical AI</title>
+  <link rel="stylesheet" href="style.css?v=3">
+  <style>
+    .live-stage-wrap { position:relative; border-radius:14px; border:1px solid rgba(56,189,248,.28); background:radial-gradient(circle at 50% 35%, #132235 0%, #080e16 100%); overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.48); }
+    #live-canvas { width:100%; height:auto; display:block; aspect-ratio:800/460; }
+    .live-hud-top { position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; pointer-events:none; }
+    .live-pill { pointer-events:auto; display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border-radius:999px; background:rgba(8,14,22,.82); border:1px solid rgba(148,184,209,.25); font-family:var(--font-mono); font-size:11.5px; color:var(--fg); }
+    .live-dot { width:8px; height:8px; border-radius:50%; background:#94a3b8; }
+    .live-dot.on { background:#a9ec70; box-shadow:0 0 10px #a9ec70; }
+    .live-dot.barge { background:#f87171; box-shadow:0 0 14px #f87171; }
+    .pip-box { position:absolute; right:12px; bottom:12px; width:176px; height:112px; border-radius:10px; border:1px solid rgba(56,189,248,.45); background:#050a10; overflow:hidden; display:none; }
+    .pip-box.active { display:block; }
+    .pip-box video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+    .pip-tag { position:absolute; left:6px; top:5px; font-family:var(--font-mono); font-size:10px; padding:1px 6px; border-radius:6px; background:rgba(8,14,22,.82); color:#7dd3fc; }
+    .captions-box { margin-top:12px; padding:12px 14px; border-radius:12px; background:var(--panel); border:1px solid var(--line); display:grid; gap:6px; font-size:13px; min-height:84px; }
+    .cap-row { display:flex; gap:8px; align-items:baseline; line-height:1.45; }
+    .cap-role { font-family:var(--font-mono); font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; white-space:nowrap; }
+    .cap-user { background:rgba(56,189,248,.16); color:#7dd3fc; }
+    .cap-model { background:rgba(169,236,112,.16); color:#a9ec70; }
+    .cap-barge { background:rgba(248,113,113,.2); color:#fca5a5; }
+    .quick-cmds { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-top:8px; }
+    .quick-cmds button { font-size:12px; padding:8px 10px; text-align:left; }
+    .barge-btn { width:100%; margin-top:10px; padding:11px 14px; font-weight:800; font-size:13.5px; background:linear-gradient(135deg,#dc2626,#b91c1c); color:#fff; border:1px solid #f87171; border-radius:10px; cursor:pointer; }
+    .barge-btn:hover { filter:brightness(1.1); }
+    .code-box { margin-top:14px; padding:12px 14px; border-radius:12px; background:#070d14; border:1px solid var(--line); font-family:var(--font-mono); font-size:11.5px; color:#cbd5e1; overflow-x:auto; white-space:pre; line-height:1.45; max-height:240px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <small>GEMINI LIVE INTERACTIONS API (v1beta) · VOICE + VISION + BARGE-IN E-STOP</small>
+    <h2>Gemini Live API 即時語音＋視覺指揮官</h2>
+    <p>體驗 <strong><code>gemini-live-1</code> / <code>gemini-live-duplex-1</code></strong> 的雙向低延遲影音控制與 <strong><code>mode: "immediate"</code> 插話急停（Barge-in）</strong>：開啟麥克風與 Webcam 直接用口語指揮桌面手臂搬運物體，且在手臂移動途中隨時喊「停！」或點擊插話急停即可毫秒級中斷輸出並鎖定安全煞車。</p>
+
+    <div class="labgrid">
+      <section>
+        <div class="live-stage-wrap">
+          <canvas id="live-canvas" width="800" height="460"></canvas>
+          <div class="live-hud-top">
+            <span class="live-pill"><span id="live-dot" class="live-dot on"></span><span id="live-hud">READY · ZERO-KEY VOICE/TEXT SIM</span></span>
+            <span class="live-pill" id="wire-pill">WIRE: idle · 1 FPS JPEG &lt;42KB</span>
+          </div>
+          <div class="pip-box" id="pip-box">
+            <video id="webcam-video" autoplay playsinline muted></video>
+            <span class="pip-tag">1 FPS LIVE VISION</span>
+          </div>
+          <audio id="remote-audio" autoplay></audio>
+        </div>
+
+        <div class="stage-toolbar" style="margin-top:12px">
+          <div class="controls">
+            <button type="button" id="btn-mic">🎙️ 開啟麥克風語音</button>
+            <button type="button" id="btn-cam" class="secondary">📷 開啟 Webcam 視覺</button>
+            <button type="button" id="btn-reset" class="ghost">↺ 重置工作台</button>
+          </div>
+          <p id="live-status" role="status" style="margin:0;font-size:12.5px;color:var(--muted)">待命：可直接點右側指令、打字或開麥克風說話</p>
+        </div>
+
+        <div class="captions-box" id="captions-box" aria-live="polite">
+          <div class="cap-row"><span class="cap-role cap-model">FOLA · LIVE</span><span>指揮官你好！請下達搬運指令，或在動作途中按下「插話急停 (mode: immediate)」測試即時中斷。</span></div>
+        </div>
+
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#7dd3fc">檢視原廠 Live Interactions API (WebRTC + Ephemeral Token) 範例程式碼</summary>
+          <pre class="code-box" id="live-sdk-code">// Backend (Node.js / @google/genai >= 3.11.0) — Mint interaction-scoped ephemeral token
+import { GoogleGenAI } from "@google/genai";
+const serverAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: "v1beta" });
+const interaction = await serverAi.interactions.create({
+  model: "gemini-live-1", // or "gemini-live-duplex-1"
+  store: false,
+  system_instruction: "You command a tabletop SO-101 robot arm. Call move_robot or emergency_stop.",
+  tools: [
+    { type: "function", name: "move_robot", description: "Pick object and place in zone",
+      parameters: { type: "object", properties: { item: { type: "string" }, zone: { type: "string" } } } },
+    { type: "function", name: "emergency_stop", description: "Halt arm immediately", parameters: { type: "object", properties: {} } }
+  ],
+  generation_config: { thinking_level: "low", speech_config: [{ voice: "Fola", language: "zh-TW" }] },
+  api_version: "v1beta",
+});
+const { auth_token } = await serverAi.interactions.authTokens.create(interaction.id, { api_version: "v1beta" });
+
+// Browser WebRTC Client — Barge-in with mode: "immediate"
+const clientAi = new GoogleGenAI({ apiKey: auth_token, apiVersion: "v1beta" });
+const session = await clientAi.interactions.connect(interaction.id, { transport, api_version: "v1beta" });
+await session.send({
+  event_type: "input",
+  content: [{ type: "text", text: "停！立刻急停！" }],
+  mode: "immediate" // Interrupts active speech &amp; emits output.interrupted
+});</pre>
+        </details>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>Live 語音視覺控制台</h3>
+          <span class="mode-pill" id="session-pill">LOCAL DEMO</span>
+        </div>
+
+        <div style="display:flex;gap:6px;margin-top:8px">
+          <input id="cmd-input" type="text" placeholder="輸入口語指令，如：夾紅方塊到 A 區" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#091018;color:var(--fg);font-size:12.5px">
+          <button type="button" id="btn-send">送出</button>
+        </div>
+
+        <button type="button" class="barge-btn" id="btn-barge">🛑 插話急停 Barge-In (mode: "immediate")</button>
+
+        <div class="section-label" style="margin-top:12px"><span>一鍵口語指令測試</span><span>ZERO-KEY</span></div>
+        <div class="quick-cmds">
+          <button type="button" class="secondary qcmd" data-cmd="把紅方塊搬到 A 區">🟥 紅方塊 → A 區</button>
+          <button type="button" class="secondary qcmd" data-cmd="輕柔夾取草莓放到 B 區">🍓 草莓 → B 區</button>
+          <button type="button" class="secondary qcmd" data-cmd="把藍方塊移到 A 區">🟦 藍方塊 → A 區</button>
+          <button type="button" class="secondary qcmd" data-cmd="巡視工作台並回報視覺畫面">👁️ 視覺盤點工作台</button>
+        </div>
+
+        <div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+          <div class="tele-box"><small>中斷延遲 Barge-In</small><b id="tele-barge">-- ms</b></div>
+          <div class="tele-box"><small>最後事件 Wire Event</small><b id="tele-event">idle</b></div>
+          <div class="tele-box"><small>手臂狀態 Arm State</small><b id="tele-arm">IDLE</b></div>
+          <div class="tele-box"><small>語音聲線 Voice</small><b id="tele-voice">Fola (Default)</b></div>
+        </div>
+
+        <details style="margin-top:14px;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,.6);border:1px solid var(--line)">
+          <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#e2e8f0">選填：連線真實 Gemini Live API (`v1beta` WebRTC)</summary>
+          <div style="display:grid;gap:7px;margin-top:8px">
+            <select id="live-model" style="padding:6px 8px;border-radius:6px;background:#091018;color:var(--fg);border:1px solid var(--line);font-size:12px">
+              <option value="gemini-live-1" selected>gemini-live-1 (Turn-based + Immediate Barge-in)</option>
+              <option value="gemini-live-duplex-1">gemini-live-duplex-1 (Full-Duplex Overlapping AV)</option>
+            </select>
+            <input id="ephemeral-token" type="password" autocomplete="off" placeholder="建議：貼上後端簽發之 auth_tokens/... 或測試 Key" style="padding:6px 8px;border-radius:6px;background:#091018;color:var(--fg);border:1px solid var(--line);font-size:12px">
+            <input id="interaction-id" type="text" autocomplete="off" placeholder="選填：已建立之 interactionId（若用測試 Key 可留空自動建立）" style="padding:6px 8px;border-radius:6px;background:#091018;color:var(--fg);border:1px solid var(--line);font-size:12px">
+            <div style="display:flex;gap:6px">
+              <button type="button" id="btn-connect-live" class="secondary" style="flex:1;font-size:12px">連線 WebRTC Live</button>
+              <button type="button" id="btn-disconnect-live" class="ghost" style="font-size:12px">結束 (complete)</button>
+            </div>
+            <p style="margin:0;font-size:11px;color:var(--muted);line-height:1.45">🔒 正式部署請於後端呼叫 <code>interactions.authTokens.create</code> 簽發短效 <code>auth_tokens/...</code>，勿將正式金鑰暴露於前端。<code>store: false</code> 為 Live 必填。</p>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </main>
+  <script src="gemini-live-commander.js?v=1"></script>
+  <script src="tech-info.js?v=8" data-lab="gemini_live"></script>
+  <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Genie 4 互動世界模擬器 (models/genie-4) | CAVEDU Physical AI</title>
+  <link rel="stylesheet" href="style.css?v=3">
+  <style>
+    .genie-stage { position:relative; border-radius:14px; border:1px solid rgba(168,85,247,.38); background:#070b12; overflow:hidden; box-shadow:0 24px 64px rgba(0,0,0,.55); aspect-ratio:16/9; }
+    #genie-canvas, #genie-video { width:100%; height:100%; display:block; object-fit:cover; }
+    #genie-video { position:absolute; inset:0; display:none; background:#000; }
+    #genie-video.active { display:block; }
+    .genie-hud { position:absolute; top:12px; left:12px; right:12px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; pointer-events:none; z-index:4; }
+    .genie-pill { pointer-events:auto; display:inline-flex; align-items:center; gap:7px; padding:5px 11px; border-radius:999px; background:rgba(8,14,22,.84); border:1px solid rgba(168,85,247,.38); font-family:var(--font-mono); font-size:11.5px; color:#f3e8ff; }
+    .key-overlay { position:absolute; left:14px; bottom:14px; z-index:4; display:grid; grid-template-columns:repeat(3,36px); gap:5px; }
+    .kbtn { height:34px; border-radius:8px; border:1px solid rgba(148,184,209,.3); background:rgba(15,23,42,.82); color:#e2e8f0; font-family:var(--font-mono); font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; user-select:none; }
+    .kbtn.held { background:#a855f7; border-color:#e9d5ff; color:#fff; box-shadow:0 0 12px rgba(168,85,247,.7); }
+    .wire-log { margin-top:12px; padding:11px 13px; border-radius:12px; background:#070d14; border:1px solid var(--line); font-family:var(--font-mono); font-size:11.5px; color:#a9ec70; overflow-x:auto; white-space:pre-wrap; max-height:150px; line-height:1.45; }
+    .preset-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:8px; }
+    .preset-row button { font-size:12px; padding:7px 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <small>GENIE 4 LIVE INTERACTIONS (models/genie-4 · v1beta) · 16:9 24FPS + 48KHZ FOLEY</small>
+    <h2>Genie 4 互動世界模擬：單張照片生成可操控探索世界</h2>
+    <p>上傳教室或桌面照片（自動壓縮為 <code>&lt; 42 KB</code> 16:9 JPEG 以符合 WebRTC <code>64 KB</code> DataChannel 上限），送出 <strong><code>world_setup</code></strong> 初始化世界，再用鍵盤 <strong><code>WASD</code> / 方向鍵</strong>即時發送 <code>user_action</code> 走動探索，並支援中途文字引導（Mid-session Prompt Steering）改變天氣、燈光與場景障礙物！</p>
+
+    <div class="labgrid">
+      <section>
+        <div class="genie-stage" id="genie-stage">
+          <canvas id="genie-canvas" width="960" height="540"></canvas>
+          <video id="genie-video" autoplay playsinline></video>
+          <div class="genie-hud">
+            <span class="genie-pill" id="genie-mode-pill">🟣 LOCAL 2.5D WORLD SIM · 24 FPS</span>
+            <span class="genie-pill" id="genie-timer-pill">⏱ SESSION: 0.0 / 120.0s</span>
+          </div>
+          <div class="key-overlay" aria-label="WASD 虛擬方向鍵">
+            <span></span>
+            <button type="button" class="kbtn" data-code="KeyW">W</button>
+            <span></span>
+            <button type="button" class="kbtn" data-code="KeyA">A</button>
+            <button type="button" class="kbtn" data-code="KeyS">S</button>
+            <button type="button" class="kbtn" data-code="KeyD">D</button>
+          </div>
+        </div>
+
+        <div class="stage-toolbar" style="margin-top:12px">
+          <div class="controls">
+            <label class="btn secondary" style="cursor:pointer;margin:0">
+              🖼️ 上傳教室／桌面照片
+              <input id="photo-upload" type="file" accept="image/*" hidden>
+            </label>
+            <button type="button" id="btn-world-setup">🌍 重新送出 world_setup</button>
+            <button type="button" id="btn-foley" class="ghost">🔊 腳步音效: 開</button>
+          </div>
+          <p id="genie-status" role="status" style="margin:0;font-size:12.5px;color:var(--muted)">請按鍵盤 WASD / 方向鍵或左下角按鈕在世界中行走探索</p>
+        </div>
+
+        <div class="section-label" style="margin-top:12px"><span>即時 Live Interactions Wire Protocol 事件檢視器</span><span id="ref-size-tag">REF JPEG: -- KB (&lt;42KB OK)</span></div>
+        <pre class="wire-log" id="wire-log">{ "event_type": "world_setup", "world_prompt": { "text": "..." } }</pre>
+
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#d8b4fe">檢視原廠 Genie 4 (`models/genie-4`) WebRTC + Ephemeral Token 程式碼 (`@google/genai >= 3.5.0`)</summary>
+          <pre class="wire-log" style="max-height:240px;color:#cbd5e1">// 1. Backend: Create v1beta interaction &amp; mint ephemeral auth_token
+import { GoogleGenAI } from "@google/genai";
+const serverAi = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: "v1beta" });
+const interaction = await serverAi.interactions.create({ model: "models/genie-4", api_version: "v1beta" });
+const { auth_token } = await serverAi.interactions.authTokens.create(interaction.id, { api_version: "v1beta" });
+
+// 2. Browser: Connect WebRTC, attach 16:9 24fps video, send world_setup (reference_image &lt; 42KB!)
+const clientAi = new GoogleGenAI({ apiKey: auth_token, apiVersion: "v1beta" });
+const session = await clientAi.interactions.connect(interaction.id, { transport: "webrtc", api_version: "v1beta" });
+session.transport.setVideoElement(document.getElementById("genie-video"));
+
+await session.send({
+  event_type: "world_setup",
+  world_prompt: { text: "First-person walk through a robotics classroom lab. Audio: footsteps on tile floor." },
+  reference_image: { mime_type: "image/jpeg", data: base64JpegUnder42KB } // top-level sibling, NO "type" field!
+});
+
+// 3. Always call session.complete() (not detach()!) when exiting to stop video token billing
+// await session.complete();</pre>
+        </details>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>Genie 4 世界控制台</h3>
+          <span class="mode-pill" id="genie-conn-pill">ZERO-KEY</span>
+        </div>
+
+        <div class="section-label"><span>1. 選擇或拍攝參考場景</span><span>16:9</span></div>
+        <div class="preset-row">
+          <button type="button" class="secondary scene-preset" data-scene="classroom">🤖 創客教室</button>
+          <button type="button" class="secondary scene-preset" data-scene="warehouse">🏭 智慧倉儲</button>
+          <button type="button" class="secondary scene-preset" data-scene="cyber">🌧️ 賽博走廊</button>
+        </div>
+
+        <label style="display:block;margin-top:10px;font-size:12px">
+          <code>world_prompt.text</code>（第一人稱視角 + 物理接觸音效 Foley）
+          <textarea id="world-prompt" rows="3" style="width:100%;margin-top:5px;padding:8px;border-radius:8px;background:#091018;color:var(--fg);border:1px solid var(--line);font-size:12px">First-person walk inside a sunlit CAVEDU robotics classroom with workbenches and robot arms. Audio: footsteps on linoleum tile, subtle servo hum.</textarea>
+        </label>
+
+        <div class="section-label" style="margin-top:12px"><span>2. Mid-Session 文字引導 (Prompt Steering)</span><span>LIVE MUTATE</span></div>
+        <div style="display:flex;gap:6px">
+          <input id="steer-input" type="text" placeholder="例如：開始飄雪、放三角錐、切換暖黃燈光" style="flex:1;padding:7px 9px;border-radius:8px;background:#091018;color:var(--fg);border:1px solid var(--line);font-size:12px">
+          <button type="button" id="btn-steer">引導</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">
+          <button type="button" class="ghost steer-chip" data-steer="Soft snow begins falling across the floor." style="font-size:11.5px;padding:5px 8px">❄️ 飄雪特效</button>
+          <button type="button" class="ghost steer-chip" data-steer="An orange safety cone appears ahead on the path." style="font-size:11.5px;padding:5px 8px">🚧 出現三角錐</button>
+          <button type="button" class="ghost steer-chip" data-steer="Warm golden sunset light fills the room." style="font-size:11.5px;padding:5px 8px">🌅 黃金夕陽燈光</button>
+        </div>
+
+        <div style="margin-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+          <div class="tele-box"><small>座標 Position</small><b id="tele-pos">(0.0, 0.0)</b></div>
+          <div class="tele-box"><small>視角 Yaw</small><b id="tele-yaw">0°</b></div>
+          <div class="tele-box"><small>按住按鍵 Held Keys</small><b id="tele-keys">none</b></div>
+          <div class="tele-box"><small>單次上限 Cap</small><b>120s (Paid)</b></div>
+        </div>
+
+        <details style="margin-top:14px;padding:10px 12px;border-radius:10px;background:rgba(15,23,42,.6);border:1px solid var(--line)">
+          <summary style="cursor:pointer;font-size:12px;font-weight:700;color:#e9d5ff">選填：連線真實 Genie 4 (`models/genie-4` Paid Tier WebRTC)</summary>
+          <div style="display:grid;gap:7px;margin-top:8px">
+            <input id="genie-token" type="password" autocomplete="off" placeholder="貼上後端簽發之 auth_tokens/... 或 Paid API Key" style="padding:6px 8px;border-radius:6px;background:#091018;color:var(--fg);border:1px solid var(--line);font-size:12px">
+            <input id="genie-int-id" type="text" autocomplete="off" placeholder="選填：interactionId（測試 Key 可留空自動建立）" style="padding:6px 8px;border-radius:6px;background:#091018;color:var(--fg);border:1px solid var(--line);font-size:12px">
+            <div style="display:flex;gap:6px">
+              <button type="button" id="btn-genie-connect" class="secondary" style="flex:1;font-size:12px">啟動 Genie 4 WebRTC</button>
+              <button type="button" id="btn-genie-complete" class="ghost" style="font-size:12px;color:#fca5a5">結束計費 (complete)</button>
+            </div>
+            <p style="margin:0;font-size:11px;color:var(--muted);line-height:1.45">⚠️ <code>models/genie-4</code> 僅支援 Paid Tier（720p 24fps + 48kHz 立體聲，最長 120 秒）。離開時務必呼叫 <code>session.complete()</code> 停止計費（<code>detach()</code> 不會終止伺服器端計費）。</p>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </main>
+  <script src="genie4-world.js?v=1"></script>
+  <script src="tech-info.js?v=8" data-lab="genie4_world"></script>
+  <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

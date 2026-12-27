@@ -468,6 +468,26 @@ const LABS = [
     badge: 'NEW · GR00T N1'
   },
   {
+    id: 'gemini_live',
+    name: 'Gemini Live API 即時語音＋視覺指揮官',
+    category: '雙向語音視覺與插話急停',
+    group: 'perception',
+    tags: ['Gemini Live 1', 'WebRTC Barge-In', 'Voice + Webcam'],
+    desc: '開啟麥克風與 Webcam 直接用口語即時指揮桌面機械臂搬運物體！支援 Live Interactions (v1beta) 與 mode="immediate" 隨時插話急停（Barge-in E-STOP）。',
+    href: 'gemini-live-commander.html',
+    badge: 'NEW · Gemini Live'
+  },
+  {
+    id: 'genie4_world',
+    name: 'Genie 4 互動世界模擬：單張照片生成可操控世界',
+    category: '即時互動世界模型',
+    group: 'systems',
+    tags: ['models/genie-4', '16:9 24fps World', 'WASD + Steering'],
+    desc: '上傳教室或桌面照片送出 world_setup，立即以鍵盤 WASD 走動探索 16:9 24fps 互動世界，並支援中途文字引導（Prompt Steering）改變天氣、燈光與障礙物。',
+    href: 'genie4-world.html',
+    badge: 'NEW · Genie 4'
+  },
+  {
     id: 'robotics_timeline',
     name: '機器人發展重要編年史 (1954–2026) 互動時間軸',
     category: '機器人歷史與里程碑',
@@ -547,6 +567,8 @@ const CAVEDU_REFS = {
   jetbot_race: ['CAVEDU JetBot 與 DonkeyCar 教學', 'https://blog.cavedu.com/?s=JetBot'],
   sensor_fusion: ['CAVEDU ROS 2 與 LiDAR 感測器教學', 'https://blog.cavedu.com/?s=LiDAR'],
   groot_dual: ['CAVEDU NVIDIA Isaac GR00T 專題', 'https://blog.cavedu.com/?s=GR00T'],
+  gemini_live: ['CAVEDU Gemini 多模態與語音機器人教學', 'https://blog.cavedu.com/?s=Gemini'],
+  genie4_world: ['CAVEDU 世界模型與 Physical AI 教學', 'https://blog.cavedu.com/?s=Gemini'],
   robotics_timeline: ['CAVEDU 機器人教育起點與里程碑', 'https://blog.cavedu.com/'],
   gripper_prompt: ['SO-101 虛實整合課程', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/']
 };
@@ -601,6 +623,8 @@ const NVIDIA_REFS = {
   jetbot_race: ['Duckietown & NVIDIA JetBot', 'https://duckietown.com/'],
   sensor_fusion: ['Isaac ROS Sensor Fusion / Nvblox', 'https://nvidia-isaac-ros.github.io/'],
   groot_dual: ['NVIDIA Project GR00T N1', 'https://github.com/NVIDIA/Isaac-GR00T'],
+  gemini_live: ['Google AI Studio — Gemini Live API', 'https://aistudio.google.com/docs/interactions-overview'],
+  genie4_world: ['Google AI Studio — Genie 4 Interactive Worlds', 'https://aistudio.google.com/docs/genie'],
   robotics_timeline: ['NVIDIA Physical AI Overview', 'https://www.nvidia.com/en-us/ai/cosmos/'],
   gripper_prompt: ['Isaac Sim 機械手臂 URDF 至抓取搬運', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html']
 };
@@ -1755,6 +1779,28 @@ function thumbnail(c, id, t = 0) {
     x.strokeStyle = '#38bdf8'; x.lineWidth = 3;
     x.beginPath(); x.moveTo(46, 108); x.quadraticCurveTo(160, 126, 274, 88); x.stroke();
     x.fillStyle = '#d8b4fe'; x.font = '10px monospace'; x.fillText('GR00T N1 · SYSTEM 2 + 1', 20, 24);
+  } else if (id === 'gemini_live') {
+    // Audio waveform + mode="immediate" barge-in arm stop
+    for (let i = 0; i < 12; i++) {
+      const bh = 14 + Math.abs(Math.sin(phase + i * 0.6)) * 38;
+      x.fillStyle = i > 8 ? '#f87171' : '#a9ec70';
+      x.fillRect(36 + i * 14, 86 - bh * 0.5, 9, bh);
+    }
+    x.strokeStyle = '#facc15'; x.lineWidth = 5;
+    x.beginPath(); x.moveTo(222, 118); x.lineTo(252, 76); x.lineTo(286, 68); x.stroke();
+    x.strokeStyle = '#ef4444'; x.lineWidth = 2;
+    x.beginPath(); x.arc(286, 68, 13, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#7dd3fc'; x.font = '10px monospace'; x.fillText('GEMINI LIVE 1 · BARGE-IN', 20, 24);
+  } else if (id === 'genie4_world') {
+    // First-person 16:9 perspective corridor + WASD HUD
+    x.strokeStyle = '#a855f7'; x.lineWidth = 1.8;
+    x.strokeRect(32, 38, 256, 86);
+    x.beginPath(); x.moveTo(32, 124); x.lineTo(138, 76); x.moveTo(288, 124); x.lineTo(182, 76); x.stroke();
+    x.strokeStyle = '#38bdf8';
+    x.beginPath(); x.moveTo(64, 98); x.lineTo(256, 98); x.stroke();
+    x.fillStyle = '#f97316';
+    x.beginPath(); x.moveTo(160, 68); x.lineTo(148, 102); x.lineTo(172, 102); x.closePath(); x.fill();
+    x.fillStyle = '#e9d5ff'; x.font = '10px monospace'; x.fillText('GENIE 4 · 16:9 24FPS WORLD', 20, 24);
   } else if (id === 'robotics_timeline') {
     // 1954 -> 1999 RCX -> 2026 Physical AI timeline
     x.strokeStyle = '#38bdf8'; x.lineWidth = 2.5;
