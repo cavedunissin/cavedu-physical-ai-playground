@@ -65,6 +65,7 @@ STANDALONE_PAGES = [
     ("sensor-fusion.html", "#sf-canvas"),
     ("groot-dual.html", "#btn-add-obs"),
     ("robotics-timeline.html", "main"),
+    ("gripper-prompt.html", "#btnRun"),
     ("rcx-easter-egg.html", "#rcx-screen"),
     ("worldforge/index.html", "#generate"),
 ]

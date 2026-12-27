@@ -12,6 +12,7 @@
     sensor_fusion: { label: '🦇 蝙蝠超音波模式', sound: 'laser', effect: 'neon', quote: '攝影機全黑也沒關係！LiDAR + IMU 蝙蝠雷達接管全場！' },
     groot_dual: { label: '⚡ 反射神經覺醒', sound: 'laser', effect: 'neon', quote: 'System 1 速度拉滿：System 2 還在想中午吃什麼，手已經閃完障礙了！' },
     robotics_timeline: { label: '🧱 1999 RCX 懷舊嗶聲', sound: 'chime', effect: 'confetti', quote: '還記得 1999 年紅外線傳輸頭對著 LEGO RCX 上傳 NQC 程式的感動嗎？' },
+    gripper_prompt: { label: '🍎 蘋果夾取大成功', sound: 'quack', effect: 'confetti', quote: '夾爪加長 2 公分、指尖防滑、夾力拉滿——蘋果表示：這次真的夾起來了！🍎🦾' },
     so101: { label: '💥 機械手臂大爆炸', sound: 'boom', effect: 'boom', quote: '砰！SO-101 炸成卡通煙火（無害版），3 秒後自動復原 🦾' },
     microduck: { label: '🦆 一鍵讓鴨子跌倒', sound: 'fall', effect: 'fall', quote: '呱！MicroDuck 跌倒了……沒事，牠自己爬起來了 🦆' },
     quadruped: { label: '🦾 鋼鐵人 HUD 模式', sound: 'power', effect: 'ironman', quote: 'J.A.R.V.I.S. 上線：Go2 方舟反應爐全功率，目標鎖定！' },

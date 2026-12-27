@@ -476,6 +476,16 @@ const LABS = [
     desc: '從 1954 Unimate、1999 LEGO Mindstorms RCX（CAVEDU 起點）到 2026 NVIDIA GR00T，一鍵跳轉對應的互動實驗室。',
     href: 'robotics-timeline.html',
     badge: 'TIMELINE · 1954–2026'
+  },
+  {
+    id: 'gripper_prompt',
+    name: '一句話改夾爪：Prompt 改參數檔實驗室',
+    category: '夾爪調參與 Sim-to-Real',
+    group: 'robotics',
+    tags: ['Prompt-to-Parameter', 'URDF Diff', 'SO-101'],
+    desc: '機械手臂夾不起蘋果？選一句 prompt（夾爪加長、指尖防滑、夾持力加大），看 AI 改了 URDF 參數檔哪一行，再重跑夾取驗證；也能自己拉滑桿試錯。概念模擬，非真 Isaac Sim。',
+    href: 'gripper-prompt.html',
+    badge: 'NEW · Prompt 改夾爪'
   }
 ];
 
@@ -537,7 +547,8 @@ const CAVEDU_REFS = {
   jetbot_race: ['CAVEDU JetBot 與 DonkeyCar 教學', 'https://blog.cavedu.com/?s=JetBot'],
   sensor_fusion: ['CAVEDU ROS 2 與 LiDAR 感測器教學', 'https://blog.cavedu.com/?s=LiDAR'],
   groot_dual: ['CAVEDU NVIDIA Isaac GR00T 專題', 'https://blog.cavedu.com/?s=GR00T'],
-  robotics_timeline: ['CAVEDU 機器人教育起點與里程碑', 'https://blog.cavedu.com/']
+  robotics_timeline: ['CAVEDU 機器人教育起點與里程碑', 'https://blog.cavedu.com/'],
+  gripper_prompt: ['SO-101 虛實整合課程', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/']
 };
 
 const NVIDIA_REFS = {
@@ -590,7 +601,8 @@ const NVIDIA_REFS = {
   jetbot_race: ['Duckietown & NVIDIA JetBot', 'https://duckietown.com/'],
   sensor_fusion: ['Isaac ROS Sensor Fusion / Nvblox', 'https://nvidia-isaac-ros.github.io/'],
   groot_dual: ['NVIDIA Project GR00T N1', 'https://github.com/NVIDIA/Isaac-GR00T'],
-  robotics_timeline: ['NVIDIA Physical AI Overview', 'https://www.nvidia.com/en-us/ai/cosmos/']
+  robotics_timeline: ['NVIDIA Physical AI Overview', 'https://www.nvidia.com/en-us/ai/cosmos/'],
+  gripper_prompt: ['Isaac Sim 機械手臂 URDF 至抓取搬運', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html']
 };
 
 function resourceLinks(id) {
@@ -1752,6 +1764,17 @@ function thumbnail(c, id, t = 0) {
       x.beginPath(); x.arc(px, 86, 7, 0, Math.PI * 2); x.fill();
     });
     x.fillStyle = '#fde047'; x.font = '10px monospace'; x.fillText('1954 → 1999 RCX → 2026 AI', 20, 24);
+  } else if (id === 'gripper_prompt') {
+    // arm reaching for an apple: base, two links, gripper, apple
+    x.strokeStyle = '#e8edf2'; x.lineWidth = 7; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(70, 128); x.lineTo(140, 52); x.lineTo(212, 78); x.stroke();
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 5;
+    x.beginPath(); x.moveTo(200, 78); x.lineTo(200, 108); x.moveTo(224, 78); x.lineTo(224, 108); x.stroke();
+    x.fillStyle = '#22303f'; x.fillRect(48, 128, 46, 12);
+    x.fillStyle = '#d7263d'; x.beginPath(); x.arc(212, 122, 15, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#a9ec70'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(212, 108); x.quadraticCurveTo(220, 98, 230, 100); x.stroke();
+    x.fillStyle = '#f59e0b'; x.font = 'bold 11px monospace'; x.fillText('finger_length +2cm', 150, 30);
   } else {
     x.lineWidth = 2.5;
     x.strokeStyle = '#a9ec70';

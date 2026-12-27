@@ -6,7 +6,7 @@
   }
   if (!document.querySelector('script[src*="fun-eggs.js"]')) {
     const fe = document.createElement('script');
-    fe.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../fun-eggs.js?v=3' : 'fun-eggs.js?v=3';
+    fe.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../fun-eggs.js?v=4' : 'fun-eggs.js?v=4';
     document.head.append(fe);
   }
 
@@ -118,6 +118,7 @@
     sensor_fusion: 'Camera / 2D LiDAR / IMU 逆變異數加權感測融合與退化遮蔽補償',
     groot_dual: 'NVIDIA GR00T N1 System 2 慢速 VLM 規劃 × System 1 高頻反應避障雙系統架構',
     robotics_timeline: '1954–2026 機器人發展編年史互動時間軸與對應 Lab 傳送門',
+    gripper_prompt: 'Three.js 程序建模手臂、雙連桿 IK、Prompt-to-Parameter 參數 diff 與夾取成功指數（概念模擬）',
     rcx_easter_egg: '1999 LEGO Mindstorms RCX 互動模擬器（LCD + NQC 循跡程式 + 蜂鳴器）',
     home: 'HTML、CSS、JavaScript、GitHub Pages'
   };
@@ -209,7 +210,8 @@
     world_models: '物理世界模型實驗室 (World Models)',
     parallel_rl: '256 隻小鴨 GPU 平行強化學習視覺牆',
     beat_party: 'SO-101 × Go2 × MicroDuck × Allegro 機器人節拍派對',
-    xlerobot: 'XLeRobot 第一人稱雙手 SO-101 居家互動實驗室'
+    xlerobot: 'XLeRobot 第一人稱雙手 SO-101 居家互動實驗室',
+    gripper_prompt: '一句話改夾爪實驗室'
   };
 
   // 參數欄位設定：target 為頁面真實控制項
@@ -1037,7 +1039,8 @@
     asset: { title: 'SimReady 資產工作室', url: 'worldforge/index.html', tag: '剛體資產', todo: '進階體驗 NVIDIA 5-Step SimReady 管線（CoACD 凸分解 + Drop & Settle 驗證）。' },
     fleet: { title: '群體智慧多代理避讓', url: 'lab.html?id=fleet', tag: '多代理協作', todo: '延伸到 AI 智慧工廠排程，比較多機台動態派工與交通壅塞控制。' },
     factory: { title: 'AI 智慧工廠', url: 'lab.html?id=factory', tag: '數位孿生', todo: '搭配廠房熱流數位孿生與工業機械手臂工作室，完整規劃智慧產線。' },
-    simready_pipeline: { title: 'NVIDIA 5-Step SimReady 管線', url: 'simready-pipeline.html', tag: 'SimReady 標準', todo: '把校準好的資產放進 LeIsaac 策略評估或 XLeRobot 居家場景測試抓取！' }
+    simready_pipeline: { title: 'NVIDIA 5-Step SimReady 管線', url: 'simready-pipeline.html', tag: 'SimReady 標準', todo: '把校準好的資產放進 LeIsaac 策略評估或 XLeRobot 居家場景測試抓取！' },
+    gripper_prompt: { title: '一句話改夾爪：Prompt 改參數檔', url: 'gripper-prompt.html', tag: '夾爪調參', todo: '用 prompt 改 URDF 夾爪參數並重跑驗證，再到 SO-101 體驗真實 MJCF 動力學。' }
   };
 
   const NEXT_MAP = {
@@ -1069,6 +1072,7 @@
     sensor_fusion: ['jetbot_race', 'slam', 'tactile'],
     groot_dual: ['vla', 'humanoid_arena', 'world_models'],
     robotics_timeline: ['jetbot_race', 'so101', 'groot_dual'],
+    gripper_prompt: ['so101', 'perception_grasp', 'softgrasp'],
     air: ['thermal', 'wind', 'photo'],
     thermal: ['hvac', 'thermal3d', 'factory'],
     hvac: ['thermal', 'thermal3d', 'air'],
@@ -1227,6 +1231,7 @@
     sensor_fusion: { tier: 'real', badge: '🟢 REAL ALGO · 逆變異數感測融合', limit: '真實以 σ⁻² 反比權重融合 Camera / LiDAR / IMU 觀測並計算漂移與協方差橢圓；屬 2D 平面運動學簡化。' },
     groot_dual: { tier: 'concept', badge: '🟣 CONCEPTUAL DEMO · GR00T System 2+1 雙系統示意', limit: '概念性展示 NVIDIA GR00T N1 慢速推理 (System 2) 與高頻避障 (System 1) 的分工；未載入真實大模型權重。' },
     robotics_timeline: { tier: 'concept', badge: '🟣 CURATED TIMELINE · 機器人發展編年史', limit: '彙整 1954–2026 關鍵機器人與 Physical AI 里程碑，並串連本站對應之互動實驗室。' },
+    gripper_prompt: { tier: 'concept', badge: '🟣 CONCEPT SIM · Prompt 改參數檔', limit: '概念模擬：three.js 程序建模手臂＋教學成功指數（長度/摩擦/夾力加權），非真 Isaac Sim、非真物理引擎；真實流程是改 URDF/控制器參數後在模擬器重跑驗證。' },
     rcx_easter_egg: { tier: 'concept', badge: '🟡 SECRET UNLOCKED · 1999 LEGO RCX 紀念彩蛋', limit: '完成 10 個 Lab 探索解鎖之 CAVEDU 1999 起點互動紀念頁。' },
     engineering: { tier: 'real', badge: '🟢 REAL TOOLCHAIN · OpenFOAM 腳本', limit: '依輸入計算雷諾數並產生標準 OpenFOAM 字典與執行腳本；實際求解需於外部本機 OpenFOAM 執行。' },
     arm: { tier: 'real', badge: '🟢 REAL MATH · 平面 2-DOF IK', limit: '精確解析式平面逆向運動學計算與誤差追蹤；未包含多軸動力學慣量與碰撞。' },
@@ -1306,6 +1311,7 @@
     sensor_fusion: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['jetbot_race', 'sensor_fusion', 'slam', 'tactile'] },
     groot_dual: { stars: 4, time: '10 分鐘', level: '系統應用', path: ['vla', 'groot_dual', 'humanoid_arena', 'world_models'] },
     robotics_timeline: { stars: 1, time: '8 分鐘', level: '入門體驗', path: ['robotics_timeline', 'jetbot_race', 'so101', 'groot_dual'] },
+    gripper_prompt: { stars: 2, time: '6 分鐘', level: '入門體驗', path: ['gripper_prompt', 'so101', 'perception_grasp', 'leisaac'] },
     air: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['air', 'thermal', 'wind', 'photo'] },
     thermal: { stars: 2, time: '10 分鐘', level: '基礎實作', path: ['air', 'thermal', 'hvac', 'thermal3d'] },
     hvac: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['air', 'thermal', 'hvac', 'factory'] },
@@ -1431,6 +1437,7 @@
     xlerobot: { tech: '將攝影機雙手 21 關節關鍵點映射至左右兩支 SO-101 機械臂末端，實現第一人稱居家雙臂遙操作。', code: 'leftArmIK(mpLeftWrist, pinchRatioL);\nrightArmIK(mpRightWrist, pinchRatioR);' },
     mug_haptics: { tech: '透過彈簧阻尼滯後與碰撞音效/畫面微震動（Pseudo-Haptics），無需實體力回饋手套就能在大腦產生重量錯覺。', code: 'vel += (targetPos - pos) * stiffness - vel * damping;\nshakeAmp = Math.min(1, impactSpeed * 0.2);' },
     robotics_timeline: { tech: '從 1954 工業機械臂、1999 LEGO RCX 到 2026 Physical AI 基礎模型，算力與軟體抽象層的演進決定了機器人普及速度。', code: 'milestone.year >= 2024 ? "VLA / World Model" : "Classical Control";' },
+    gripper_prompt: { tech: '一句話 prompt 最後都落到參數檔的一行：finger_length 決定指尖包不包得住物體下半部，改完必須重跑夾取驗證，不能只看 diff 就宣稱成功。', code: 'finger_length: 0.030 -> 0.050  # m\nscore = 0.45*(L/6) + 0.25*mu + 0.30*(F/20)  # >= 0.57 才夾得起來' },
     rcx_easter_egg: { tech: '1999 年 LEGO RCX 以 8-bit H8/300 MCU 加上光感測器與 NQC 程式，開啟了無數台灣學生的第一堂機器人課。', code: 'task main() { SetSensor(SENSOR_2, SENSOR_LIGHT);\n  while(true) { if(SENSOR_2 < 45) OnFwd(OUT_A); } }' }
   };
   const kol = KEY_ONE_LINER[id] || {
