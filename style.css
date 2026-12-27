@@ -13,6 +13,19 @@
   --cyan: #38bdf8;
   --amber: #f59e0b;
   --danger: #f87171;
+  /* tech-info 共用卡片（中性底 + 主色 accent，深淺色各一組） */
+  --ti-bg: #111b26;
+  --ti-pill-bg: rgba(148, 163, 184, 0.12);
+  --ti-pill-fg: #cbd5e1;
+  --ti-pill-line: rgba(148, 163, 184, 0.32);
+  --ti-accent-bg: rgba(169, 236, 112, 0.14);
+  --ti-accent-fg: #a9ec70;
+  --ti-accent-line: rgba(169, 236, 112, 0.45);
+  --ti-label: #cbd5e1;
+  --ti-code-bg: #020617;
+  --ti-code-fg: #cbd5e1;
+  --ti-btn-bg: #a9ec70;
+  --ti-btn-fg: #0f172a;
   --radius: 12px;
   --font-sans: 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Outfit', 'Noto Sans TC', system-ui, sans-serif;
@@ -34,6 +47,18 @@ html[data-theme="light"] {
   --cyan: #0284c7;
   --amber: #d97706;
   --danger: #dc2626;
+  --ti-bg: #ffffff;
+  --ti-pill-bg: #f1f5f9;
+  --ti-pill-fg: #334155;
+  --ti-pill-line: rgba(15, 23, 42, 0.2);
+  --ti-accent-bg: rgba(21, 128, 61, 0.1);
+  --ti-accent-fg: #166534;
+  --ti-accent-line: rgba(21, 128, 61, 0.42);
+  --ti-label: #334155;
+  --ti-code-bg: #0f172a;
+  --ti-code-fg: #e2e8f0;
+  --ti-btn-bg: #15803d;
+  --ti-btn-fg: #ffffff;
 }
 
 html[data-theme="light"] body {
@@ -81,12 +106,6 @@ html[data-theme="light"] .tir-venue,
 html[data-theme="light"] .lm-item p,
 html[data-theme="light"] .tech-info-panel p {
   color: #475569 !important;
-}
-
-html[data-theme="light"] .tir-tag {
-  color: #0369a1 !important;
-  background: rgba(2, 132, 199, 0.1) !important;
-  border-color: rgba(2, 132, 199, 0.3) !important;
 }
 
 html[data-theme="light"] .theme-toggle-btn {

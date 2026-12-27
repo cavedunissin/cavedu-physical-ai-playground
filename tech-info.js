@@ -961,30 +961,30 @@
     const st = document.createElement('style');
     st.id = 'tech-info-research-css';
     st.textContent =
-      '.tir-block{margin:16px 0;padding:16px 18px;border-radius:12px;background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.2);}' +
-      '.tir-heading{margin:0 0 8px;font-size:1rem;font-weight:700;letter-spacing:.02em;color:#f1f5f9;display:flex;align-items:center;gap:8px;}' +
-      '.tir-heading::before{content:"";display:inline-block;width:4px;height:1em;border-radius:2px;background:linear-gradient(180deg,#38bdf8,#818cf8);}' +
-      '.tir-summary{margin:0 0 12px;font-size:.9rem;line-height:1.65;color:#cbd5e1;}' +
+      '.tir-block{margin:16px 0;padding:16px 18px;border-radius:12px;background:var(--ti-bg);border:1px solid var(--line);}' +
+      '.tir-heading{margin:0 0 8px;font-size:1rem;font-weight:700;letter-spacing:.02em;color:var(--fg);display:flex;align-items:center;gap:8px;}' +
+      '.tir-heading::before{content:"";display:inline-block;width:4px;height:1em;border-radius:2px;background:var(--accent);}' +
+      '.tir-summary{margin:0 0 12px;font-size:.9rem;line-height:1.65;color:var(--muted);}' +
       '.tir-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;}' +
-      '.tir-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:500;color:#7dd3fc;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.32);}' +
+      '.tir-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:500;color:var(--ti-pill-fg);background:var(--ti-pill-bg);border:1px solid var(--ti-pill-line);}' +
       '.tir-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}' +
-      '.tir-card{padding:12px 14px;border-radius:10px;background:rgba(2,6,23,.45);border:1px solid rgba(148,163,184,.16);}' +
-      '.tir-card h4{margin:0 0 8px;font-size:.82rem;font-weight:600;letter-spacing:.04em;color:#94a3b8;text-transform:uppercase;}' +
+      '.tir-card{padding:12px 14px;border-radius:10px;background:var(--ti-bg);border:1px solid var(--line);}' +
+      '.tir-card h4{margin:0 0 8px;font-size:.82rem;font-weight:600;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;}' +
       '.tir-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;}' +
       '.tir-list li{font-size:.85rem;line-height:1.45;}' +
-      '.tir-list a{color:#e2e8f0;text-decoration:none;font-weight:500;transition:color .15s ease;}' +
-      '.tir-list a:hover{color:#38bdf8;text-decoration:underline;}' +
-      '.tir-venue{display:block;margin-top:2px;font-size:.76rem;color:#94a3b8;}' +
-      '.tir-src-link::after{content:" ↗";font-size:.78em;color:#38bdf8;opacity:.85;}' +
-      '.tir-next-wrap{margin:16px 0;padding:16px 18px;border-radius:12px;background:linear-gradient(135deg,rgba(14,32,48,.78),rgba(20,24,46,.78));border:1px solid rgba(56,189,248,.32);}' +
+      '.tir-list a{color:var(--fg);text-decoration:none;font-weight:500;transition:color .15s ease;}' +
+      '.tir-list a:hover{color:var(--ti-accent-fg);text-decoration:underline;}' +
+      '.tir-venue{display:block;margin-top:2px;font-size:.76rem;color:var(--muted);}' +
+      '.tir-src-link::after{content:" ↗";font-size:.78em;color:var(--ti-accent-fg);opacity:.85;}' +
+      '.tir-next-wrap{margin:16px 0;padding:16px 18px;border-radius:12px;background:var(--ti-bg);border:1px solid var(--line);}' +
       '.tir-next-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}' +
       '.tir-next-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}' +
-      '.tir-next-card{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:10px;background:rgba(8,14,24,.72);border:1px solid rgba(148,163,184,.2);text-decoration:none;color:#e2e8f0;transition:transform .15s,border-color .15s,background .15s;}' +
-      '.tir-next-card:hover{transform:translateY(-2px);border-color:#a9ec70;background:rgba(15,30,45,.9);}' +
-      '.tir-next-tag{font-size:11px;font-weight:700;color:#a9ec70;letter-spacing:.03em;}' +
-      '.tir-next-title{font-size:.92rem;font-weight:700;color:#f8fafc;line-height:1.35;}' +
-      '.tir-next-todo{font-size:.8rem;color:#94a3b8;line-height:1.45;}' +
-      '.tir-next-go{font-size:.78rem;font-weight:600;color:#38bdf8;}' +
+      '.tir-next-card{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:10px;background:var(--ti-bg);border:1px solid var(--line);text-decoration:none;color:var(--fg);transition:transform .15s,border-color .15s,background .15s;}' +
+      '.tir-next-card:hover{transform:translateY(-2px);border-color:var(--ti-accent-line);}' +
+      '.tir-next-tag{font-size:11px;font-weight:700;color:var(--ti-accent-fg);letter-spacing:.03em;}' +
+      '.tir-next-title{font-size:.92rem;font-weight:700;color:var(--fg);line-height:1.35;}' +
+      '.tir-next-todo{font-size:.8rem;color:var(--muted);line-height:1.45;}' +
+      '.tir-next-go{font-size:.78rem;font-weight:600;color:var(--ti-accent-fg);}' +
       '@media (max-width:720px){.tir-grid,.tir-next-grid{grid-template-columns:1fr;}}';
     document.head.append(st);
   }
@@ -1202,14 +1202,14 @@
   };
   const rk = ROBOTKINGDOM_PRODUCTS[id] || ROBOTKINGDOM_PRODUCTS.home;
   const rkHtml =
-    '<div class="tir-card" style="margin:14px 0;background:linear-gradient(135deg,rgba(30,41,59,.88),rgba(17,24,39,.92));border:1px solid rgba(251,191,36,.38);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">' +
+    '<div class="tir-card" style="margin:14px 0;background:var(--ti-bg);border:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">' +
       '<div style="flex:1;min-width:240px">' +
-        '<div style="font-size:.75rem;font-weight:700;color:#fbbf24;letter-spacing:.04em;margin-bottom:3px">🛒 對應實體硬體與課程套件 · ROBOTKINGDOM 機器人王國</div>' +
-        '<strong style="color:#f8fafc;font-size:.95rem">' + esc(rk.title) + '</strong>' +
-        '<div style="font-size:.82rem;color:#cbd5e1;margin-top:4px;line-height:1.45">' + esc(rk.note) + '</div>' +
+        '<div style="font-size:.75rem;font-weight:700;color:var(--ti-accent-fg);letter-spacing:.04em;margin-bottom:3px">🛒 對應實體硬體與課程套件 · ROBOTKINGDOM 機器人王國</div>' +
+        '<strong style="color:var(--fg);font-size:.95rem">' + esc(rk.title) + '</strong>' +
+        '<div style="font-size:.82rem;color:var(--muted);margin-top:4px;line-height:1.45">' + esc(rk.note) + '</div>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
-        '<a class="btn secondary" style="background:linear-gradient(135deg,#f59e0b,#d97706);border-color:rgba(251,191,36,.6);color:#0f172a;font-weight:700" href="' + esc(rk.url) + '" target="_blank" rel="noopener noreferrer">🛒 前往選購對應套件 ↗</a>' +
+        '<a class="btn secondary" style="background:var(--ti-btn-bg);border-color:var(--ti-accent-line);color:var(--ti-btn-fg);font-weight:700" href="' + esc(rk.url) + '" target="_blank" rel="noopener noreferrer">🛒 前往選購對應套件 ↗</a>' +
         '<a class="btn ghost" href="' + esc(rk.searchUrl) + '" target="_blank" rel="noopener noreferrer">🔍 更多相關商品 ↗</a>' +
       '</div>' +
     '</div>';
@@ -1270,16 +1270,11 @@
     home: { tier: 'real', badge: '🟢 CAVEDU PHYSICAL AI STUDIO', limit: '整合真實物理引擎（MuJoCo/Rapier/WebGPU/D2Q9）、近似運動學與概念示意，每頁皆清楚標示實作等級。' }
   };
   const em = EXEC_MODES[id] || EXEC_MODES.home;
-  const modeColors = {
-    real: { bg: 'rgba(16,185,129,.14)', bd: 'rgba(52,211,153,.45)', fg: '#6ee7b7' },
-    approx: { bg: 'rgba(245,158,11,.14)', bd: 'rgba(251,191,36,.45)', fg: '#fcd34d' },
-    hybrid: { bg: 'rgba(56,189,248,.14)', bd: 'rgba(56,189,248,.45)', fg: '#7dd3fc' },
-    concept: { bg: 'rgba(168,85,247,.16)', bd: 'rgba(192,132,252,.5)', fg: '#d8b4fe' }
-  }[em.tier];
+  const modeColors = { bg: 'var(--ti-bg)', bd: 'var(--line-strong)', fg: 'var(--fg)' };
   const execBadgeHtml =
     '<div style="margin:0 0 14px;padding:11px 14px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:flex;flex-wrap:wrap;align-items:center;gap:10px">' +
       '<span style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</span>' +
-      '<span style="font-size:12.5px;color:#e2e8f0;line-height:1.45">' + esc(em.limit) + '</span>' +
+      '<span style="font-size:12.5px;color:var(--muted);line-height:1.45">' + esc(em.limit) + '</span>' +
     '</div>';
 
   const LAB_DIFFICULTY = {
@@ -1342,9 +1337,9 @@
     const item = LAB_LINKS[pk];
     if (!item) return '';
     const isCur = pk === id;
-    return (idx > 0 ? '<span style="color:#64748b">→</span>' : '') +
+    return (idx > 0 ? '<span style="color:var(--muted)">→</span>' : '') +
       '<a href="' + prefix + item.url + '" style="padding:2px 8px;border-radius:6px;font-size:11.5px;text-decoration:none;' +
-      (isCur ? 'background:rgba(169,236,112,.18);color:#a9ec70;border:1px solid rgba(169,236,112,.45);font-weight:700' : 'background:rgba(15,23,42,.55);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)') +
+      (isCur ? 'background:var(--ti-accent-bg);color:var(--ti-accent-fg);border:1px solid var(--ti-accent-line);font-weight:700' : 'background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)') +
       '">' + esc(item.title.replace(/^Interactive Lab #\d+：/, '')) + '</a>';
   }).join('');
 
@@ -1352,17 +1347,17 @@
   topBanner.style.cssText = 'margin:10px 0 4px;padding:9px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:grid;gap:7px;font-size:12px;';
   topBanner.innerHTML =
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">' +
-      '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + ';white-space:nowrap">' + esc(em.badge) + '</strong>' +
-      '<span style="font-family:var(--font-mono);padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.35);color:#fde047;white-space:nowrap">' + starsTxt + ' ' + esc(diff.level) + ' · 約 ' + esc(diff.time) + '</span>' +
+      '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + '">' + esc(em.badge) + '</strong>' +
+      '<span style="font-family:var(--font-mono);padding:2px 8px;border-radius:999px;background:var(--ti-pill-bg);border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);white-space:nowrap">' + starsTxt + ' ' + esc(diff.level) + ' · 約 ' + esc(diff.time) + '</span>' +
       '<span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span>' +
-      '<span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.55);border:1px solid rgba(148,184,209,.25);color:#7dd3fc;white-space:nowrap">👁️ 瀏覽統計載入中…</span>' +
+      '<span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--ti-pill-bg);border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);white-space:nowrap">👁️ 瀏覽統計載入中…</span>' +
     '</div>' +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' +
-      '<span style="font-size:11.5px;font-weight:700;color:#7dd3fc;white-space:nowrap">🗺️ 建議學習路徑：</span>' + pathHtml +
+      '<span style="font-size:11.5px;font-weight:700;color:var(--ti-label);white-space:nowrap">🗺️ 建議學習路徑：</span>' + pathHtml +
     '</div>' +
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' +
-      '<span style="font-size:11.5px;font-weight:700;color:#7dd3fc;white-space:nowrap">🧪 CAVEDU 四大實驗室：</span>' +
-      '<a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:rgba(169,236,112,.18);color:#a9ec70;border:1px solid rgba(169,236,112,.45);font-weight:700">Physical AI</a>' + '<a href="https://cavedunissin.github.io/cavedu-steam-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:rgba(15,23,42,.55);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)">STEAM</a>' + '<a href="https://cavedunissin.github.io/cavedu-ai-literacy-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:rgba(15,23,42,.55);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)">AI 素養</a>' + '<a href="https://cavedunissin.github.io/cavedu-maker-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:rgba(15,23,42,.55);color:#cbd5e1;border:1px solid rgba(148,163,184,.25)">Maker</a>' + '' +
+      '<span style="font-size:11.5px;font-weight:700;color:var(--ti-label);white-space:nowrap">🧪 CAVEDU 四大實驗室：</span>' +
+      '<a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-accent-bg);color:var(--ti-accent-fg);border:1px solid var(--ti-accent-line);font-weight:700">Physical AI</a>' + '<a href="https://cavedunissin.github.io/cavedu-steam-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">STEAM</a>' + '<a href="https://cavedunissin.github.io/cavedu-ai-literacy-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">AI 素養</a>' + '<a href="https://cavedunissin.github.io/cavedu-maker-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">Maker</a>' + '' +
     '</div>';
   const mainEl = document.querySelector('main');
   const firstBlock = mainEl?.firstElementChild;
@@ -1392,14 +1387,14 @@
     const rcxBar = document.createElement('div');
     rcxBar.style.cssText = 'margin:6px 0 4px;padding:7px 12px;border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;' +
       (unlocked
-        ? 'background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.45);color:#fde047;'
-        : 'background:rgba(15,23,42,.55);border:1px solid rgba(148,163,184,.22);color:#cbd5e1;');
+        ? 'background:var(--ti-accent-bg);border:1px solid var(--ti-accent-line);color:var(--fg);'
+        : 'background:var(--ti-bg);border:1px solid var(--line);color:var(--fg);');
     rcxBar.innerHTML = unlocked
       ? '<span>🧱 <strong>已解鎖 10-Lab 大彩蛋！</strong>探索 CAVEDU 1999 年從 LEGO Mindstorms RCX 踏入機器人教育的起點</span>' +
-        '<span style="display:flex;gap:8px;flex-wrap:wrap"><a href="' + prefix + 'rcx-easter-egg.html" style="padding:3px 10px;border-radius:999px;background:#facc15;color:#0f172a;font-weight:800;text-decoration:none">開啟 1999 RCX 彩蛋頁 →</a>' +
-        '<a href="' + prefix + 'robotics-timeline.html" style="padding:3px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.35);color:#e2e8f0;text-decoration:none">📜 編年史</a></span>'
-      : '<span>🧱 <strong>CAVEDU 隱藏彩蛋進度：</strong>已探索 <strong style="color:#fde047">' + visitedCount + ' / 10</strong> 個 Lab（玩滿 10 個解鎖 1999 LEGO RCX 特別頁！）</span>' +
-        '<a href="' + prefix + 'robotics-timeline.html" style="padding:2px 9px;border-radius:999px;border:1px solid rgba(148,163,184,.35);color:#7dd3fc;text-decoration:none">📜 機器人編年史 →</a>';
+        '<span style="display:flex;gap:8px;flex-wrap:wrap"><a href="' + prefix + 'rcx-easter-egg.html" style="padding:3px 10px;border-radius:999px;background:var(--ti-btn-bg);color:var(--ti-btn-fg);font-weight:800;text-decoration:none">開啟 1999 RCX 彩蛋頁 →</a>' +
+        '<a href="' + prefix + 'robotics-timeline.html" style="padding:3px 10px;border-radius:999px;border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);text-decoration:none">📜 編年史</a></span>'
+      : '<span>🧱 <strong>CAVEDU 隱藏彩蛋進度：</strong>已探索 <strong style="color:var(--ti-accent-fg)">' + visitedCount + ' / 10</strong> 個 Lab（玩滿 10 個解鎖 1999 LEGO RCX 特別頁！）</span>' +
+        '<a href="' + prefix + 'robotics-timeline.html" style="padding:2px 9px;border-radius:999px;border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);text-decoration:none">📜 機器人編年史 →</a>';
     topBanner.after(rcxBar);
   }
 
@@ -1445,11 +1440,11 @@
     code: '// 核心控制與模擬迴路\nfunction step(state, dt) {\n  const action = controller(state);\n  return integratePhysics(state, action, dt);\n}'
   };
   const codeCardHtml =
-    '<div style="margin:12px 0;padding:11px 14px;border-radius:10px;background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.32)">' +
-      '<div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:4px">💡 關鍵技術一句話</div>' +
-      '<p style="margin:0 0 8px;color:#e2e8f0;font-size:13px;line-height:1.55">' + esc(kol.tech) + '</p>' +
-      '<div style="font-size:11.5px;font-weight:700;color:#a9ec70;margin-bottom:4px">&lt;/&gt; 核心實作程式概念</div>' +
-      '<pre style="margin:0;padding:8px 10px;border-radius:8px;background:#020617;border:1px solid rgba(148,163,184,.2);color:#cbd5e1;font-family:var(--font-mono);font-size:11.5px;overflow-x:auto;line-height:1.45"><code>' + esc(kol.code) + '</code></pre>' +
+    '<div style="margin:12px 0;padding:11px 14px;border-radius:10px;background:var(--ti-bg);border:1px solid var(--line)">' +
+      '<div style="font-size:12px;font-weight:800;color:var(--ti-label);margin-bottom:4px">💡 關鍵技術一句話</div>' +
+      '<p style="margin:0 0 8px;color:var(--fg);font-size:13px;line-height:1.55">' + esc(kol.tech) + '</p>' +
+      '<div style="font-size:11.5px;font-weight:700;color:var(--ti-accent-fg);margin-bottom:4px">&lt;/&gt; 核心實作程式概念</div>' +
+      '<pre style="margin:0;padding:8px 10px;border-radius:8px;background:var(--ti-code-bg);border:1px solid var(--line);color:var(--ti-code-fg);font-family:var(--font-mono);font-size:11.5px;overflow-x:auto;line-height:1.45"><code>' + esc(kol.code) + '</code></pre>' +
     '</div>';
 
   const info = document.createElement('section');
@@ -1466,7 +1461,7 @@
     nextSectionHtml +
     researchHtml +
     '<div class="tir-card" style="margin:14px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">' +
-      '<div><strong style="color:#a9ec70;font-size:.9rem">GitBook 講義互動內嵌（?embed=1）</strong><div style="font-size:.8rem;color:#94a3b8;margin-top:2px">一鍵嵌入到 CAVEDU GitBook 教材，自動隱藏頁首並保留完整 3D 模擬與控制台。</div></div>' +
+      '<div><strong style="color:var(--ti-accent-fg);font-size:.9rem">GitBook 講義互動內嵌（?embed=1）</strong><div style="font-size:.8rem;color:var(--muted);margin-top:2px">一鍵嵌入到 CAVEDU GitBook 教材，自動隱藏頁首並保留完整 3D 模擬與控制台。</div></div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
         '<button type="button" id="copyGitbookUrl" class="secondary">📋 複製 GitBook 嵌入網址</button>' +
         '<button type="button" id="copyGitbookIframe" class="ghost">&lt;/&gt; 複製 iframe</button>' +
