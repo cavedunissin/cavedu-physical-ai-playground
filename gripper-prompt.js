@@ -1,5 +1,5 @@
 /* Lab: 一句話改夾爪 (Prompt-to-Parameter Gripper Tuning)
-   概念模擬：three.js 程序建模手臂（SO-101 風格）夾蘋果。
+   概念模擬：three.js 程序建模 SO-101（SO-ARM）手臂夾蘋果。
    prompt / 滑桿改的是參數物件，diff 面板呈現 URDF/YAML 參數檔的
    前後對照；夾取成敗由教學指數決定（長度45%+摩擦25%+夾力30%，
    門檻 0.57），不是真物理引擎，更不是真 Isaac Sim——頁面已標示。 */
@@ -106,60 +106,122 @@ const bFloor = box(0.62, 0.04, 0.62, basketMat); bFloor.position.y = 0.02; baske
 basket.position.copy(BASKET);
 scene.add(basket);
 
-/* 機械手臂：底座 + 雙連桿 IK + 夾爪 */
+/* SO-101（SO-ARM）造型：LeRobot 開源 6 軸手臂的辨識特徵——
+   白/橘 3D 列印平板連桿（雙側板＋減重孔）、關節處黑色方形
+   Feetech STS3215 伺服馬達盒＋圓形舵盤、圓形旋轉底座、
+   平行夾爪。平面雙連桿 IK 驅動，造型照 SO-ARM 比例。 */
 const SHOULDER = new THREE.Vector2(-1.5, 0.55);
 const L1 = 1.55, L2 = 1.55;
-const armMat = mat(0xe8edf2, 0.45, 0.25);
-const accentMat = mat(0x38bdf8, 0.4, 0.3);
-const darkMat = mat(0x22303f, 0.55, 0.4);
+const plaWhite = mat(0xf2efe9, 0.55, 0.05);   /* 白色 PLA 列印件 */
+const plaOrange = mat(0xf97316, 0.5, 0.05);   /* SO-101 常見橘色件 */
+const servoMat = mat(0x1c2430, 0.45, 0.35);   /* STS3215 黑色馬達盒 */
+const hornMat = mat(0x9aa7b4, 0.35, 0.7);     /* 金屬舵盤 */
+const padMat = mat(0x334155, 0.85, 0);        /* 指尖防滑墊 */
 
-const base = cyl(0.34, 0.42, 0.3, darkMat); base.position.set(SHOULDER.x, 0.15, 0); scene.add(base);
-const pedestal = cyl(0.17, 0.22, 0.3, armMat); pedestal.position.set(SHOULDER.x, 0.42, 0); scene.add(pedestal);
-
-function linkMesh(len, r, m) {
+/* 伺服馬達盒：黑方盒＋兩側圓舵盤（軸沿 Z） */
+function servoBox(w = 0.3, h = 0.3, d = 0.24) {
   const g = new THREE.Group();
-  const body = cyl(r, r * 0.88, len, m, 24);
-  body.rotation.z = -Math.PI / 2;      /* 圓柱 Y 軸轉成沿 +X */
-  body.position.x = len / 2;
-  g.add(body);
-  const joint = new THREE.Mesh(new THREE.SphereGeometry(r * 1.45, 28, 22), accentMat);
-  joint.castShadow = true;
-  g.add(joint);
+  g.add(box(w, h, d, servoMat));
+  [-1, 1].forEach((s) => {
+    const horn = cyl(0.085, 0.085, 0.035, hornMat, 24);
+    horn.rotation.x = Math.PI / 2;
+    horn.position.z = s * (d / 2 + 0.012);
+    g.add(horn);
+    const hub = cyl(0.032, 0.032, 0.05, plaOrange, 16);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.z = s * (d / 2 + 0.02);
+    g.add(hub);
+  });
   return g;
 }
-const upperArm = linkMesh(L1, 0.115, armMat);
+
+/* 底座：圓形旋轉盤＋底座伺服盒＋肩部雙側板 */
+const basePlate = cyl(0.46, 0.5, 0.07, plaOrange); basePlate.position.set(SHOULDER.x, 0.035, 0); scene.add(basePlate);
+const turntable = cyl(0.36, 0.4, 0.09, plaWhite); turntable.position.set(SHOULDER.x, 0.115, 0); scene.add(turntable);
+const baseServo = servoBox(0.34, 0.3, 0.28); baseServo.position.set(SHOULDER.x, 0.3, 0); scene.add(baseServo);
+[-1, 1].forEach((s) => {
+  const cheek = box(0.34, 0.42, 0.055, plaWhite);
+  cheek.position.set(SHOULDER.x, 0.42, s * 0.165);
+  scene.add(cheek);
+});
+
+/* 平板連桿：雙側列印板＋減重孔＋橘色飾條＋走線 */
+function plateLink(len, plateH, gapZ, holeCount) {
+  const g = new THREE.Group();
+  [-1, 1].forEach((s) => {
+    const plate = box(len, plateH, 0.05, plaWhite);
+    plate.position.set(len / 2, 0, s * gapZ);
+    g.add(plate);
+    const stripe = box(len * 0.92, 0.045, 0.056, plaOrange);
+    stripe.position.set(len / 2, plateH / 2 - 0.045, s * gapZ);
+    g.add(stripe);
+    for (let i = 0; i < holeCount; i++) {
+      const hole = cyl(0.052, 0.052, 0.058, mat(0x11181f, 0.9, 0), 20);
+      hole.rotation.x = Math.PI / 2;
+      hole.position.set(len * (0.24 + 0.52 * (holeCount === 1 ? 0.5 : i / (holeCount - 1))), -0.01, s * gapZ);
+      g.add(hole);
+    }
+  });
+  /* 連桿間隔柱與黑色走線 */
+  [0.18, 0.82].forEach((u) => {
+    const spacer = cyl(0.035, 0.035, gapZ * 2, hornMat, 14);
+    spacer.rotation.x = Math.PI / 2;
+    spacer.position.set(len * u, -plateH / 2 + 0.05, 0);
+    g.add(spacer);
+  });
+  const cable = cyl(0.022, 0.022, len * 0.94, servoMat, 10);
+  cable.rotation.z = Math.PI / 2;
+  cable.position.set(len / 2, plateH / 2 + 0.035, 0);
+  g.add(cable);
+  return g;
+}
+
+const upperArm = new THREE.Group();
 upperArm.position.set(SHOULDER.x, SHOULDER.y, 0);
+const shoulderServo = servoBox(0.32, 0.32, 0.26); upperArm.add(shoulderServo);
+upperArm.add(plateLink(L1, 0.26, 0.14, 3));
 scene.add(upperArm);
-const forearm = linkMesh(L2, 0.095, armMat);
+
+const forearm = new THREE.Group();
+const elbowServo = servoBox(0.29, 0.29, 0.23); forearm.add(elbowServo);
+forearm.add(plateLink(L2, 0.22, 0.115, 3));
 scene.add(forearm);
 
-/* 夾爪：掌心 + 兩指（長度隨 finger_length 變）+ 防滑紋 */
+/* 夾爪：腕部伺服盒＋掌板＋平行雙指（長度隨 finger_length 變） */
 const gripper = new THREE.Group();
 scene.add(gripper);
-const wrist = new THREE.Mesh(new THREE.SphereGeometry(0.13, 28, 22), accentMat);
-wrist.castShadow = true;
-gripper.add(wrist);
-const palm = box(0.46, 0.13, 0.3, darkMat);
-palm.position.y = -0.12;
+const wristServo = servoBox(0.26, 0.26, 0.21); gripper.add(wristServo);
+const wristRoll = cyl(0.09, 0.09, 0.16, plaOrange, 24);
+wristRoll.position.y = -0.2;
+gripper.add(wristRoll);
+const palm = box(0.44, 0.09, 0.26, plaWhite);
+palm.position.y = -0.31;
 gripper.add(palm);
+const palmStripe = box(0.44, 0.035, 0.27, plaOrange);
+palmStripe.position.y = -0.275;
+gripper.add(palmStripe);
 
 function makeFinger(side) {
   const g = new THREE.Group();
-  const finger = box(0.07, 1, 0.2, armMat);   /* 高度 1，之後 scale.y = 長度 */
+  const finger = box(0.065, 1, 0.19, plaWhite);   /* 高度 1，之後 scale.y = 長度 */
   finger.name = 'fingerBody';
   g.add(finger);
-  const tip = box(0.09, 0.07, 0.2, accentMat);
+  const pad = box(0.02, 1, 0.17, padMat);          /* 內側防滑墊，同步縮放 */
+  pad.name = 'fingerPad';
+  pad.position.x = -side * 0.042;
+  g.add(pad);
+  const tip = box(0.085, 0.08, 0.19, plaOrange);
   tip.name = 'fingerTip';
   g.add(tip);
   const ridges = new THREE.Group();
   ridges.name = 'ridges';
   for (let i = 0; i < 5; i++) {
-    const r = box(0.025, 0.028, 0.19, mat(0xf59e0b, 0.85, 0));
-    r.position.set(-side * 0.045, -0.12 - i * 0.075, 0);
+    const r = box(0.028, 0.03, 0.18, plaOrange);
+    r.position.set(-side * 0.058, -0.1 - i * 0.075, 0);
     ridges.add(r);
   }
   g.add(ridges);
-  g.position.y = -0.18;
+  g.position.y = -0.35;
   return g;
 }
 const fingerL = makeFinger(-1);
@@ -174,6 +236,9 @@ function layoutFingers(gapHalf) {
     const body = f.getObjectByName('fingerBody');
     body.scale.y = len;
     body.position.y = -len / 2;
+    const pad = f.getObjectByName('fingerPad');
+    pad.scale.y = len * 0.92;
+    pad.position.y = -len / 2;
     f.getObjectByName('fingerTip').position.y = -len + 0.02;
     f.getObjectByName('ridges').visible = params.friction_mu >= 0.6;
   });
@@ -317,6 +382,160 @@ function renderDiff(sourceLabel) {
   $('diffBox').innerHTML = lines.join('\n');
 }
 
+
+/* ---------- 原始檔前後對照 ----------
+   完整 so101_gripper.urdf 全文：左欄永遠是原始檔（DEFAULTS），
+   右欄是目前參數；改動行紅刪/綠加高亮，其餘行原封不動，
+   讓學生看到「一句話只改了檔案裡一行」。 */
+const URDF_TEMPLATE = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<!-- SO-101 (SO-ARM) follower arm · LeRobot open hardware -->',
+  '<robot name="so101">',
+  '  <material name="pla_white">',
+  '    <color rgba="0.95 0.94 0.91 1"/>',
+  '  </material>',
+  '  <material name="pla_orange">',
+  '    <color rgba="0.98 0.45 0.09 1"/>',
+  '  </material>',
+  '  <link name="base_link">',
+  '    <visual><geometry>',
+  '      <cylinder radius="0.05" length="0.04"/>',
+  '    </geometry><material name="pla_orange"/></visual>',
+  '    <inertial><mass value="0.42"/></inertial>',
+  '  </link>',
+  '  <joint name="base_joint" type="revolute">',
+  '    <parent link="base_link"/>',
+  '    <child link="shoulder_link"/>',
+  '    <axis xyz="0 0 1"/>',
+  '    <limit lower="-1.92" upper="1.92" effort="3" velocity="3"/>',
+  '  </joint>',
+  '  <link name="shoulder_link">',
+  '    <visual><geometry>',
+  '      <box size="0.09 0.06 0.11"/>  <!-- STS3215 servo -->',
+  '    </geometry><material name="pla_white"/></visual>',
+  '  </link>',
+  '  <joint name="shoulder_joint" type="revolute">',
+  '    <parent link="shoulder_link"/>',
+  '    <child link="upper_arm_link"/>',
+  '    <axis xyz="0 1 0"/>',
+  '    <limit lower="-1.75" upper="1.75" effort="3" velocity="3"/>',
+  '  </joint>',
+  '  <link name="upper_arm_link">',
+  '    <visual><geometry>',
+  '      <box size="0.21 0.05 0.07"/>  <!-- printed plate link -->',
+  '    </geometry><material name="pla_white"/></visual>',
+  '  </link>',
+  '  <joint name="elbow_joint" type="revolute">',
+  '    <parent link="upper_arm_link"/>',
+  '    <child link="forearm_link"/>',
+  '    <axis xyz="0 1 0"/>',
+  '    <limit lower="-1.75" upper="1.75" effort="3" velocity="3"/>',
+  '  </joint>',
+  '  <link name="forearm_link">',
+  '    <visual><geometry>',
+  '      <box size="0.19 0.05 0.06"/>',
+  '    </geometry><material name="pla_white"/></visual>',
+  '  </link>',
+  '  <joint name="wrist_flex_joint" type="revolute">',
+  '    <parent link="forearm_link"/>',
+  '    <child link="wrist_link"/>',
+  '    <axis xyz="0 1 0"/>',
+  '    <limit lower="-1.66" upper="1.66" effort="2" velocity="3"/>',
+  '  </joint>',
+  '  <link name="wrist_link">',
+  '    <visual><geometry>',
+  '      <box size="0.07 0.05 0.06"/>  <!-- STS3215 servo -->',
+  '    </geometry><material name="pla_white"/></visual>',
+  '  </link>',
+  '  <joint name="wrist_roll_joint" type="revolute">',
+  '    <parent link="wrist_link"/>',
+  '    <child link="gripper_link"/>',
+  '    <axis xyz="1 0 0"/>',
+  '    <limit lower="-2.79" upper="2.79" effort="2" velocity="3"/>',
+  '  </joint>',
+  '  <link name="gripper_link">',
+  '    <visual><geometry>',
+  '      <box size="0.06 0.05 0.04"/>  <!-- parallel gripper palm -->',
+  '    </geometry><material name="pla_orange"/></visual>',
+  '  </link>',
+  '  <!-- ===== gripper tuning parameters ===== -->',
+  '  <gripper name="so101_claw">',
+  '    {finger_length}',
+  '    {friction_mu}',
+  '    {grip_force}',
+  '  </gripper>',
+  '  <joint name="gripper_joint" type="revolute">',
+  '    <parent link="gripper_link"/>',
+  '    <child link="finger_link"/>',
+  '    <axis xyz="0 1 0"/>',
+  '    <limit lower="0" upper="1.75" effort="2" velocity="3"/>',
+  '  </joint>',
+  '  <link name="finger_link">',
+  '    <visual><geometry>',
+  '      <box size="0.05 0.02 0.03"/>  <!-- printed finger -->',
+  '    </geometry><material name="pla_white"/></visual>',
+  '    <collision><surface><friction>',
+  '      <ode mu="0.30"/>  <!-- contact friction -->',
+  '    </friction></surface></collision>',
+  '  </link>',
+  '</robot>'
+];
+const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function urdfLines(values) {
+  return URDF_TEMPLATE.map((line) => {
+    let out = line;
+    for (const m of PARAM_META) {
+      out = out.replace(`{${m.key}}`, `${m.label}: ${m.fmt(values[m.key] * m.scale)}  ${m.unit}`);
+    }
+    return out;
+  });
+}
+let fcMode = 'full';   /* 'full' 看全文 | 'diff' 只看差異 */
+function renderFileCompare() {
+  const before = urdfLines(DEFAULTS);
+  const after = urdfLines(params);
+  const changed = before.map((l, i) => l !== after[i]);
+  const anyChange = changed.some(Boolean);
+  const CONTEXT = 2;
+  const visible = before.map((_, i) =>
+    fcMode === 'full' || changed.some((c, j) => c && Math.abs(j - i) <= CONTEXT));
+  const render = (lines, cls) => {
+    const html = [];
+    let skipping = false;
+    lines.forEach((line, i) => {
+      if (!visible[i]) {
+        if (!skipping) html.push('<div class="ln gap"><span class="no">…</span><span>（未改動的行省略）</span></div>');
+        skipping = true;
+        return;
+      }
+      skipping = false;
+      html.push(`<div class="ln${changed[i] ? ' ' + cls : ''}"><span class="no">${i + 1}</span><span>${escHtml(line) || ' '}</span></div>`);
+    });
+    if (fcMode === 'diff' && !anyChange) {
+      html.push('<div class="ln gap"><span class="no"></span><span>還沒有任何改動——選一句 prompt，差異會出現在這裡。</span></div>');
+    }
+    return html.join('');
+  };
+  $('fcBefore').innerHTML = render(before, 'del');
+  $('fcAfter').innerHTML = render(after, 'add');
+  /* 全文模式自動捲到第一個改動行，不用學生自己找 */
+  if (fcMode === 'full' && anyChange) {
+    const first = changed.indexOf(true);
+    [$('fcBefore'), $('fcAfter')].forEach((pane) => {
+      const row = pane.children[first];
+      if (row) pane.scrollTop = Math.max(0, row.offsetTop - pane.clientHeight / 2);
+    });
+  }
+}
+function setFcMode(mode) {
+  fcMode = mode;
+  $('fcDiffBtn').classList.toggle('on', mode === 'diff');
+  $('fcFullBtn').classList.toggle('on', mode === 'full');
+  renderFileCompare();
+}
+$('fcDiffBtn').addEventListener('click', () => setFcMode('diff'));
+$('fcFullBtn').addEventListener('click', () => setFcMode('full'));
+
 function syncUi(sourceLabel) {
   $('lenSlider').value = params.finger_length;
   $('muSlider').value = params.friction_mu;
@@ -329,6 +548,7 @@ function syncUi(sourceLabel) {
   $('scoreFill').style.width = Math.min(100, s * 100) + '%';
   $('scoreMark').style.left = (THRESHOLD * 100) + '%';
   renderDiff(sourceLabel);
+  renderFileCompare();
   if (!anim) poseArm(HOME, GAP_OPEN);
 }
 
@@ -367,7 +587,7 @@ $('btnReset').addEventListener('click', () => {
   apple.position.copy(APPLE_HOME);
   apple.rotation.set(0, 0, 0);
   syncUi('重置');
-  hud.textContent = 'SO-101 風格手臂 · 待命';
+  hud.textContent = 'SO-101（SO-ARM）· 待命';
   statusMsg.textContent = '已回到原始參數（夾爪 3.0 cm）。按「執行夾取」看它失敗，或選一句 prompt。';
 });
 

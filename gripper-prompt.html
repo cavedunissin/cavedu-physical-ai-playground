@@ -16,13 +16,34 @@
       font-family:var(--font-mono); font-size:11px; font-weight:600; color:#f8fafc;
       background:rgba(8,14,22,.82); border:1px solid rgba(148,184,209,.25); pointer-events:none; }
     .hud-left { left:10px; } .hud-right { right:10px; }
-    .prompt-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin:10px 0; }
-    .prompt-btn { padding:9px 8px; border-radius:9px; font-size:13px; font-weight:700; text-align:left;
-      border:1px solid var(--line); background:rgba(15,23,42,.65); color:var(--fg); cursor:pointer; }
+    .prompt-grid { display:grid; grid-template-columns:1fr; gap:7px; margin:10px 0; }
+    .prompt-btn { padding:9px 12px; border-radius:9px; font-size:13.5px; font-weight:700; text-align:left;
+      border:1px solid var(--line); background:rgba(15,23,42,.65); color:var(--fg); cursor:pointer;
+      white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
     .prompt-btn:hover { border-color:#38bdf8; }
     .prompt-btn small { display:block; font-weight:400; font-size:11px; color:var(--muted); margin-top:2px; }
     .diff-box { border-radius:10px; border:1px solid var(--line); background:#0a111c; padding:10px 12px;
-      font-family:var(--font-mono); font-size:12px; line-height:1.65; overflow-x:auto; white-space:pre; color:#cbd5e1; }
+      font-family:var(--font-mono); font-size:11.5px; line-height:1.65; white-space:pre-wrap;
+      overflow-wrap:anywhere; word-break:break-word; color:#cbd5e1; }
+    .file-compare { margin-top:22px; }
+    .fc-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    .fc-toggle { display:flex; gap:6px; }
+    .fc-toggle button { padding:6px 14px; border-radius:999px; font-size:12.5px; font-weight:700; cursor:pointer;
+      border:1px solid var(--line); background:rgba(15,23,42,.65); color:var(--muted); }
+    .fc-toggle button.on { color:#082f49; background:#38bdf8; border-color:#38bdf8; }
+    .fc-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px; }
+    .fc-pane { min-width:0; }
+    .fc-pane h4 { margin:0 0 6px; font-size:13px; }
+    .fc-code { max-height:440px; overflow:auto; border-radius:10px; border:1px solid var(--line);
+      background:#0a111c; padding:10px 0; font-family:var(--font-mono); font-size:11.5px;
+      line-height:1.6; color:#cbd5e1; }
+    .fc-code .ln { display:flex; gap:10px; padding:0 12px; white-space:pre-wrap;
+      overflow-wrap:anywhere; word-break:break-word; }
+    .fc-code .no { flex:0 0 2em; text-align:right; color:#475569; user-select:none; }
+    .fc-code .del { color:#f87171; background:rgba(248,113,113,.13); }
+    .fc-code .add { color:#a9ec70; background:rgba(169,236,112,.13); }
+    .fc-code .gap { color:#475569; font-style:italic; }
+    @media (max-width:860px){ .fc-grid{grid-template-columns:1fr} }
     .diff-box .file { color:#7dd3fc; font-weight:700; }
     .diff-box .del { color:#f87171; background:rgba(248,113,113,.10); display:block; }
     .diff-box .add { color:#a9ec70; background:rgba(169,236,112,.10); display:block; }
@@ -44,7 +65,7 @@
   <main>
     <small>PROMPT-TO-PARAMETER · GRIPPER TUNING · SIM-TO-REAL</small>
     <h2>一句話改夾爪：夾不起來，就改參數檔</h2>
-    <p>機械手臂夾蘋果一直滑掉，問題出在哪？夾爪太短、指尖太滑、還是夾持力不夠？
+    <p>SO-101（SO-ARM 開源手臂）夾蘋果一直滑掉，問題出在哪？夾爪太短、指尖太滑、還是夾持力不夠？
     選一句 <strong>prompt</strong>，AI 會去改機械手臂的參數檔（URDF / YAML），你看得到<strong>改了哪個檔案哪一行</strong>，
     然後<strong>重跑夾取驗證</strong>。也可以自己拉滑桿試錯，體會參數和結果的關係。
     這正是 SO-101 sim-to-real 課程裡每天在做的事：改參數 → 重新驗證，而不是靠感覺。</p>
@@ -52,7 +73,7 @@
     <div class="labgrid">
       <section>
         <div class="gp-stage" id="gpStage">
-          <span class="hud-pill hud-left" id="hudState">SO-101 風格手臂 · 待命</span>
+          <span class="hud-pill hud-left" id="hudState">SO-101（SO-ARM）· 待命</span>
           <span class="hud-pill hud-right">概念模擬 · 非真 Isaac Sim</span>
         </div>
         <div class="controls">
@@ -105,10 +126,35 @@
         </p>
       </aside>
     </div>
+
+    <section class="file-compare" aria-label="原始檔前後對照">
+      <div class="fc-head">
+        <h3 style="margin:0">📄 原始檔前後對照：<code>so101_gripper.urdf</code></h3>
+        <div class="fc-toggle" role="group" aria-label="對照顯示方式">
+          <button type="button" id="fcDiffBtn">只看差異</button>
+          <button type="button" id="fcFullBtn" class="on">看全文</button>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.7;margin:8px 0 0">
+        左邊是修改前的原始檔、右邊是目前的檔案，改動的行會高亮。
+        <strong style="color:var(--fg)">AI 改的是檔案、不是魔法，diff 就是證據</strong>——
+        一句話通常只動了整個檔案裡的一行，其餘幾十行原封不動。
+      </p>
+      <div class="fc-grid">
+        <div class="fc-pane">
+          <h4>修改前（原始檔）</h4>
+          <div class="fc-code" id="fcBefore" aria-label="修改前原始檔"></div>
+        </div>
+        <div class="fc-pane">
+          <h4>修改後（目前）</h4>
+          <div class="fc-code" id="fcAfter" aria-label="修改後檔案"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="gripper-prompt.js?v=1"></script>
+  <script type="module" src="gripper-prompt.js?v=2"></script>
   <script src="tech-info.js?v=7" data-lab="gripper_prompt"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
