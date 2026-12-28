@@ -3102,6 +3102,15 @@ if (randBtn) {
   const hitPt = new THREE.Vector3();
   let draggedObj = null;
   let draggedBaseY = 0;
+  let dragPointerId = null;
+  const activePointers = new Set();
+
+  const endDrag = () => {
+    draggedObj = null;
+    dragPointerId = null;
+    orbit.enabled = true;
+    canvas.style.cursor = '';
+  };
 
   const getDragRoots = () => {
     const roots = Object.values(SCENE_OBJECTS).map(v => v?.obj).filter(o => o && o.visible);
@@ -3118,8 +3127,25 @@ if (randBtn) {
     return null;
   };
 
+  // Capture phase: decide drag-vs-orbit before OrbitControls sees the
+  // pointerdown, so a drag start cleanly disables orbit for that pointer.
   canvas.addEventListener('pointerdown', (ev) => {
+    activePointers.add(ev.pointerId);
+    if (draggedObj) {
+      // Second finger while dragging: cancel the drag and hand control
+      // back to OrbitControls (pinch / rotate) instead of trapping it.
+      endDrag();
+      return;
+    }
+    orbit.enabled = true; // self-heal if a previous gesture left it off
     if (ev.button !== 0) return;
+    // Touch/pen drags only during the placement stage: on a phone the
+    // props cover most of the viewport, so an always-on drag hijacks the
+    // single-finger rotate gesture. Outside setup, one finger = rotate.
+    // Mouse keeps drag-anytime (precise pointer), except mid-execution.
+    const isTouchLike = ev.pointerType !== 'mouse';
+    if (isTouchLike && !scenarioSetupPending) return;
+    if (!isTouchLike && pipelineState.active) return;
     const rect = canvas.getBoundingClientRect();
     dragNdc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     dragRay.setFromCamera(dragNdc, camera);
@@ -3128,16 +3154,17 @@ if (randBtn) {
       const root = getSceneObjRoot(hits[0].object);
       if (root) {
         draggedObj = root;
+        dragPointerId = ev.pointerId;
         draggedBaseY = root.position.y;
         dragPlane.constant = -draggedBaseY;
         orbit.enabled = false;
         canvas.style.cursor = 'grabbing';
       }
     }
-  });
+  }, true);
 
   window.addEventListener('pointermove', (ev) => {
-    if (!draggedObj) return;
+    if (!draggedObj || ev.pointerId !== dragPointerId) return;
     const rect = canvas.getBoundingClientRect();
     dragNdc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
     dragRay.setFromCamera(dragNdc, camera);
@@ -3154,12 +3181,17 @@ if (randBtn) {
     }
   });
 
-  window.addEventListener('pointerup', () => {
-    if (draggedObj) {
-      draggedObj = null;
-      orbit.enabled = true;
-      canvas.style.cursor = '';
-    }
+  const releasePointer = (ev) => {
+    activePointers.delete(ev.pointerId);
+    if (draggedObj && ev.pointerId === dragPointerId) endDrag();
+  };
+  window.addEventListener('pointerup', releasePointer);
+  // iOS Safari fires pointercancel (not pointerup) when a touch gesture is
+  // interrupted; without this orbit.enabled stayed false and rotation died.
+  window.addEventListener('pointercancel', releasePointer);
+  window.addEventListener('blur', () => {
+    activePointers.clear();
+    if (draggedObj) endDrag();
   });
 })();
 
