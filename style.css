@@ -809,3 +809,11 @@ body.is-embed .labgrid {
   main > div:first-child:not(.labgrid) h2, main > .wm-head h2 { display: inline; margin: 0 8px 0 0; font-size: 18px; white-space: nowrap; }
   main > div:first-child:not(.labgrid) p, main > .wm-head p { display: inline; flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ===== Unified layout v1.2 fix (2026-12-29): lab.html template #resources
+   is a <section>, default flex order 0 put 延伸學習 above the lab.
+   Panel sections / resources go after labgrid (order 3), before banners. */
+@media (min-width: 641px) {
+  main > section.panel { order: 10; }
+  main > #resources { order: 15 !important; margin-top: 12px; }
+}

@@ -40,8 +40,8 @@ const LABS = [
     name: 'SLAM 建圖探索',
     category: '感知',
     group: 'perception',
-    tags: ['Occupancy Grid', 'Raycasting'],
-    desc: '操控機器人探索未知空間，以虛擬測距感測器即時建立二維佔據網格地圖。'
+    tags: ['Occupancy Grid', 'Raycasting', 'A* Path Planning'],
+    desc: '點選目的地，機器人先在佔據網格上用 A* 規劃繞牆路徑再移動，探索中發現新牆自動重新規劃；以虛擬測距感測器即時建立二維佔據網格地圖。'
   },
   {
     id: 'fleet',

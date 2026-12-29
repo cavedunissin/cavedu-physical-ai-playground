@@ -178,7 +178,7 @@ function config() {
         p.esdf = !p.esdf;
         $('action').textContent = p.esdf ? '切換：佔據網格 (Occupancy)' : '切換：nvblox ESDF 距離場';
       });
-      note('點選目的地或使用鍵盤方向鍵移動。以已知模擬姿態整合 LiDAR 射線建立佔據網格，並可切換至 NVIDIA Isaac ROS nvblox ESDF（歐式有號距離場）模式，即時計算與視覺化障礙物淨空距離。');
+      note('點選目的地：先在佔據網格上用 A* 規劃非直線路徑（綠色路徑線，未知區域先假設可通行），再沿路徑移動；探索中發現牆擋路會自動重新規劃。也可用鍵盤方向鍵移動。以已知模擬姿態整合 LiDAR 射線建立佔據網格，並可切換至 NVIDIA Isaac ROS nvblox ESDF 模式。');
       c.onpointerdown = e => { s.goal = pos(e); };
       break;
     case 'fleet':
@@ -352,6 +352,90 @@ const hit = (x, y, r = 0) =>
   x < r || x > W - r || y < r || y > H - r ||
   walls.some(a => x > a.x - r && x < a.x + a.w + r && y > a.y - r && y < a.y + a.h + r);
 
+
+// A* path planning on the SLAM occupancy grid (40x24, 20px cells).
+// Known occupied cells (map==2) are blocked; unknown cells are assumed
+// passable (optimistic planning), so a wall discovered while exploring
+// invalidates the remaining path and triggers a replan.
+function planAStar(map, sx, sy, gx, gy) {
+  const COLS = 40, ROWS = 24, CELL = 20;
+  const cellOf = (x, y) => [Math.max(0, Math.min(COLS - 1, Math.floor(x / CELL))),
+                            Math.max(0, Math.min(ROWS - 1, Math.floor(y / CELL)))];
+  const rawBlocked = (cx, cy) => cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS || map[cy * COLS + cx] === 2;
+  // Inflate known occupied cells by one cell so the planned path keeps
+  // robot-radius clearance instead of clipping wall corners.
+  const nearWall = (cx, cy) => {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++)
+      if ((dx || dy) && rawBlocked(cx + dx, cy + dy)) return true;
+    return false;
+  };
+  const blocked = (cx, cy) => rawBlocked(cx, cy) || nearWall(cx, cy);
+  const nearestFree = (cx, cy) => {
+    if (!blocked(cx, cy)) return [cx, cy];
+    for (let r = 1; r < 12; r++)
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (!blocked(cx + dx, cy + dy)) return [cx + dx, cy + dy];
+      }
+    return null;
+  };
+  const start = nearestFree(...cellOf(sx, sy));
+  const goal = nearestFree(...cellOf(gx, gy));
+  if (!start || !goal) return null;
+  const key = (cx, cy) => cy * COLS + cx;
+  const open = [{ cx: start[0], cy: start[1], g: 0, f: 0, parent: null }];
+  const best = new Map([[key(start[0], start[1]), 0]]);
+  const closed = new Set();
+  const heur = (cx, cy) => Math.hypot(goal[0] - cx, goal[1] - cy);
+  let found = null;
+  while (open.length) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
+    const cur = open.splice(bi, 1)[0];
+    const ck = key(cur.cx, cur.cy);
+    if (closed.has(ck)) continue;
+    closed.add(ck);
+    if (cur.cx === goal[0] && cur.cy === goal[1]) { found = cur; break; }
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = cur.cx + dx, ny = cur.cy + dy;
+      if (blocked(nx, ny)) continue;
+      if (dx && dy && (blocked(cur.cx + dx, cur.cy) || blocked(cur.cx, cur.cy + dy))) continue;
+      const step = Math.hypot(dx, dy) + (nearWall(nx, ny) ? 0.6 : 0);
+      const ng = cur.g + step;
+      const nk = key(nx, ny);
+      if (best.has(nk) && best.get(nk) <= ng) continue;
+      best.set(nk, ng);
+      open.push({ cx: nx, cy: ny, g: ng, f: ng + heur(nx, ny), parent: cur });
+    }
+  }
+  if (!found) return null;
+  const cells = [];
+  for (let n = found; n; n = n.parent) cells.push([n.cx, n.cy]);
+  cells.reverse();
+  let pts = cells.map(([cx, cy]) => ({ x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2 }));
+  // Exact goal as final point when the clicked cell itself is passable
+  if (!blocked(...cellOf(gx, gy))) pts.push({ x: gx, y: gy });
+  // Line-of-sight shortcut on the known map (unknown = passable)
+  const losClear = (a, b) => {
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    const steps = Math.max(1, Math.ceil(d / 5));
+    for (let i = 1; i < steps; i++) {
+      const x = a.x + (b.x - a.x) * i / steps, y = a.y + (b.y - a.y) * i / steps;
+      const [cx, cy] = cellOf(x, y);
+      if (blocked(cx, cy)) return false;
+    }
+    return true;
+  };
+  const smooth = [pts[0]];
+  let anchor = 0;
+  for (let i = 2; i < pts.length; i++) {
+    if (!losClear(pts[anchor], pts[i])) { smooth.push(pts[i - 1]); anchor = i - 1; }
+  }
+  if (pts.length > 1) smooth.push(pts[pts.length - 1]);
+  return smooth;
+}
+
 function reset() {
   t = 0;
   metrics = {};
@@ -361,6 +445,11 @@ function reset() {
     x: 80,
     y: 240,
     goal: { x: 80, y: 240 },
+    path: [],
+    pathI: 0,
+    planGoal: null,
+    replans: 0,
+    noPath: false,
     map: new Uint8Array(40 * 24),
     robots: Array.from({ length: 10 }, makeRobot),
     tasks: 0,
@@ -1512,13 +1601,49 @@ function tick(dt) {
       const dx = s.goal.x - s.x;
       const dy = s.goal.y - s.y;
       const d = Math.hypot(dx, dy);
-      if (d > 2) {
-        const v = Math.min(d, p.speed * dt);
-        const X = s.x + dx / d * v;
-        const Y = s.y + dy / d * v;
-        if (!hit(X, Y, 9)) {
-          s.x = X;
-          s.y = Y;
+      // A* planning: replan on new goal, or when newly discovered
+      // occupied cells block the remaining path.
+      if (!s.path) { s.path = []; s.pathI = 0; s.planGoal = null; s.replans = 0; s.noPath = false; }
+      const goalChanged = !s.planGoal || s.planGoal.x !== s.goal.x || s.planGoal.y !== s.goal.y;
+      let pathBlocked = false;
+      if (!goalChanged && s.pathI < s.path.length) {
+        let px = s.x, py = s.y;
+        for (let i = s.pathI; i < s.path.length && !pathBlocked; i++) {
+          const q = s.path[i];
+          const seg = Math.hypot(q.x - px, q.y - py);
+          const steps = Math.max(1, Math.ceil(seg / 5));
+          for (let j = 1; j <= steps; j++) {
+            const X = px + (q.x - px) * j / steps, Y = py + (q.y - py) * j / steps;
+            const k = Math.floor(Y / CELL) * COLS + Math.floor(X / CELL);
+            if (s.map[k] === 2) { pathBlocked = true; break; }
+          }
+          px = q.x; py = q.y;
+        }
+      }
+      if (d > 2 && (goalChanged || pathBlocked || (!s.path.length && !s.noPath))) {
+        const planned = planAStar(s.map, s.x, s.y, s.goal.x, s.goal.y);
+        if (!goalChanged) s.replans++;
+        s.planGoal = { x: s.goal.x, y: s.goal.y };
+        s.path = planned || [];
+        s.pathI = planned && planned.length > 1 && Math.hypot(planned[0].x - s.x, planned[0].y - s.y) < 25 ? 1 : 0;
+        s.noPath = !planned;
+      }
+      if (d > 2 && s.pathI < s.path.length) {
+        const wp = s.path[s.pathI];
+        const wx = wp.x - s.x, wy = wp.y - s.y;
+        const wd = Math.hypot(wx, wy);
+        if (wd < 4) {
+          s.pathI++;
+        } else {
+          const v = Math.min(wd, p.speed * dt);
+          const X = s.x + wx / wd * v;
+          const Y = s.y + wy / wd * v;
+          if (!hit(X, Y, 9)) {
+            s.x = X;
+            s.y = Y;
+          } else {
+            s.path = []; // true wall not yet in map: force replan next frame
+          }
         }
       }
       const rayPts = [];
@@ -1683,11 +1808,21 @@ function tick(dt) {
       }
 
       // Goal & robot
-      if (d > 6) {
+      if (d > 6 && s.path && s.pathI < s.path.length) {
         g.save();
-        g.setLineDash([4, 4]);
-        line(s.x, s.y, s.goal.x, s.goal.y, 'rgba(238, 244, 248, 0.35)', 1.2);
+        g.strokeStyle = '#a9ec70';
+        g.lineWidth = 2.5;
+        g.setLineDash([7, 5]);
+        g.beginPath();
+        g.moveTo(s.x, s.y);
+        for (let i = s.pathI; i < s.path.length; i++) g.lineTo(s.path[i].x, s.path[i].y);
+        g.stroke();
+        g.setLineDash([]);
+        for (let i = s.pathI; i < s.path.length - 1; i++) dot(s.path[i].x, s.path[i].y, 3, 'rgba(169, 236, 112, 0.8)');
         g.restore();
+      }
+      if (s.noPath && d > 6) {
+        text(s.goal.x, s.goal.y - 16, 'A* 無路徑', '#fca5a5', '700 11px "Noto Sans TC", sans-serif', 'center');
       }
       ring(s.goal.x, s.goal.y, 8, 'rgba(238, 244, 248, 0.6)', 1.2);
       dot(s.goal.x, s.goal.y, 3.5, '#eef4f8');
@@ -1725,7 +1860,9 @@ function tick(dt) {
         '地圖模式': p.esdf ? 'nvblox ESDF' : '佔據網格',
         '已知網格': knownCount + '/' + s.map.length,
         '佔據網格': occCells.length,
-        'ESDF 淨空': hasClearance ? `${robotClearanceCm.toFixed(0)} cm` : '—'
+        'ESDF 淨空': hasClearance ? `${robotClearanceCm.toFixed(0)} cm` : '—',
+        '路徑規劃': s.noPath ? 'A* 無路徑' : (s.path && s.pathI < s.path.length ? `A* · 剩 ${s.path.length - s.pathI} 點` : 'A* · 已抵達'),
+        '重新規劃': (s.replans || 0) + ' 次'
       };
       break;
     }
