@@ -40,8 +40,8 @@ const LABS = [
     name: 'SLAM 建圖探索',
     category: '感知',
     group: 'perception',
-    tags: ['Occupancy Grid', 'Raycasting', 'A* Path Planning'],
-    desc: '點選目的地，機器人先在佔據網格上用 A* 規劃繞牆路徑再移動，探索中發現新牆自動重新規劃；以虛擬測距感測器即時建立二維佔據網格地圖。'
+    tags: ['LiDAR Point Cloud', 'Occupancy Grid', 'Raycasting', 'A* Path Planning'],
+    desc: '模擬 LiDAR 多束多線射線打牆產生回波，累積成點雲地圖（可調束數／線數／噪聲／最大距離，依距離或高度著色），也可切換佔據網格與 nvblox ESDF；點選目的地先用 A* 規劃繞牆路徑再移動。'
   },
   {
     id: 'fleet',

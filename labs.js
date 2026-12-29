@@ -170,17 +170,40 @@ function config() {
       note('點選畫布設定目標位置。此實驗為平面雙連桿解析逆向運動學（2-Link IK），非六軸抓取規劃。');
       c.onpointerdown = e => { s.target = pos(e); };
       break;
-    case 'slam':
+    case 'slam': {
       slider('speed', '移動速度', 20, 120, 5, 70);
-      slider('range', '感測距離', 50, 250, 10, 170);
-      p.esdf = false;
-      action('切換：nvblox ESDF 距離場', () => {
-        p.esdf = !p.esdf;
-        $('action').textContent = p.esdf ? '切換：佔據網格 (Occupancy)' : '切換：nvblox ESDF 距離場';
+      slider('range', 'LiDAR 最大距離', 50, 250, 10, 170);
+      slider('beams', 'LiDAR 束數（每圈）', 36, 360, 12, 144);
+      slider('rings', 'LiDAR 線數（高度層）', 1, 16, 1, 8);
+      slider('noise', '測距噪聲 σ（cm）', 0, 20, 1, 3);
+      p.mapMode = 'cloud'; // 'cloud' | 'grid' | 'esdf'
+      p.colorBy = 'dist'; // 'dist' | 'height'
+      const modeLabel = () => '地圖模式：' + (p.mapMode === 'cloud' ? 'LiDAR 點雲' : p.mapMode === 'grid' ? '佔據網格' : 'nvblox ESDF') + '（點我切換）';
+      action(modeLabel(), () => {
+        p.mapMode = p.mapMode === 'cloud' ? 'grid' : p.mapMode === 'grid' ? 'esdf' : 'cloud';
+        $('action').textContent = modeLabel();
       });
-      note('點選目的地：先在佔據網格上用 A* 規劃非直線路徑（綠色路徑線，未知區域先假設可通行），再沿路徑移動；探索中發現牆擋路會自動重新規劃。也可用鍵盤方向鍵移動。以已知模擬姿態整合 LiDAR 射線建立佔據網格，並可切換至 NVIDIA Isaac ROS nvblox ESDF 模式。');
+      const ctrls = document.querySelector('.stage-toolbar .controls');
+      if (ctrls && !$('btn-cloud-color')) {
+        const colorBtn = document.createElement('button');
+        colorBtn.id = 'btn-cloud-color';
+        colorBtn.className = 'secondary';
+        colorBtn.textContent = '點雲著色：距離';
+        colorBtn.onclick = () => {
+          p.colorBy = p.colorBy === 'dist' ? 'height' : 'dist';
+          colorBtn.textContent = p.colorBy === 'dist' ? '點雲著色：距離' : '點雲著色：高度';
+        };
+        const clearBtn = document.createElement('button');
+        clearBtn.id = 'btn-cloud-clear';
+        clearBtn.className = 'ghost';
+        clearBtn.textContent = '清除點雲';
+        clearBtn.onclick = () => { if (s.cloud) s.cloud.clear(); };
+        ctrls.append(colorBtn, clearBtn);
+      }
+      note('模擬 LiDAR 點雲（概念模擬，非真實感測器數據）：機器人每圈發射多束射線、打到牆面產生回波點，累積成點雲地圖；線數模擬多線 LiDAR 的高度層，測距噪聲會讓牆面點雲變厚。點雲可依距離（近紅遠藍）或高度（低藍高紅）著色，也可切換佔據網格／nvblox ESDF。點選目的地：先用 A* 規劃繞牆路徑（綠色路徑線）再移動，探索中發現牆擋路自動重新規劃；也可用方向鍵。此處姿態已知、無定位漂移，真正 SLAM 還要同時估計姿態。');
       c.onpointerdown = e => { s.goal = pos(e); };
       break;
+    }
     case 'fleet':
       slider('speed', '機器人速度', 15, 100, 5, 55);
       slider('sep', '避讓半徑', 15, 85, 5, 42);
@@ -342,11 +365,16 @@ function makeRobot() {
   return { x: rand(40, 760), y: rand(40, 440), gx: rand(40, 760), gy: rand(40, 440) };
 }
 
+// heightM: pseudo wall height for multi-line LiDAR point-cloud coloring
 const walls = [
-  { x: 190, y: 80, w: 40, h: 300 },
-  { x: 380, y: 0, w: 40, h: 210 },
-  { x: 570, y: 240, w: 40, h: 240 }
+  { x: 190, y: 80, w: 40, h: 300, heightM: 1.2 },
+  { x: 380, y: 0, w: 40, h: 210, heightM: 2.0 },
+  { x: 570, y: 240, w: 40, h: 240, heightM: 1.6 }
 ];
+const wallHeightAt = (x, y) => {
+  const w = walls.find(a => x > a.x && x < a.x + a.w && y > a.y && y < a.y + a.h);
+  return w ? w.heightM : 2.4; // room boundary
+};
 
 const hit = (x, y, r = 0) =>
   x < r || x > W - r || y < r || y > H - r ||
@@ -451,6 +479,9 @@ function reset() {
     replans: 0,
     noPath: false,
     map: new Uint8Array(40 * 24),
+    cloud: new Map(),
+    scanPhase: 0,
+    lastReturns: 0,
     robots: Array.from({ length: 10 }, makeRobot),
     tasks: 0,
     contacts: 0,
@@ -1646,26 +1677,57 @@ function tick(dt) {
           }
         }
       }
+      // Simulated LiDAR scan: p.beams azimuth rays per revolution,
+      // each assigned a height ring (multi-line LiDAR), range noise
+      // applied to the measured return. Returns accumulate into a
+      // point cloud; the occupancy grid is updated from the same
+      // measured endpoints so A* keeps working in every map mode.
+      if (!s.cloud) { s.cloud = new Map(); s.scanPhase = 0; }
+      s.scanPhase = (s.scanPhase || 0) + dt * 0.9; // rotating scan head
+      const beams = Math.round(p.beams || 144);
+      const rings = Math.round(p.rings || 8);
+      const noisePx = (p.noise ?? 3) / CM_PER_PX;
+      const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
       const rayPts = [];
-      for (let i = 0; i < 72; i++) {
-        const a = i * 2 * Math.PI / 72;
-        let endX = s.x;
-        let endY = s.y;
-        for (let r = 0; r < p.range; r += 5) {
-          const X = s.x + r * Math.cos(a);
-          const Y = s.y + r * Math.sin(a);
-          endX = X;
-          endY = Y;
+      const scanPts = [];
+      let returns = 0;
+      for (let i = 0; i < beams; i++) {
+        const a = s.scanPhase + i * 2 * Math.PI / beams;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        let hitR = -1;
+        for (let r = 4; r < p.range; r += 2) {
+          const X = s.x + r * ca;
+          const Y = s.y + r * sa;
+          if (X < 0 || X >= W || Y < 0 || Y >= H || hit(X, Y)) { hitR = r; break; }
+        }
+        const measured = hitR < 0 ? p.range : Math.max(4, hitR + gauss() * noisePx);
+        // free space along the measured ray
+        for (let r = 4; r < measured; r += 5) {
+          const X = s.x + r * ca, Y = s.y + r * sa;
           if (X < 0 || X >= W || Y < 0 || Y >= H) break;
           const k = Math.floor(Y / CELL) * COLS + Math.floor(X / CELL);
-          if (hit(X, Y)) {
-            s.map[k] = 2;
-            break;
-          }
           if (s.map[k] !== 2) s.map[k] = 1;
         }
+        const endX = s.x + measured * ca;
+        const endY = s.y + measured * sa;
         rayPts.push([endX, endY]);
+        if (hitR >= 0) {
+          returns++;
+          const k = Math.floor(clamp(endY, 0, H - 1) / CELL) * COLS + Math.floor(clamp(endX, 0, W - 1) / CELL);
+          s.map[k] = 2;
+          const ringFrac = rings <= 1 ? 0.6 : (i % rings) / (rings - 1);
+          const z = ringFrac * wallHeightAt(s.x + hitR * ca, s.y + hitR * sa);
+          const pt = { x: endX, y: endY, d: measured, z };
+          scanPts.push(pt);
+          // accumulate, quantized to 4px xy + 0.25m z so revisits merge
+          const key = `${Math.round(endX / 4)},${Math.round(endY / 4)},${Math.round(z / 0.25)}`;
+          if (!s.cloud.has(key)) {
+            if (s.cloud.size >= 14000) s.cloud.delete(s.cloud.keys().next().value);
+            s.cloud.set(key, pt);
+          }
+        }
       }
+      s.lastReturns = returns;
 
       // Collect observed occupied obstacle cells for real-time 2D ESDF computation
       const occCells = [];
@@ -1719,7 +1781,7 @@ function tick(dt) {
         return `rgba(${r}, ${gr}, ${b}, ${alpha})`;
       };
 
-      if (p.esdf) {
+      if (p.mapMode === 'esdf') {
         // Compute & render 2D Euclidean Signed Distance Field (nvblox ESDF)
         for (let i = 0; i < s.map.length; i++) {
           const v = s.map[i];
@@ -1749,7 +1811,7 @@ function tick(dt) {
             rect(x0, y0, 18, 18, esdfRgba(distCm, alpha));
           }
         }
-      } else {
+      } else if (p.mapMode === 'grid') {
         for (let i = 0; i < s.map.length; i++) {
           if (s.map[i]) {
             rect(
@@ -1761,24 +1823,53 @@ function tick(dt) {
             );
           }
         }
+      } else {
+        // point-cloud mode: only a faint explored-free tint under the cloud
+        for (let i = 0; i < s.map.length; i++) {
+          if (s.map[i] === 1) rect((i % COLS) * CELL + 1, Math.floor(i / COLS) * CELL + 1, 18, 18, 'rgba(56, 189, 248, 0.05)');
+        }
       }
 
       // Soft LiDAR scan fan
       g.beginPath();
       rayPts.forEach(([rx, ry], idx) => (idx ? g.lineTo(rx, ry) : g.moveTo(rx, ry)));
       g.closePath();
-      g.fillStyle = p.esdf ? 'rgba(169, 236, 112, 0.05)' : 'rgba(56, 189, 248, 0.08)';
+      g.fillStyle = p.mapMode === 'esdf' ? 'rgba(169, 236, 112, 0.05)' : 'rgba(56, 189, 248, 0.08)';
       g.fill();
-      g.strokeStyle = p.esdf ? 'rgba(169, 236, 112, 0.28)' : 'rgba(56, 189, 248, 0.35)';
+      g.strokeStyle = p.mapMode === 'esdf' ? 'rgba(169, 236, 112, 0.28)' : 'rgba(56, 189, 248, 0.35)';
       g.lineWidth = 1;
       g.stroke();
 
       for (const a of walls) {
-        roundRect(a.x, a.y, a.w, a.h, 4, 'rgba(30, 48, 66, 0.72)', 'rgba(148, 184, 209, 0.45)', 1.2);
+        const fill = p.mapMode === 'cloud' ? 'rgba(30, 48, 66, 0.30)' : 'rgba(30, 48, 66, 0.72)';
+        roundRect(a.x, a.y, a.w, a.h, 4, fill, 'rgba(148, 184, 209, 0.45)', 1.2);
+      }
+
+      // Accumulated LiDAR point cloud + live scan returns.
+      // Color: distance = near red -> far blue; height = low blue -> high red.
+      const cloudColor = (pt, alpha) => {
+        const u = p.colorBy === 'height'
+          ? clamp(pt.z / 2.4, 0, 1)
+          : 1 - clamp(pt.d / Math.max(1, p.range), 0, 1);
+        return `hsla(${Math.round(240 - 240 * u)}, 92%, 62%, ${alpha})`;
+      };
+      if (p.mapMode === 'cloud') {
+        for (const pt of s.cloud.values()) {
+          g.fillStyle = cloudColor(pt, 0.75);
+          g.fillRect(pt.x - 1.4, pt.y - 1.4, 2.8, 2.8);
+        }
+        // faint live rays (every 6th beam) + bright current returns
+        g.strokeStyle = 'rgba(125, 211, 252, 0.10)';
+        g.lineWidth = 1;
+        g.beginPath();
+        rayPts.forEach(([rx, ry], idx) => { if (idx % 6 === 0) { g.moveTo(s.x, s.y); g.lineTo(rx, ry); } });
+        g.stroke();
+        for (const pt of scanPts) dot(pt.x, pt.y, 2.4, cloudColor(pt, 0.98));
+        ring(s.x, s.y, p.range, 'rgba(125, 211, 252, 0.14)', 1);
       }
 
       // Live ESDF clearance halo around robot
-      if (p.esdf && hasClearance) {
+      if (p.mapMode === 'esdf' && hasClearance) {
         const haloCol = esdfRgba(robotClearanceCm, 0.88);
         const haloFill = esdfRgba(robotClearanceCm, 0.11);
         g.save();
@@ -1832,7 +1923,7 @@ function tick(dt) {
       dot(s.x, s.y, 3, '#070b10');
 
       // Compact ESDF mode badge & colorbar legend (0 cm -> 150 cm)
-      if (p.esdf) {
+      if (p.mapMode === 'esdf') {
         roundRect(272, 14, 256, 24, 12, 'rgba(8, 14, 22, 0.84)', 'rgba(169, 236, 112, 0.45)', 1.1);
         text(400, 30, 'NVIDIA ISAAC ROS · nvblox ESDF', '#a9ec70', '700 10.5px "JetBrains Mono", monospace', 'center');
 
@@ -1856,10 +1947,35 @@ function tick(dt) {
         text(bx + bw, ly + 39, '150 cm', '#a9ec70', '600 9.5px "JetBrains Mono", monospace', 'right');
       }
 
+      // Point-cloud badge & colorbar legend
+      if (p.mapMode === 'cloud') {
+        roundRect(272, 14, 256, 24, 12, 'rgba(8, 14, 22, 0.84)', 'rgba(125, 211, 252, 0.45)', 1.1);
+        text(400, 30, `SIMULATED LiDAR POINT CLOUD · ${beams} 束 × ${rings} 線`, '#7dd3fc', '700 10.5px "JetBrains Mono", monospace', 'center');
+        const lx = W - 216, ly = H - 58, lw = 202, lh = 44;
+        roundRect(lx, ly, lw, lh, 8, 'rgba(8, 14, 22, 0.88)', 'rgba(148, 184, 209, 0.28)', 1);
+        text(lx + 10, ly + 14, p.colorBy === 'height' ? '點雲高度著色' : '點雲距離著色', '#cbd5e1', '600 10px "Noto Sans TC", sans-serif');
+        const bx = lx + 10, by = ly + 20, bw = lw - 20;
+        const grad = g.createLinearGradient(bx, by, bx + bw, by);
+        if (p.colorBy === 'height') {
+          grad.addColorStop(0, 'hsl(240,92%,62%)'); grad.addColorStop(0.5, 'hsl(120,92%,55%)'); grad.addColorStop(1, 'hsl(0,92%,62%)');
+        } else {
+          grad.addColorStop(0, 'hsl(0,92%,62%)'); grad.addColorStop(0.5, 'hsl(120,92%,55%)'); grad.addColorStop(1, 'hsl(240,92%,62%)');
+        }
+        roundRect(bx, by, bw, 8, 4, grad, 'rgba(255, 255, 255, 0.16)', 0.8);
+        if (p.colorBy === 'height') {
+          text(bx, ly + 39, '0 m', '#93c5fd', '600 9.5px "JetBrains Mono", monospace');
+          text(bx + bw, ly + 39, '2.4 m', '#fca5a5', '600 9.5px "JetBrains Mono", monospace', 'right');
+        } else {
+          text(bx, ly + 39, '近', '#fca5a5', '600 9.5px "Noto Sans TC", sans-serif');
+          text(bx + bw, ly + 39, `${(p.range * CM_PER_PX / 100).toFixed(1)} m`, '#93c5fd', '600 9.5px "JetBrains Mono", monospace', 'right');
+        }
+      }
+
       metrics = {
-        '地圖模式': p.esdf ? 'nvblox ESDF' : '佔據網格',
+        '地圖模式': p.mapMode === 'cloud' ? 'LiDAR 點雲' : p.mapMode === 'grid' ? '佔據網格' : 'nvblox ESDF',
+        '點雲點數': s.cloud ? s.cloud.size.toLocaleString() : 0,
+        '本圈回波': `${s.lastReturns || 0} / ${beams}`,
         '已知網格': knownCount + '/' + s.map.length,
-        '佔據網格': occCells.length,
         'ESDF 淨空': hasClearance ? `${robotClearanceCm.toFixed(0)} cm` : '—',
         '路徑規劃': s.noPath ? 'A* 無路徑' : (s.path && s.pathI < s.path.length ? `A* · 剩 ${s.path.length - s.pathI} 點` : 'A* · 已抵達'),
         '重新規劃': (s.replans || 0) + ' 次'
