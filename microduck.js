@@ -15,6 +15,7 @@ const statusEl = $('status');
 const metricImu = $('metric-imu');
 const metricMargin = $('metric-margin');
 const metricContact = $('metric-contact');
+const metricProps = $('metric-props');
 const toggleMarchBtn = $('toggle-march');
 
 const speedSlider = $('speed');
@@ -211,6 +212,19 @@ coneBand2.position.set(CONE2_POS.x, 0.085, CONE2_POS.z);
 coneBand2.userData.semClass = 'obstacle';
 scene.add(coneBand2);
 const CONE_POSITIONS = [CONE_POS, CONE2_POS];
+
+// --- Prop mass / inertia concept model (teaching values, not real specs) ---
+// Ball mass = 1 unit, cone mass = 6 units. Same duck push: the light ball
+// kicks away and rolls far (low rolling friction); the heavy cone only
+// creeps (duck shoves it at ~1/5 speed), slides a short way and stops
+// (high sliding friction), and never bounces off walls.
+const BALL_MASS = 1;
+const CONE_MASS = 6;
+const CONE_R = 0.06;
+const coneStates = [
+  { mesh: obstacleCone, band: coneBand, home: CONE_POS, x: CONE_POS.x, z: CONE_POS.z, vx: 0, vz: 0, touched: false },
+  { mesh: obstacleCone2, band: coneBand2, home: CONE2_POS, x: CONE2_POS.x, z: CONE2_POS.z, vx: 0, vz: 0, touched: false },
+];
 
 floor.userData.semClass = 'floor';
 originRing.userData.semClass = 'floor';
@@ -1130,6 +1144,11 @@ $('reset').onclick = () => {
   ballState.vx = 0; ballState.vz = 0; ballState.touched = false;
   targetBall.position.set(ballState.x, BALL_R, ballState.z);
   targetBall.rotation.set(0, 0, 0);
+  for (const c of coneStates) {
+    c.x = c.home.x; c.z = c.home.z; c.vx = 0; c.vz = 0; c.touched = false;
+    c.mesh.position.set(c.x, 0.09, c.z); c.mesh.rotation.set(0, 0, 0);
+    c.band.position.set(c.x, 0.085, c.z); c.band.rotation.set(0, 0, 0);
+  }
   state.posX = 0;
   state.posZ = 0;
   state.yaw = 0;
@@ -1234,17 +1253,87 @@ function animate(now) {
   if (ballState.x > ARENA - BALL_R) { ballState.x = ARENA - BALL_R; ballState.vx = -Math.abs(ballState.vx) * 0.55; }
   if (ballState.z < -ARENA + BALL_R) { ballState.z = -ARENA + BALL_R; ballState.vz = Math.abs(ballState.vz) * 0.55; }
   if (ballState.z > ARENA - BALL_R) { ballState.z = ARENA - BALL_R; ballState.vz = -Math.abs(ballState.vz) * 0.55; }
-  // Ball vs obstacle cones (static circles r=0.06): push out + reflect.
-  for (const conePos of CONE_POSITIONS) {
-    const dx = ballState.x - conePos.x, dz = ballState.z - conePos.z;
-    const d = Math.hypot(dx, dz), minD = BALL_R + 0.06;
+  // --- Cone physics: heavy props (mass 6x ball), high sliding friction ---
+  for (const c of coneStates) {
+    c.x += c.vx * dt;
+    c.z += c.vz * dt;
+    const coneFriction = Math.exp(-4.5 * dt); // sliding >> ball rolling (1.6)
+    c.vx *= coneFriction;
+    c.vz *= coneFriction;
+    if (Math.hypot(c.vx, c.vz) < 0.01) { c.vx = 0; c.vz = 0; }
+    // Walls: heavy cone thuds to a stop, no bounce.
+    if (c.x < -ARENA + CONE_R) { c.x = -ARENA + CONE_R; c.vx = Math.max(0, c.vx); }
+    if (c.x > ARENA - CONE_R) { c.x = ARENA - CONE_R; c.vx = Math.min(0, c.vx); }
+    if (c.z < -ARENA + CONE_R) { c.z = -ARENA + CONE_R; c.vz = Math.max(0, c.vz); }
+    if (c.z > ARENA - CONE_R) { c.z = ARENA - CONE_R; c.vz = Math.min(0, c.vz); }
+  }
+  // Cone vs cone: equal mass, split overlap, damped velocity exchange.
+  {
+    const [a, b] = coneStates;
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const d = Math.hypot(dx, dz), minD = CONE_R * 2;
+    if (d > 1e-6 && d < minD) {
+      const nx = dx / d, nz = dz / d, push = (minD - d) / 2;
+      a.x -= nx * push; a.z -= nz * push;
+      b.x += nx * push; b.z += nz * push;
+      const rel = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+      if (rel < 0) {
+        const imp = -rel * 0.6; // inelastic-ish shove
+        a.vx -= imp * nx; a.vz -= imp * nz;
+        b.vx += imp * nx; b.vz += imp * nz;
+      }
+    }
+  }
+  // Ball vs cones: light ball bounces off, heavy cone barely budges
+  // (impulse scaled by mass ratio ball/cone = 1/6).
+  for (const c of coneStates) {
+    const dx = ballState.x - c.x, dz = ballState.z - c.z;
+    const d = Math.hypot(dx, dz), minD = BALL_R + CONE_R;
     if (d > 1e-6 && d < minD) {
       const nx = dx / d, nz = dz / d;
-      ballState.x = conePos.x + nx * minD;
-      ballState.z = conePos.z + nz * minD;
+      ballState.x = c.x + nx * minD;
+      ballState.z = c.z + nz * minD;
       const vn = ballState.vx * nx + ballState.vz * nz;
-      if (vn < 0) { ballState.vx -= 1.55 * vn * nx; ballState.vz -= 1.55 * vn * nz; }
+      if (vn < 0) {
+        ballState.vx -= 1.55 * vn * nx; ballState.vz -= 1.55 * vn * nz;
+        c.vx += (-vn) * (BALL_MASS / CONE_MASS) * nx;
+        c.vz += (-vn) * (BALL_MASS / CONE_MASS) * nz;
+      }
     }
+  }
+  // Duck vs cones: duck can shove a cone, but mass resists — cone takes
+  // only ~1/5 of the overlap and ~1/5 of duck speed, duck is pushed back
+  // the rest, so it creeps instead of kicking away like the ball.
+  for (const c of coneStates) {
+    for (let iter = 0; iter < 2; iter++) {
+      const dx = c.x - state.posX, dz = c.z - state.posZ;
+      const d = Math.hypot(dx, dz), minD = DUCK_R + CONE_R;
+      if (d >= minD) break;
+      const nx = d > 1e-6 ? dx / d : Math.sin(state.yaw);
+      const nz = d > 1e-6 ? dz / d : Math.cos(state.yaw);
+      const overlap = minD - d;
+      c.x = clamp(c.x + nx * overlap * 0.18, -ARENA + CONE_R, ARENA - CONE_R);
+      c.z = clamp(c.z + nz * overlap * 0.18, -ARENA + CONE_R, ARENA - CONE_R);
+      state.posX = clamp(state.posX - nx * overlap * 0.82, -ARENA, ARENA);
+      state.posZ = clamp(state.posZ - nz * overlap * 0.82, -ARENA, ARENA);
+      const approach = duckVx * nx + duckVz * nz;
+      const coneVn = c.vx * nx + c.vz * nz;
+      const targetVn = Math.max(coneVn, approach * 0.18); // no kick nudge
+      c.vx += (targetVn - coneVn) * nx;
+      c.vz += (targetVn - coneVn) * nz;
+      if (!c.touched) {
+        c.touched = true;
+        statusEl.textContent = '鴨子推到三角錐了！錐比球重很多，只能慢慢推、推不遠（質量大 → 慣性大、滑動摩擦大）';
+      }
+    }
+    // Sync meshes + slight lean while sliding (heavy drag look).
+    c.mesh.position.set(c.x, 0.09, c.z);
+    c.band.position.set(c.x, 0.085, c.z);
+    const leanX = clamp(c.vz * 0.35, -0.12, 0.12);
+    const leanZ = clamp(-c.vx * 0.35, -0.12, 0.12);
+    c.mesh.rotation.x += (leanX - c.mesh.rotation.x) * Math.min(1, dt * 10);
+    c.mesh.rotation.z += (leanZ - c.mesh.rotation.z) * Math.min(1, dt * 10);
+    c.band.rotation.copy(c.mesh.rotation);
   }
   // Duck (circle) vs ball (circle): push ball out along contact normal and
   // impart the duck's approach velocity so it rolls away; if the ball is
@@ -1476,6 +1565,10 @@ function animate(now) {
     if (metricImu) metricImu.textContent = imuStr;
     if (metricMargin) { metricMargin.textContent = `${marginPct}%`; metricMargin.style.color = marginPct > 45 ? '' : marginPct > 15 ? '#d97706' : '#dc2626'; }
     if (metricContact) metricContact.textContent = `L ${leftStance ? '●' : '○'} / R ${rightStance ? '●' : '○'}`;
+    if (metricProps) {
+      const coneSpeed = Math.max(...coneStates.map(c => Math.hypot(c.vx, c.vz)));
+      metricProps.textContent = `球 ${Math.hypot(ballState.vx, ballState.vz).toFixed(2)} · 錐 ${coneSpeed.toFixed(2)} m/s`;
+    }
     // Show the actual commanded VX (keyboard/D-pad included), not just the
     // slider value — otherwise W-held still reads 0.00 m/s.
     if (speedVal) speedVal.textContent = `${cmdVx.toFixed(2)} m/s`;

@@ -431,7 +431,7 @@
             <span class="seg-item"><i style="background:#22d3ee"></i>Obstacle</span>
             <span class="seg-item"><i style="background:#1e293b"></i>Floor</span>
           </div>
-          <span class="scene-hint">點一下畫面聚焦後按 W 前進踢紅球 · WASD / 方向鍵移動 · 左鍵旋轉 · 滾輪縮放</span>
+          <span class="scene-hint">點一下畫面聚焦後按 W 前進踢紅球、推三角錐（錐較重、推不遠）· WASD / 方向鍵移動 · 左鍵旋轉 · 滾輪縮放</span>
           <div class="hud-legend">
             <span class="legend-swatch"><i style="background:#a9ec70"></i>CoM 質心投影</span>
             <span class="legend-swatch"><i style="background:#38bdf8"></i>支撐多邊形</span>
@@ -525,9 +525,11 @@
           <div class="metric"><span>IMU 橫滾 / 俯仰</span><b id="metric-imu">+0.0° / +0.0°</b></div>
           <div class="metric"><span>支撐穩定餘裕</span><b id="metric-margin">100%</b></div>
           <div class="metric"><span>足底接觸 (左 / 右)</span><b id="metric-contact">L ● / R ●</b></div>
+          <div class="metric"><span>物體速度（球 / 錐）</span><b id="metric-props">球 0.00 · 錐 0.00 m/s</b></div>
         </div>
 
         <div class="console-meta">
+          <p><b>質量與慣性（概念模擬）：</b>紅球質量設為 1 單位、三角錐 6 單位（教學用相對值，非真實規格）。同樣的鴨子推力下，輕球一踢就滾遠、撞牆還會反彈；重錐慣性大、滑動摩擦也大，只能被慢慢推著走、鬆開很快停下，撞牆不反彈。試試看：先踢球，再去推錐，比較兩者移動距離與上方「物體速度」。</p>
           <p>採用 <a href="https://pollen-robotics.com/microduck/" target="_blank" rel="noopener noreferrer">Pollen Robotics MicroDuck</a> 原廠開源 3D 機構模型（<a href="https://huggingface.co/spaces/pollen-robotics/microduck-simulator" target="_blank" rel="noopener noreferrer">microduck-simulator</a>，Apache 2.0 授權），結合解析式雙腿逆向運動學、側向重心轉移（CoM Sway）與彈簧阻尼抗推擠平衡器。</p>
           <p>
             <a href="https://pollen-robotics.com/microduck/" target="_blank" rel="noopener noreferrer">Pollen Robotics MicroDuck</a> ·
@@ -540,7 +542,7 @@
     </div>
   </main>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="microduck.js?v=7"></script>
+  <script type="module" src="microduck.js?v=8"></script>
   <script src="tech-info.js?v=8" data-lab="microduck"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
