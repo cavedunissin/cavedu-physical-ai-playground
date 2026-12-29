@@ -401,6 +401,9 @@ function config() {
         const adv = document.createElement('div');
         adv.id = 'fac-advice';
         adv.className = 'stage-note';
+        // Explicit alert contrast (light text on dark amber) in both themes;
+        // inherited --muted was dark-on-dark and unreadable.
+        adv.style.cssText = 'background:#451a03;color:#fef3c7;border:1px solid #f59e0b;font-weight:600';
         adv.setAttribute('role', 'status');
         $('note').after(adv);
       }
@@ -1428,6 +1431,7 @@ function factoryInit() {
 function factoryAdvice(F) {
   const el = $('fac-advice');
   if (!el) return;
+  if (!el.style.background) el.style.cssText = 'background:#451a03;color:#fef3c7;border:1px solid #f59e0b;font-weight:600';
   const speed = p.beltSpeed ?? 95, defect = p.defectRate ?? 22, strict = p.strict ?? 60;
   const armSpeed = p.armSpeed ?? 430, delay = p.armDelay ?? 150, grip = p.gripRate ?? 96;
   const items = [];
@@ -1636,10 +1640,21 @@ function drawFactoryLab(dt) {
       }
       let tx = HOME.x, ty = HOME.y;
       if (A.state === 'approach' && A.target) {
-        tx = A.target.x + speed * 0.12; ty = BELT_Y - PART_H - 4;
+        // Reaction delay beyond ~250ms: the arm aims at where the part
+        // *was*, lagging behind by belt travel during the excess delay.
+        // At 150ms default lag is 0 (no misses); at 1500ms the gripper
+        // closes ~119px behind the NG, outside the grab window -> miss.
+        const lagPx = speed * Math.max(0, (p.armDelay ?? 150) / 1000 - 0.25);
+        tx = A.target.x + speed * 0.12 - lagPx; ty = BELT_Y - PART_H - 4;
         if (A.target.x > 672) { if (!A.target.missed && A.target.verdict === 'NG') { F.missedNg = (F.missedNg || 0) + 1; F.alarm = Math.max(F.alarm, 1.2); } A.target.missed = true; A.state = 'idle'; A.target = null; }
         else if (Math.hypot(A.gx - tx, A.gy - ty) < 16) {
           const q = A.target;
+          if (!q.duck && Math.abs(q.x - A.gx) > 24) {
+            // Gripper closed behind the part: NG slipped out of grab window.
+            q.missed = true; if (q.verdict === 'NG') F.missedNg = (F.missedNg || 0) + 1;
+            F.alarm = Math.max(F.alarm, 1.2);
+            A.state = 'idle'; A.target = null;
+          } else
           if (!q.duck && Math.random() * 100 >= (p.gripRate ?? 96)) {
             q.missed = true; F.missedNg = (F.missedNg || 0) + 1; F.alarm = Math.max(F.alarm, 1.2);
             A.state = 'idle'; A.target = null;
