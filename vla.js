@@ -17,7 +17,7 @@
       id: 'vla',
       label: '01 指令到動作',
       heading: 'VLA 指令到動作沙盒',
-      desc: '輸入自然語言指令，由規則式代理拆解目標物體與容器，透過平面雙連桿 IK 執行抓取與放置。'
+      desc: '輸入自然語言指令，由規則式代理拆解目標物體與容器，透過平面雙連桿 IK 驅動 SO-101 風格桌面手臂（Feetech 舵機＋平行夾爪）執行抓取與放置。'
     },
     {
       id: 'chunk',
@@ -166,15 +166,15 @@
       const obj = objects.find(o => o.id === task.objId);
       const bin = bins.find(b => b.id === task.binId);
       if (!obj || !bin) continue;
-      const gripClosed = task.gentle ? 0.35 : 0.12;
-      steps.push({ x: obj.x, y: obj.y - 80, grip: 1, gentle: task.gentle, label: 'Approach ' + obj.name });
-      steps.push({ x: obj.x, y: obj.y - 4, grip: 1, gentle: task.gentle, label: 'Descend to ' + obj.name });
-      steps.push({ x: obj.x, y: obj.y - 4, grip: gripClosed, gentle: task.gentle, label: (task.gentle ? 'Gentle grasp ' : 'Grasp ') + obj.name });
-      steps.push({ x: obj.x, y: 185, grip: gripClosed, gentle: task.gentle, label: 'Lift ' + obj.name });
-      steps.push({ x: bin.x, y: Math.min(185, bin.y - 70), grip: gripClosed, gentle: task.gentle, label: 'Move to ' + bin.name });
-      steps.push({ x: bin.x, y: bin.y - 10, grip: gripClosed, gentle: task.gentle, label: 'Lower into ' + bin.name });
-      steps.push({ x: bin.x, y: bin.y - 10, grip: 1, gentle: task.gentle, label: 'Release ' + obj.name });
-      steps.push({ x: bin.x, y: 185, grip: 1, gentle: task.gentle, label: 'Retract' });
+      const gripClosed = task.gentle ? 0.22 : 0.12;
+      steps.push({ x: obj.x, y: obj.y - 118, grip: 1, gentle: task.gentle, label: 'Approach ' + obj.name });
+      steps.push({ x: obj.x, y: obj.y - 38, grip: 1, gentle: task.gentle, label: 'Descend to ' + obj.name });
+      steps.push({ x: obj.x, y: obj.y - 38, grip: gripClosed, gentle: task.gentle, label: (task.gentle ? 'Gentle grasp ' : 'Grasp ') + obj.name });
+      steps.push({ x: obj.x, y: 168, grip: gripClosed, gentle: task.gentle, label: 'Lift ' + obj.name });
+      steps.push({ x: bin.x, y: Math.min(168, bin.y - 108), grip: gripClosed, gentle: task.gentle, label: 'Move to ' + bin.name });
+      steps.push({ x: bin.x, y: bin.y - 38, grip: gripClosed, gentle: task.gentle, label: 'Lower into ' + bin.name });
+      steps.push({ x: bin.x, y: bin.y - 38, grip: 1, gentle: task.gentle, label: 'Release ' + obj.name });
+      steps.push({ x: bin.x, y: 168, grip: 1, gentle: task.gentle, label: 'Retract' });
     }
     return steps;
   }
@@ -273,7 +273,7 @@
 
       // Grasp / release attachment approximation
       if (!heldId && ee.grip < 0.5) {
-        const target = objects.find(o => Math.hypot(o.x - ee.x, o.y - ee.y) < 30);
+        const target = objects.find(o => Math.hypot(o.x - ee.x, o.y - (ee.y + 38)) < 26);
         if (target) heldId = target.id;
       } else if (heldId && ee.grip > 0.7) {
         const obj = objects.find(o => o.id === heldId);
@@ -288,7 +288,7 @@
         const obj = objects.find(o => o.id === heldId);
         if (obj) {
           obj.x = ee.x;
-          obj.y = ee.y + 8;
+          obj.y = ee.y + 38;
         }
       }
 
@@ -407,115 +407,143 @@
       ctx.restore();
     }
 
-    // Objects with subtle depth & visual cues
-    for (const o of objects) {
+    // Objects (held one is redrawn between the gripper fingers below)
+    const drawObject=(o)=>{
+      // contact shadow on table, shrinks/fades as object is lifted
+      const lift=clamp((382-o.y)/220,0,1);
+      ctx.fillStyle=`rgba(0,0,0,${0.38-lift*0.22})`;
+      ctx.beginPath();ctx.ellipse(o.x,404,o.r*(1.15-lift*0.45),5-lift*2,0,0,Math.PI*2);ctx.fill();
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetY = 3;
-      ctx.fillStyle = o.color;
-      if (o.kind === 'cube') {
-        ctx.fillRect(o.x - o.r, o.y - o.r, o.r * 2, o.r * 2);
-        ctx.shadowColor = 'transparent';
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(o.x - o.r + 0.5, o.y - o.r + 0.5, o.r * 2 - 1, o.r * 2 - 1);
-      } else {
-        ctx.beginPath();
-        ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.beginPath();
-        ctx.arc(o.x - o.r * 0.3, o.y - o.r * 0.3, o.r * 0.28, 0, Math.PI * 2);
-        ctx.fill();
-        if (o.kind === 'berry') {
-          ctx.fillStyle = '#4ade80';
-          ctx.beginPath();
-          ctx.ellipse(o.x, o.y - o.r + 2, 7, 3.5, 0, 0, Math.PI * 2);
-          ctx.fill();
+      ctx.shadowColor='rgba(0,0,0,0.45)';ctx.shadowBlur=8;ctx.shadowOffsetY=3;
+      ctx.fillStyle=o.color;
+      if(o.kind==='cube'){
+        // slight 3D bevel: top + side faces
+        ctx.fillRect(o.x-o.r,o.y-o.r,o.r*2,o.r*2);
+        ctx.shadowColor='transparent';
+        ctx.fillStyle='rgba(255,255,255,0.35)';
+        ctx.beginPath();ctx.moveTo(o.x-o.r,o.y-o.r);ctx.lineTo(o.x-o.r+7,o.y-o.r-6);ctx.lineTo(o.x+o.r+7,o.y-o.r-6);ctx.lineTo(o.x+o.r,o.y-o.r);ctx.closePath();ctx.fill();
+        ctx.fillStyle='rgba(0,0,0,0.22)';
+        ctx.beginPath();ctx.moveTo(o.x+o.r,o.y-o.r);ctx.lineTo(o.x+o.r+7,o.y-o.r-6);ctx.lineTo(o.x+o.r+7,o.y+o.r-6);ctx.lineTo(o.x+o.r,o.y+o.r);ctx.closePath();ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1.2;
+        ctx.strokeRect(o.x-o.r+0.5,o.y-o.r+0.5,o.r*2-1,o.r*2-1);
+      }else{
+        ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();
+        ctx.shadowColor='transparent';
+        ctx.fillStyle='rgba(255,255,255,0.28)';
+        ctx.beginPath();ctx.arc(o.x-o.r*0.3,o.y-o.r*0.3,o.r*0.28,0,Math.PI*2);ctx.fill();
+        if(o.kind==='berry'){
+          ctx.fillStyle='#4ade80';
+          ctx.beginPath();ctx.ellipse(o.x,o.y-o.r+2,7,3.5,0,0,Math.PI*2);ctx.fill();
+          ctx.strokeStyle='#2f9e44';ctx.lineWidth=2;
+          ctx.beginPath();ctx.moveTo(o.x,o.y-o.r);ctx.quadraticCurveTo(o.x+3,o.y-o.r-7,o.x+7,o.y-o.r-8);ctx.stroke();
         }
       }
       ctx.restore();
-      ctx.fillStyle = '#eef4f8';
-      ctx.font = '600 11px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText(o.name, o.x, o.y - o.r - 7);
-    }
+      ctx.fillStyle='#eef4f8';ctx.font='600 11px system-ui';ctx.textAlign='center';
+      ctx.fillText(o.name,o.x,o.y-o.r-12);
+    };
+    for(const o of objects) if(o.id!==heldId) drawObject(o);
 
-    // ---- Robot arm: tapered shaded links, joint housings, cable, wrist cam, gripper ----
-    const ik = solveIK(ee.x, ee.y);
-    const seg=(x1,y1,x2,y2,w1,w2)=>{
-      const ang=Math.atan2(y2-y1,x2-x1), px=Math.cos(ang+Math.PI/2), py=Math.sin(ang+Math.PI/2);
-      // drop shadow
+    // ---- SO-101 arm: white printed links, black Feetech servo housings ----
+    const ik=solveIK(ee.x,ee.y);
+    const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};
+    // link = two white side plates + black servo box at the driving end
+    const link=(x1,y1,x2,y2,w)=>{
+      const ang=Math.atan2(y2-y1,x2-x1),px=Math.cos(ang+Math.PI/2),py=Math.sin(ang+Math.PI/2);
       ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();
-      ctx.moveTo(x1+px*w1/2,y1+py*w1/2+5);ctx.lineTo(x2+px*w2/2,y2+py*w2/2+5);
-      ctx.lineTo(x2-px*w2/2,y2-py*w2/2+5);ctx.lineTo(x1-px*w1/2,y1-py*w1/2+5);ctx.closePath();ctx.fill();
-      // shell with cross-light gradient (light grey shell, orange accent stripe)
-      const g=ctx.createLinearGradient(x1+px*w1/2,y1+py*w1/2,x1-px*w1/2,y1-py*w1/2);
-      g.addColorStop(0,'#f4f7fa');g.addColorStop(.45,'#c7d2dc');g.addColorStop(.8,'#7e93a6');g.addColorStop(1,'#54687c');
+      ctx.moveTo(x1+px*w/2,y1+py*w/2+6);ctx.lineTo(x2+px*w/2,y2+py*w/2+6);
+      ctx.lineTo(x2-px*w/2,y2-py*w/2+6);ctx.lineTo(x1-px*w/2,y1-py*w/2+6);ctx.closePath();ctx.fill();
+      const g=ctx.createLinearGradient(x1+px*w/2,y1+py*w/2,x1-px*w/2,y1-py*w/2);
+      g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#e6ebf0');g.addColorStop(1,'#aebbc7');
       ctx.fillStyle=g;ctx.beginPath();
-      ctx.moveTo(x1+px*w1/2,y1+py*w1/2);ctx.lineTo(x2+px*w2/2,y2+py*w2/2);
-      ctx.lineTo(x2-px*w2/2,y2-py*w2/2);ctx.lineTo(x1-px*w1/2,y1-py*w1/2);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='rgba(10,18,26,.55)';ctx.lineWidth=1.2;ctx.stroke();
-      // accent stripe along centre
-      ctx.strokeStyle='#f97316';ctx.lineWidth=Math.max(3,w2*.16);ctx.lineCap='round';
-      ctx.beginPath();ctx.moveTo(x1+Math.cos(ang)*14,y1+Math.sin(ang)*14);
-      ctx.lineTo(x2-Math.cos(ang)*14,y2-Math.sin(ang)*14);ctx.stroke();
-      // top highlight
-      ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(x1+px*w1*.32,y1+py*w1*.32);ctx.lineTo(x2+px*w2*.32,y2+py*w2*.32);ctx.stroke();
+      ctx.moveTo(x1+px*w/2,y1+py*w/2);ctx.lineTo(x2+px*w/2,y2+py*w/2);
+      ctx.lineTo(x2-px*w/2,y2-py*w/2);ctx.lineTo(x1-px*w/2,y1-py*w/2);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(20,30,42,.55)';ctx.lineWidth=1.3;ctx.stroke();
+      // lightening slot along the plate (SO-101 printed-link look)
+      ctx.strokeStyle='rgba(90,110,130,.55)';ctx.lineWidth=Math.max(4,w*.2);ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(x1+Math.cos(ang)*30,y1+Math.sin(ang)*30);
+      ctx.lineTo(x2-Math.cos(ang)*26,y2-Math.sin(ang)*26);ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x1+px*w*.36,y1+py*w*.36);ctx.lineTo(x2+px*w*.36,y2+py*w*.36);ctx.stroke();
       return ang;
     };
-    const joint=(x,y,r)=>{
-      const g=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.15,x,y,r);
-      g.addColorStop(0,'#eef4f8');g.addColorStop(.6,'#9db2c4');g.addColorStop(1,'#42566b');
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#22303f';ctx.lineWidth=2;ctx.stroke();
-      ctx.fillStyle='#22303f';ctx.beginPath();ctx.arc(x,y,r*.34,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#f97316';ctx.beginPath();ctx.arc(x,y,r*.15,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='rgba(20,32,44,.8)';
-      for(let i=0;i<6;i++){const t=i/6*Math.PI*2+.4;ctx.beginPath();ctx.arc(x+Math.cos(t)*r*.72,y+Math.sin(t)*r*.72,2.1,0,Math.PI*2);ctx.fill();}
+    // Feetech STS3215-style servo: black box + round horn + screws
+    const servo=(x,y,ang,w,h)=>{
+      ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+      const g=ctx.createLinearGradient(0,-h/2,0,h/2);
+      g.addColorStop(0,'#3a4552');g.addColorStop(.5,'#161d26');g.addColorStop(1,'#05090f');
+      ctx.fillStyle=g;rr(-w/2,-h/2,w,h,5);ctx.fill();
+      ctx.strokeStyle='rgba(200,220,240,.35)';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(-w/2+3,-h/2+3,w-6,4);
+      // output horn disc
+      ctx.fillStyle='#d7dee6';ctx.beginPath();ctx.arc(0,0,h*.3,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#5b6b7c';ctx.lineWidth=1.4;ctx.stroke();
+      ctx.fillStyle='#1c2836';ctx.beginPath();ctx.arc(0,0,h*.11,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(220,232,244,.85)';
+      for(const [sx,sy] of [[-w/2+6,-h/2+6],[w/2-6,-h/2+6],[-w/2+6,h/2-6],[w/2-6,h/2-6]]){
+        ctx.beginPath();ctx.arc(sx,sy,2,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
     };
-    // cable along the back of the arm
-    ctx.strokeStyle='#1b2836';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
-    ctx.moveTo(BASE.x-16,BASE.y-6);
-    ctx.quadraticCurveTo((BASE.x+ik.ex)/2-26,(BASE.y+ik.ey)/2-10,ik.ex-14,ik.ey-8);
-    ctx.quadraticCurveTo((ik.ex+ik.fx)/2-18,(ik.ey+ik.fy)/2-8,ik.fx-8,ik.fy-10);ctx.stroke();
-    ctx.strokeStyle='rgba(249,115,22,.85)';ctx.lineWidth=1.6;ctx.stroke();
-    // links: upper arm thick -> forearm slimmer
-    seg(BASE.x,BASE.y,ik.ex,ik.ey,44,34);
-    const foreAng=seg(ik.ex,ik.ey,ik.fx,ik.fy,32,22);
-    // base turret + pedestal
-    ctx.fillStyle='#33475e';ctx.beginPath();
-    ctx.moveTo(BASE.x-34,BASE.y+16);ctx.lineTo(BASE.x-24,BASE.y-14);ctx.lineTo(BASE.x+24,BASE.y-14);ctx.lineTo(BASE.x+34,BASE.y+16);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(148,184,209,.4)';ctx.lineWidth=1.2;ctx.stroke();
-    ctx.fillStyle='#f97316';ctx.fillRect(BASE.x-24,BASE.y+8,48,4);
-    joint(BASE.x,BASE.y,23); joint(ik.ex,ik.ey,19); joint(ik.fx,ik.fy,14);
-    // wrist camera module on forearm (feeds WRIST CAM panel)
-    const wcx=ik.fx-Math.cos(foreAng)*34, wcy=ik.fy-Math.sin(foreAng)*34-16;
+    // cable loom along the back
+    ctx.strokeStyle='#10161f';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(BASE.x-18,BASE.y-4);
+    ctx.quadraticCurveTo((BASE.x+ik.ex)/2-30,(BASE.y+ik.ey)/2-14,ik.ex-16,ik.ey-10);
+    ctx.quadraticCurveTo((ik.ex+ik.fx)/2-20,(ik.ey+ik.fy)/2-10,ik.fx-10,ik.fy-12);ctx.stroke();
+    ctx.strokeStyle='rgba(56,189,248,.8)';ctx.lineWidth=1.5;ctx.stroke();
+    // base: rotation servo on a mounting plate bolted to the table
+    ctx.fillStyle='#232f3d';rr(BASE.x-46,BASE.y+8,92,12,3);ctx.fill();
+    ctx.strokeStyle='rgba(148,184,209,.45)';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle='#c8d4e0';
+    for(const bx of [-38,-14,14,38]){ctx.beginPath();ctx.arc(BASE.x+bx,BASE.y+14,2.6,0,Math.PI*2);ctx.fill();}
+    const upperAng=link(BASE.x,BASE.y,ik.ex,ik.ey,40);
+    const foreAng=link(ik.ex,ik.ey,ik.fx,ik.fy,30);
+    // SO-101 label on upper link
+    ctx.save();
+    ctx.translate((BASE.x+ik.ex)/2,(BASE.y+ik.ey)/2);ctx.rotate(upperAng);
+    ctx.fillStyle='#22303f';ctx.font='800 13px system-ui';ctx.textAlign='center';
+    ctx.fillText('SO-101',0,-13);
+    ctx.restore();
+    servo(BASE.x,BASE.y,upperAng,54,42);          // shoulder pitch servo
+    servo(ik.ex,ik.ey,foreAng,46,36);             // elbow servo
+    servo(ik.fx,ik.fy,foreAng,36,28);             // wrist pitch servo
+    // wrist camera module (feeds WRIST CAM panel)
+    const wcx=ik.fx-Math.cos(foreAng)*40,wcy=ik.fy-Math.sin(foreAng)*40-18;
     ctx.save();ctx.translate(wcx,wcy);ctx.rotate(foreAng);
-    ctx.fillStyle='#16222f';ctx.fillRect(-13,-9,26,18);
-    ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.4;ctx.strokeRect(-13,-9,26,18);
-    ctx.fillStyle='#0b1420';ctx.beginPath();ctx.arc(6,0,6,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(6,0,3.2,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(4.8,-1.4,1.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#16222f';ctx.fillRect(-12,-8,24,16);
+    ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.4;ctx.strokeRect(-12,-8,24,16);
+    ctx.fillStyle='#0b1420';ctx.beginPath();ctx.arc(5,0,5.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#7dd3fc';ctx.beginPath();ctx.arc(5,0,3,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(4,-1.3,1.1,0,Math.PI*2);ctx.fill();
     ctx.restore();
     ctx.fillStyle='rgba(125,211,252,.9)';ctx.font='700 9.5px monospace';ctx.textAlign='center';
-    ctx.fillText('WRIST CAM',wcx,wcy-15);
-    // gripper: palm block + two L fingers with pads
-    const spread=9+ee.grip*15;
-    ctx.fillStyle='#22303f';ctx.fillRect(ik.fx-17,ik.fy+2,34,13);
-    ctx.strokeStyle='rgba(238,244,248,.5)';ctx.lineWidth=1;ctx.strokeRect(ik.fx-17,ik.fy+2,34,13);
-    ctx.fillStyle='#f97316';ctx.fillRect(ik.fx-17,ik.fy+2,34,3);
+    ctx.fillText('WRIST CAM',wcx,wcy-14);
+    // ---- Parallel gripper: palm + two flat fingers, pads contact object sides ----
+    // inner pad face offset: open 34 (clears cube r=17), closed 18.2 (pad on cube face)
+    const inner=16+ee.grip*18;
+    const palmY=ik.fy+10;
+    ctx.fillStyle='#161d26';rr(ik.fx-24,palmY,48,14,3);ctx.fill();
+    ctx.strokeStyle='rgba(220,232,244,.4)';ctx.lineWidth=1.1;ctx.stroke();
+    ctx.fillStyle='#38bdf8';ctx.fillRect(ik.fx-24,palmY,48,3);
+    // held object between palm and finger tips, drawn before fingers
+    const held=objects.find(o=>o.id===heldId);
+    if(held) drawObject(held);
     for(const sgn of [-1,1]){
-      const fx0=ik.fx+sgn*spread;
-      const fg=ctx.createLinearGradient(fx0-4,0,fx0+4,0);
-      fg.addColorStop(0,'#e8eff4');fg.addColorStop(1,'#6d8399');
-      ctx.fillStyle=fg;
-      ctx.fillRect(fx0-3.5,ik.fy+13,7,20);                       // finger shaft
-      ctx.fillRect(sgn<0?fx0-3.5:fx0-3.5+ -0,ik.fy+29,7,5);     // tip
-      ctx.fillStyle='#16222f';ctx.fillRect(fx0+(sgn<0?2.5:-6),ik.fy+16,3.5,15); // grip pad
+      const ix=ik.fx+sgn*inner;                    // inner pad face x
+      const ox=ix+sgn*8;                           // outer face x
+      const top=palmY+12, tip=ik.fy+58;
+      const g=ctx.createLinearGradient(Math.min(ix,ox),0,Math.max(ix,ox),0);
+      g.addColorStop(0,'#f2f5f8');g.addColorStop(1,'#93a6b8');
+      ctx.fillStyle=g;ctx.beginPath();
+      ctx.moveTo(ix,top);ctx.lineTo(ox,top);ctx.lineTo(ox,tip-6);
+      ctx.lineTo(ix+sgn*2,tip);ctx.lineTo(ix,tip-10);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(20,30,42,.6)';ctx.lineWidth=1.2;ctx.stroke();
+      // rubber pad on inner face
+      ctx.fillStyle='#10161f';
+      ctx.fillRect(sgn<0?ix-3:ix,top+8,3,tip-top-20);
+      // finger root slider on palm rail
+      ctx.fillStyle='#2b3949';ctx.fillRect(Math.min(ix,ox)-1,palmY+8,10,8);
     }
 
     // ---- Multi-camera VLA observation: FRONT / WRIST / SIDE ----
