@@ -170,7 +170,31 @@ scene.add(targetBall);
 const BALL_R = 0.055;
 const BALL_HOME = { x: 0, z: 0.34 }; // directly ahead of duck (+Z): W walks straight into it, and inside initial camera frame
 const ballState = { x: BALL_HOME.x, z: BALL_HOME.z, vx: 0, vz: 0, touched: false };
-const DUCK_R = 0.075; // duck body collision radius (m)
+// Duck collider: ellipse in duck frame (feet excluded), fitted to body:
+// forward semi-axis 0.085 (beak/body front), lateral 0.048 (body width),
+// centre shifted 0.015 forward. Old 0.075 circle was wider than the body,
+// so props reacted before visually touching.
+const DUCK_A = 0.085, DUCK_B = 0.048, DUCK_C = 0.015;
+// Ellipse (duck) vs circle (prop r): returns null or {nx,nz,overlap}
+// with normal pointing from duck to prop. Approx via scaled space.
+function duckContact(px, pz, r) {
+  const fx = Math.sin(state.yaw), fz = Math.cos(state.yaw); // forward
+  const lx = fz, lz = -fx; // lateral
+  const cx = state.posX + fx * DUCK_C, cz = state.posZ + fz * DUCK_C;
+  const dx = px - cx, dz = pz - cz;
+  const u = dx * fx + dz * fz, v = dx * lx + dz * lz;
+  const a = DUCK_A + r, b = DUCK_B + r;
+  const q = (u / a) ** 2 + (v / b) ** 2;
+  if (q >= 1) return null;
+  const t = Math.sqrt(q) || 1e-6;
+  // push prop to ellipse boundary along radial direction (scaled space)
+  const pu = u / t, pv = v / t;
+  const wx = fx * pu + lx * pv, wz = fz * pu + lz * pv;
+  const ox = cx + wx - px, oz = cz + wz - pz;
+  const overlap = Math.hypot(ox, oz);
+  const inv = overlap > 1e-9 ? 1 / overlap : 0;
+  return { nx: overlap > 1e-9 ? ox * inv : fx, nz: overlap > 1e-9 ? oz * inv : fz, overlap };
+}
 
 const obstacleCone = new THREE.Mesh(
   new THREE.ConeGeometry(0.06, 0.18, 24),
@@ -221,10 +245,65 @@ const CONE_POSITIONS = [CONE_POS, CONE2_POS];
 const BALL_MASS = 1;
 const CONE_MASS = 6;
 const CONE_R = 0.06;
+// --- Collider debug view (toggle, default off) ---
+const colliderGroup = new THREE.Group();
+colliderGroup.visible = false;
+scene.add(colliderGroup);
+function colliderLine(points, color) {
+  const g = new THREE.BufferGeometry().setFromPoints(points);
+  const l = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.95 }));
+  l.renderOrder = 999; colliderGroup.add(l); return l;
+}
+function ellipsePoints(a, b, y = 0.012) {
+  const pts = [];
+  for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2; pts.push(new THREE.Vector3(Math.sin(t) * b, y, Math.cos(t) * a)); }
+  return pts;
+}
+function labelSprite(text, color) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const x = c.getContext('2d'); x.font = 'bold 34px sans-serif'; x.textAlign = 'center';
+  x.fillStyle = 'rgba(0,0,0,0.65)'; x.fillRect(28, 8, 200, 48);
+  x.fillStyle = color; x.fillText(text, 128, 44);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  sp.scale.set(0.16, 0.04, 1); sp.renderOrder = 1000; colliderGroup.add(sp); return sp;
+}
+const duckColliderLine = colliderLine(ellipsePoints(DUCK_A, DUCK_B), 0xa9ec70);
+const duckColliderLabel = labelSprite('DUCK', '#a9ec70');
+const ballColliderLine = colliderLine(ellipsePoints(BALL_R, BALL_R), 0xef4444);
+const ballColliderLabel = labelSprite('BALL', '#ef4444');
+const coneColliderLines = [], coneColliderLabels = [];
+const arenaColliderLine = colliderLine([
+  new THREE.Vector3(-1.6, 0.012, -1.6), new THREE.Vector3(1.6, 0.012, -1.6),
+  new THREE.Vector3(1.6, 0.012, 1.6), new THREE.Vector3(-1.6, 0.012, 1.6)], 0x38bdf8);
+const arenaColliderLabel = labelSprite('WALL ±1.6m', '#38bdf8');
+arenaColliderLabel.position.set(0, 0.06, -1.6);
+function syncColliders() {
+  if (!colliderGroup.visible) return;
+  const fx = Math.sin(state.yaw), fz = Math.cos(state.yaw);
+  duckColliderLine.position.set(state.posX + fx * DUCK_C, 0, state.posZ + fz * DUCK_C);
+  duckColliderLine.rotation.y = state.yaw;
+  duckColliderLabel.position.set(state.posX, 0.42, state.posZ);
+  ballColliderLine.position.set(ballState.x, 0, ballState.z);
+  ballColliderLabel.position.set(ballState.x, 0.16, ballState.z);
+  coneStates.forEach((c, i) => {
+    coneColliderLines[i].position.set(c.x, 0, c.z);
+    coneColliderLabels[i].position.set(c.x, 0.24, c.z);
+  });
+}
 const coneStates = [
   { mesh: obstacleCone, band: coneBand, home: CONE_POS, x: CONE_POS.x, z: CONE_POS.z, vx: 0, vz: 0, touched: false },
   { mesh: obstacleCone2, band: coneBand2, home: CONE2_POS, x: CONE2_POS.x, z: CONE2_POS.z, vx: 0, vz: 0, touched: false },
 ];
+for (let i = 0; i < coneStates.length; i++) {
+  coneColliderLines.push(colliderLine(ellipsePoints(CONE_R, CONE_R), 0xf97316));
+  coneColliderLabels.push(labelSprite('CONE', '#f97316'));
+}
+document.getElementById('toggle-colliders')?.addEventListener('click', (e) => {
+  colliderGroup.visible = !colliderGroup.visible;
+  e.currentTarget.classList.toggle('is-active', colliderGroup.visible);
+  e.currentTarget.textContent = colliderGroup.visible ? '隱藏碰撞邊界' : '顯示碰撞邊界';
+  syncColliders();
+});
 
 floor.userData.semClass = 'floor';
 originRing.userData.semClass = 'floor';
@@ -1306,12 +1385,9 @@ function animate(now) {
   // the rest, so it creeps instead of kicking away like the ball.
   for (const c of coneStates) {
     for (let iter = 0; iter < 2; iter++) {
-      const dx = c.x - state.posX, dz = c.z - state.posZ;
-      const d = Math.hypot(dx, dz), minD = DUCK_R + CONE_R;
-      if (d >= minD) break;
-      const nx = d > 1e-6 ? dx / d : Math.sin(state.yaw);
-      const nz = d > 1e-6 ? dz / d : Math.cos(state.yaw);
-      const overlap = minD - d;
+      const hit = duckContact(c.x, c.z, CONE_R);
+      if (!hit) break;
+      const { nx, nz, overlap } = hit;
       c.x = clamp(c.x + nx * overlap * 0.18, -ARENA + CONE_R, ARENA - CONE_R);
       c.z = clamp(c.z + nz * overlap * 0.18, -ARENA + CONE_R, ARENA - CONE_R);
       state.posX = clamp(state.posX - nx * overlap * 0.82, -ARENA, ARENA);
@@ -1339,12 +1415,9 @@ function animate(now) {
   // impart the duck's approach velocity so it rolls away; if the ball is
   // pinned against a wall, push the duck back instead so neither penetrates.
   for (let iter = 0; iter < 2; iter++) {
-    const dx = ballState.x - state.posX, dz = ballState.z - state.posZ;
-    const d = Math.hypot(dx, dz), minD = DUCK_R + BALL_R;
-    if (d >= minD) break;
-    const nx = d > 1e-6 ? dx / d : Math.sin(state.yaw);
-    const nz = d > 1e-6 ? dz / d : Math.cos(state.yaw);
-    const overlap = minD - d;
+    const hit = duckContact(ballState.x, ballState.z, BALL_R);
+    if (!hit) break;
+    const { nx, nz, overlap } = hit;
     ballState.x = clamp(ballState.x + nx * overlap, -ARENA + BALL_R, ARENA - BALL_R);
     ballState.z = clamp(ballState.z + nz * overlap, -ARENA + BALL_R, ARENA - BALL_R);
     // Kick: ball leaves at least as fast as the duck approaches, plus a nudge.
@@ -1358,11 +1431,10 @@ function animate(now) {
       statusEl.textContent = '鴨子踢到球了！球會被推著滾、撞牆反彈（重置可把球放回原位）';
     }
     // Still overlapping (ball pinned): move duck out of penetration.
-    const dx2 = ballState.x - state.posX, dz2 = ballState.z - state.posZ;
-    const d2 = Math.hypot(dx2, dz2);
-    if (d2 < minD) {
-      state.posX = clamp(ballState.x - nx * minD, -ARENA, ARENA);
-      state.posZ = clamp(ballState.z - nz * minD, -ARENA, ARENA);
+    const hit2 = duckContact(ballState.x, ballState.z, BALL_R);
+    if (hit2) { // ball pinned: move duck back out of penetration
+      state.posX = clamp(state.posX - hit2.nx * hit2.overlap, -ARENA, ARENA);
+      state.posZ = clamp(state.posZ - hit2.nz * hit2.overlap, -ARENA, ARENA);
     }
   }
   targetBall.position.set(ballState.x, BALL_R, ballState.z);
@@ -1374,6 +1446,7 @@ function animate(now) {
   }
 
   robotRoot.position.set(state.posX, 0, state.posZ);
+  syncColliders();
   robotRoot.rotation.y = state.yaw;
 
   // Determine walking intensity
