@@ -65,7 +65,7 @@ scene.background = new THREE.Color(0x0b121b);
 scene.fog = new THREE.FogExp2(0x0b121b, 0.32);
 
 const camera = new THREE.PerspectiveCamera(36, 800 / 540, 0.01, 25);
-camera.position.set(0.38, 0.28, 0.46);
+camera.position.set(0.52, 0.36, 0.62);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -154,7 +154,7 @@ const targetBall = new THREE.Mesh(
   new THREE.SphereGeometry(0.055, 28, 20),
   new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.1 })
 );
-targetBall.position.set(0.14, 0.055, 0.42);
+targetBall.position.set(0, 0.055, 0.34);
 targetBall.castShadow = true;
 targetBall.receiveShadow = true;
 targetBall.userData.semClass = 'ball';
@@ -162,19 +162,28 @@ scene.add(targetBall);
 
 // Ball physics state (XZ plane): the duck pushes/rolls it, it never clips through.
 const BALL_R = 0.055;
-const BALL_HOME = { x: 0.14, z: 0.42 };
+const BALL_HOME = { x: 0, z: 0.34 }; // directly ahead of duck (+Z): W walks straight into it, and inside initial camera frame
 const ballState = { x: BALL_HOME.x, z: BALL_HOME.z, vx: 0, vz: 0, touched: false };
 const DUCK_R = 0.075; // duck body collision radius (m)
 
 const obstacleCone = new THREE.Mesh(
   new THREE.ConeGeometry(0.06, 0.18, 24),
-  new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.4, metalness: 0.15 })
+  new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45, metalness: 0.05 }) // traffic-cone orange in RGB (cyan is only its Seg class color)
 );
-obstacleCone.position.set(-0.26, 0.09, 0.36);
+obstacleCone.position.set(-0.26, 0.09, 0.16);
 obstacleCone.castShadow = true;
 obstacleCone.receiveShadow = true;
 obstacleCone.userData.semClass = 'obstacle';
 scene.add(obstacleCone);
+const CONE_POS = { x: -0.26, z: 0.16 };
+// White reflective band so it reads as a traffic cone in RGB mode.
+const coneBand = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.030, 0.041, 0.038, 24, 1, true),
+  new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5, side: THREE.DoubleSide })
+);
+coneBand.position.set(CONE_POS.x, 0.085, CONE_POS.z);
+coneBand.userData.semClass = 'obstacle';
+scene.add(coneBand);
 
 floor.userData.semClass = 'floor';
 originRing.userData.semClass = 'floor';
@@ -598,17 +607,28 @@ function convexHullXZ(points) {
 
 function signedDistToConvexPoly(px, pz, poly) {
   if (poly.length < 3) return -0.03;
+  // Winding-independent: unsigned distance to nearest edge, sign from a
+  // consistent-sign cross-product inside test. (Previous version assumed a
+  // hull winding; in XZ the hull came out the other way, so a centred CoM
+  // read negative and the margin stuck at 0% while BALANCED.)
   let minDist = Infinity;
+  let sign = 0;
+  let inside = true;
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i];
     const b = poly[(i + 1) % poly.length];
     const ex = b.x - a.x;
     const ez = b.z - a.z;
     const len = Math.hypot(ex, ez) || 1e-6;
-    const d = ((px - a.x) * -ez + (pz - a.z) * ex) / len;
-    if (d < minDist) minDist = d;
+    const cross = (ex * (pz - a.z) - ez * (px - a.x)) / len;
+    if (Math.abs(cross) < minDist) minDist = Math.abs(cross);
+    const s = Math.sign(cross);
+    if (s !== 0) {
+      if (sign === 0) sign = s;
+      else if (s !== sign) inside = false;
+    }
   }
-  return minDist;
+  return inside ? minDist : -minDist;
 }
 
 const tmpVec = new THREE.Vector3();
@@ -887,12 +907,12 @@ function getCameraPresetTarget(mode) {
   }
   if (mode === 'iso') {
     return {
-      pos: new THREE.Vector3(rx + 0.42, 0.32, rz + 0.48),
+      pos: new THREE.Vector3(rx + 0.52, 0.36, rz + 0.62),
       target: new THREE.Vector3(rx, 0.14, rz)
     };
   }
   return {
-    pos: new THREE.Vector3(rx + 0.38, 0.28, rz + 0.46),
+    pos: new THREE.Vector3(rx + 0.52, 0.36, rz + 0.62),
     target: new THREE.Vector3(rx, 0.14, rz)
   };
 }
@@ -1148,14 +1168,14 @@ function animate(now) {
   if (ballState.x > ARENA - BALL_R) { ballState.x = ARENA - BALL_R; ballState.vx = -Math.abs(ballState.vx) * 0.55; }
   if (ballState.z < -ARENA + BALL_R) { ballState.z = -ARENA + BALL_R; ballState.vz = Math.abs(ballState.vz) * 0.55; }
   if (ballState.z > ARENA - BALL_R) { ballState.z = ARENA - BALL_R; ballState.vz = -Math.abs(ballState.vz) * 0.55; }
-  // Ball vs obstacle cone (static circle r=0.06 at (-0.26, 0.36)): push out + reflect.
+  // Ball vs obstacle cone (static circle r=0.06 at CONE_POS): push out + reflect.
   {
-    const dx = ballState.x - (-0.26), dz = ballState.z - 0.36;
+    const dx = ballState.x - CONE_POS.x, dz = ballState.z - CONE_POS.z;
     const d = Math.hypot(dx, dz), minD = BALL_R + 0.06;
     if (d > 1e-6 && d < minD) {
       const nx = dx / d, nz = dz / d;
-      ballState.x = -0.26 + nx * minD;
-      ballState.z = 0.36 + nz * minD;
+      ballState.x = CONE_POS.x + nx * minD;
+      ballState.z = CONE_POS.z + nz * minD;
       const vn = ballState.vx * nx + ballState.vz * nz;
       if (vn < 0) { ballState.vx -= 1.55 * vn * nx; ballState.vz -= 1.55 * vn * nz; }
     }
@@ -1331,7 +1351,7 @@ function animate(now) {
     const fwdX = Math.sin(totalYaw) * Math.cos(headPitchRad);
     const fwdY = -Math.sin(headPitchRad) - 0.12;
     const fwdZ = Math.cos(totalYaw) * Math.cos(headPitchRad);
-    camera.position.set(state.posX + Math.sin(totalYaw) * 0.055, eyeY, state.posZ + Math.cos(totalYaw) * 0.055);
+    camera.position.set(state.posX + Math.sin(totalYaw) * 0.14, eyeY, state.posZ + Math.cos(totalYaw) * 0.14); // ahead of beak, not inside head mesh
     orbit.target.set(camera.position.x + fwdX * 0.45, Math.max(0.02, eyeY + fwdY * 0.45), camera.position.z + fwdZ * 0.45);
   } else if (state.camAnim) {
     state.camAnim.t = Math.min(1, state.camAnim.t + dt * 3.0);
@@ -1366,7 +1386,7 @@ function animate(now) {
 
     if (imuHud) imuHud.textContent = `IMU R ${fmtSignedDeg(rollDeg)} · P ${fmtSignedDeg(pitchDeg)}`;
     if (metricImu) metricImu.textContent = imuStr;
-    if (metricMargin) metricMargin.textContent = `${marginPct}%`;
+    if (metricMargin) { metricMargin.textContent = `${marginPct}%`; metricMargin.style.color = marginPct > 45 ? '' : marginPct > 15 ? '#d97706' : '#dc2626'; }
     if (metricContact) metricContact.textContent = `L ${leftStance ? '●' : '○'} / R ${rightStance ? '●' : '○'}`;
 
     const disturbed = state.pushTimer > 0.05 || marginPct < 25;
