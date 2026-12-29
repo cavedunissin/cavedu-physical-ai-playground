@@ -8,9 +8,13 @@
   const sideCtx = $('side').getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
-  const BASE = { x: 260, y: 420 };
-  const L1 = 220;
-  const L2 = 200;
+  // Shoulder sits above the table line (y=405) on a pedestal, so the base
+  // servo never dips below the table. Link lengths keep every plan waypoint
+  // (incl. retract over the far bins) inside reach, avoiding the fully
+  // stretched straight-line pose.
+  const BASE = { x: 280, y: 368 };
+  const L1 = 240;
+  const L2 = 220;
 
   const MODES = [
     {
@@ -57,6 +61,7 @@
   if (!MODES.some(m => m.id === activeMode)) activeMode = 'vla';
 
   let running = false;
+  let taskDone = false; // plan finished: stop, do not rebuild/re-grasp
   let raf = 0;
   let tickCount = 0;
   let ee = { x: 430, y: 200, grip: 1 }; // grip: 1 open, 0 closed
@@ -75,7 +80,7 @@
     const isRemote = $('policy').value === 'remote';
     if (dot) dot.classList.toggle('live', running);
     if (hud) {
-      hud.textContent = (running ? 'RUNNING' : 'STANDBY') + ' · ' + activeMode.toUpperCase() + (heldId ? ' · HOLDING' : '');
+      hud.textContent = (running ? 'RUNNING' : taskDone ? 'DONE ✓' : 'STANDBY') + ' · ' + activeMode.toUpperCase() + (heldId ? ' · HOLDING' : '');
     }
     if (stepHud) {
       stepHud.textContent = 'STEP ' + tickCount + ' · H=' + $('horizon').value;
@@ -106,6 +111,7 @@
     episodeLog = [];
     tickCount = 0;
     running = false;
+    taskDone = false;
     $('status').textContent = '場景已就緒';
     render();
     updateOutput();
@@ -244,14 +250,18 @@
           $('status').textContent = '正在向遠端推論介面請求 Action Chunk…';
           currentChunk = await fetchRemoteChunk();
         } else {
-          if (!planQueue.length) planQueue = buildPlanFromPrompt();
+          // Never rebuild the plan here: an empty queue means the task is
+          // finished. Rebuilding caused the arm to loop and re-grasp the
+          // object already placed in the container. A fresh plan is built
+          // only when the user presses 執行任務 / 單步 again.
           currentChunk = generateRuleChunk();
         }
       }
 
       if (!currentChunk.length) {
         running = false;
-        $('status').textContent = '任務已完成（佇列為空）';
+        taskDone = true;
+        $('status').textContent = `✅ 任務完成（共 ${tickCount} 步）— 再按「執行任務」可重新執行，或按「重置」回到初始場景`;
         render();
         updateOutput();
         syncHud();
@@ -356,12 +366,12 @@
     ctx.fillStyle = 'rgba(148, 184, 209, 0.28)';
     ctx.fillRect(0, 405, W, 2);
 
-    // Pedestal mount at arm base
+    // Pedestal column from shoulder down to the table surface (y=405)
     ctx.fillStyle = '#25384a';
     ctx.strokeStyle = 'rgba(148, 184, 209, 0.35)';
     ctx.lineWidth = 1.5;
-    ctx.fillRect(BASE.x - 28, BASE.y - 15, 56, 22);
-    ctx.strokeRect(BASE.x - 28, BASE.y - 15, 56, 22);
+    ctx.fillRect(BASE.x - 22, BASE.y - 6, 44, 405 - (BASE.y - 6));
+    ctx.strokeRect(BASE.x - 22, BASE.y - 6, 44, 405 - (BASE.y - 6));
 
     // Bins with corner brackets
     for (const b of bins) {
@@ -492,11 +502,11 @@
     ctx.quadraticCurveTo((BASE.x+ik.ex)/2-30,(BASE.y+ik.ey)/2-14,ik.ex-16,ik.ey-10);
     ctx.quadraticCurveTo((ik.ex+ik.fx)/2-20,(ik.ey+ik.fy)/2-10,ik.fx-10,ik.fy-12);ctx.stroke();
     ctx.strokeStyle='rgba(56,189,248,.8)';ctx.lineWidth=1.5;ctx.stroke();
-    // base: rotation servo on a mounting plate bolted to the table
-    ctx.fillStyle='#232f3d';rr(BASE.x-46,BASE.y+8,92,12,3);ctx.fill();
+    // base: mounting plate bolted on the table surface (top at y=405)
+    ctx.fillStyle='#232f3d';rr(BASE.x-46,393,92,12,3);ctx.fill();
     ctx.strokeStyle='rgba(148,184,209,.45)';ctx.lineWidth=1.2;ctx.stroke();
     ctx.fillStyle='#c8d4e0';
-    for(const bx of [-38,-14,14,38]){ctx.beginPath();ctx.arc(BASE.x+bx,BASE.y+14,2.6,0,Math.PI*2);ctx.fill();}
+    for(const bx of [-38,-14,14,38]){ctx.beginPath();ctx.arc(BASE.x+bx,399,2.6,0,Math.PI*2);ctx.fill();}
     const upperAng=link(BASE.x,BASE.y,ik.ex,ik.ey,40);
     const foreAng=link(ik.ex,ik.ey,ik.fx,ik.fy,30);
     // SO-101 label on upper link
@@ -658,6 +668,7 @@
     $('prompt').value = $('preset').value;
     planQueue = [];
     currentChunk = [];
+    taskDone = false;
   };
   $('policy').onchange = syncHud;
   $('horizon').oninput = () => {
@@ -668,7 +679,10 @@
   };
   $('run').onclick = () => {
     if (!running) {
-      if (!planQueue.length && !currentChunk.length) planQueue = buildPlanFromPrompt();
+      if (!planQueue.length && !currentChunk.length) {
+        planQueue = buildPlanFromPrompt();
+        taskDone = false;
+      }
       running = true;
       syncHud();
       loop();
@@ -677,6 +691,10 @@
   $('step').onclick = () => {
     running = false;
     clearTimeout(raf);
+    if (!planQueue.length && !currentChunk.length && $('policy').value !== 'remote') {
+      planQueue = buildPlanFromPrompt();
+      taskDone = false;
+    }
     syncHud();
     executeStep();
   };
