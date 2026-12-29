@@ -277,7 +277,7 @@
         grid-template-columns: 1fr;
       }
     }
-    /* Compact one-screen layout v2 (David 2026-12-29: 主介面太厚，不要一直上下拉)
+    /* Compact one-screen layout v3 viewport-locked (David 2026-12-29: 主介面太厚，不要一直上下拉)
        959px 高一屏內：canvas 完整 + 視角 + 執行工具列 + 三攝影機 + 右控制台主要欄位。
        tech-info.js 注入的資訊卡/學習路徑/彩蛋進度用 flex order 移到 labgrid 之後。 */
     header { padding: 5px max(2vw, 16px); }
@@ -322,6 +322,27 @@
     .console-meta summary { cursor: pointer; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--accent); }
     .console-meta:not([open]) > *:not(summary) { display: none; }
     .console-meta p { margin-top: 7px; }
+
+    /* v3 viewport-locked: guarantee one screen regardless of injected banners/fonts/zoom.
+       Chrome budget: header 36 + title 28 + tabs 32 + margins 16 = 112px. */
+    @media (min-width: 861px) {
+      header { height: 36px; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+      .studio-header-row { height: 28px; margin-top: 4px; }
+      .tabs { height: 32px; margin-top: 4px; align-items: center; }
+      .labgrid { height: calc(100dvh - 116px); margin-top: 6px; align-items: stretch; }
+      .labgrid > section { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+      .view-switch { flex: none; height: 32px; align-items: center; overflow: hidden; }
+      .view-switch #status { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+      .vla-stage { flex: 1 1 auto; min-height: 0; width: 100%; min-width: 0; }
+      .vla-stage canvas { width: 100%; height: 100%; object-fit: contain; }
+      #specific { flex: none; }
+      .telemetry-grid { flex: none; height: 164px; margin-top: 6px; }
+      .telemetry-card { overflow: hidden; }
+      .cam-cell canvas { width: min(100%, 74px); }
+      .telemetry-card > p { display: none; }
+      #output { max-height: none; min-height: 0; }
+      aside.panel { overflow-y: auto; min-height: 0; max-height: 100%; }
+    }
     @media (max-width: 860px) {
       .labgrid { grid-template-columns: 1fr; }
       .vla-stage { width: 100%; min-width: 0; }
