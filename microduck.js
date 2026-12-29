@@ -160,6 +160,12 @@ targetBall.receiveShadow = true;
 targetBall.userData.semClass = 'ball';
 scene.add(targetBall);
 
+// Ball physics state (XZ plane): the duck pushes/rolls it, it never clips through.
+const BALL_R = 0.055;
+const BALL_HOME = { x: 0.14, z: 0.42 };
+const ballState = { x: BALL_HOME.x, z: BALL_HOME.z, vx: 0, vz: 0, touched: false };
+const DUCK_R = 0.075; // duck body collision radius (m)
+
 const obstacleCone = new THREE.Mesh(
   new THREE.ConeGeometry(0.06, 0.18, 24),
   new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.4, metalness: 0.15 })
@@ -1034,6 +1040,10 @@ $('push').onclick = () => {
 };
 
 $('reset').onclick = () => {
+  ballState.x = BALL_HOME.x; ballState.z = BALL_HOME.z;
+  ballState.vx = 0; ballState.vz = 0; ballState.touched = false;
+  targetBall.position.set(ballState.x, BALL_R, ballState.z);
+  targetBall.rotation.set(0, 0, 0);
   state.posX = 0;
   state.posZ = 0;
   state.yaw = 0;
@@ -1120,8 +1130,74 @@ function animate(now) {
 
   // Integrate robot world pose (keep within studio arena [-1.6, 1.6])
   state.yaw += cmdWz * dt;
-  state.posX = clamp(state.posX + Math.sin(state.yaw) * cmdVx * dt, -1.6, 1.6);
-  state.posZ = clamp(state.posZ + Math.cos(state.yaw) * cmdVx * dt, -1.6, 1.6);
+  const duckVx = Math.sin(state.yaw) * cmdVx;
+  const duckVz = Math.cos(state.yaw) * cmdVx;
+  state.posX = clamp(state.posX + duckVx * dt, -1.6, 1.6);
+  state.posZ = clamp(state.posZ + duckVz * dt, -1.6, 1.6);
+
+  // --- Ball physics + duck/ball collision (no clip-through) ---
+  // Integrate ball with rolling friction, bounce off arena walls and the cone.
+  ballState.x += ballState.vx * dt;
+  ballState.z += ballState.vz * dt;
+  const friction = Math.exp(-1.6 * dt);
+  ballState.vx *= friction;
+  ballState.vz *= friction;
+  if (Math.hypot(ballState.vx, ballState.vz) < 0.004) { ballState.vx = 0; ballState.vz = 0; }
+  const ARENA = 1.6;
+  if (ballState.x < -ARENA + BALL_R) { ballState.x = -ARENA + BALL_R; ballState.vx = Math.abs(ballState.vx) * 0.55; }
+  if (ballState.x > ARENA - BALL_R) { ballState.x = ARENA - BALL_R; ballState.vx = -Math.abs(ballState.vx) * 0.55; }
+  if (ballState.z < -ARENA + BALL_R) { ballState.z = -ARENA + BALL_R; ballState.vz = Math.abs(ballState.vz) * 0.55; }
+  if (ballState.z > ARENA - BALL_R) { ballState.z = ARENA - BALL_R; ballState.vz = -Math.abs(ballState.vz) * 0.55; }
+  // Ball vs obstacle cone (static circle r=0.06 at (-0.26, 0.36)): push out + reflect.
+  {
+    const dx = ballState.x - (-0.26), dz = ballState.z - 0.36;
+    const d = Math.hypot(dx, dz), minD = BALL_R + 0.06;
+    if (d > 1e-6 && d < minD) {
+      const nx = dx / d, nz = dz / d;
+      ballState.x = -0.26 + nx * minD;
+      ballState.z = 0.36 + nz * minD;
+      const vn = ballState.vx * nx + ballState.vz * nz;
+      if (vn < 0) { ballState.vx -= 1.55 * vn * nx; ballState.vz -= 1.55 * vn * nz; }
+    }
+  }
+  // Duck (circle) vs ball (circle): push ball out along contact normal and
+  // impart the duck's approach velocity so it rolls away; if the ball is
+  // pinned against a wall, push the duck back instead so neither penetrates.
+  for (let iter = 0; iter < 2; iter++) {
+    const dx = ballState.x - state.posX, dz = ballState.z - state.posZ;
+    const d = Math.hypot(dx, dz), minD = DUCK_R + BALL_R;
+    if (d >= minD) break;
+    const nx = d > 1e-6 ? dx / d : Math.sin(state.yaw);
+    const nz = d > 1e-6 ? dz / d : Math.cos(state.yaw);
+    const overlap = minD - d;
+    ballState.x = clamp(ballState.x + nx * overlap, -ARENA + BALL_R, ARENA - BALL_R);
+    ballState.z = clamp(ballState.z + nz * overlap, -ARENA + BALL_R, ARENA - BALL_R);
+    // Kick: ball leaves at least as fast as the duck approaches, plus a nudge.
+    const approach = duckVx * nx + duckVz * nz;
+    const ballVn = ballState.vx * nx + ballState.vz * nz;
+    const targetVn = Math.max(ballVn, approach) + 0.12;
+    ballState.vx += (targetVn - ballVn) * nx;
+    ballState.vz += (targetVn - ballVn) * nz;
+    if (!ballState.touched) {
+      ballState.touched = true;
+      statusEl.textContent = '鴨子踢到球了！球會被推著滾、撞牆反彈（重置可把球放回原位）';
+    }
+    // Still overlapping (ball pinned): move duck out of penetration.
+    const dx2 = ballState.x - state.posX, dz2 = ballState.z - state.posZ;
+    const d2 = Math.hypot(dx2, dz2);
+    if (d2 < minD) {
+      state.posX = clamp(ballState.x - nx * minD, -ARENA, ARENA);
+      state.posZ = clamp(ballState.z - nz * minD, -ARENA, ARENA);
+    }
+  }
+  targetBall.position.set(ballState.x, BALL_R, ballState.z);
+  // Rolling rotation: axis = up x velocity, angle = distance / r.
+  const ballSpeed = Math.hypot(ballState.vx, ballState.vz);
+  if (ballSpeed > 1e-4) {
+    const axis = new THREE.Vector3(ballState.vz / ballSpeed, 0, -ballState.vx / ballSpeed);
+    targetBall.rotateOnWorldAxis(axis, (ballSpeed * dt) / BALL_R);
+  }
+
   robotRoot.position.set(state.posX, 0, state.posZ);
   robotRoot.rotation.y = state.yaw;
 
