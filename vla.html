@@ -48,6 +48,30 @@
     #view {
       touch-action: none;
     }
+    .view-switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .view-switch-label {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .view-btn {
+      padding: 7px 14px;
+      font-size: 12.5px;
+      border-radius: 999px;
+      opacity: 0.65;
+    }
+    .view-btn.view-active {
+      opacity: 1;
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      font-weight: 700;
+    }
     .hud-top-left {
       position: absolute;
       left: 14px;
@@ -271,6 +295,12 @@
     <nav class="tabs" id="tabs" aria-label="VLA 實驗模式"></nav>
     <div class="labgrid">
       <section>
+        <div class="view-switch" role="group" aria-label="主畫面視角切換">
+          <span class="view-switch-label">主畫面視角</span>
+          <button type="button" data-view="front" class="view-btn view-active" aria-pressed="true">📷 Front 全景</button>
+          <button type="button" data-view="wrist" class="view-btn" aria-pressed="false">📷 Wrist 腕部近看</button>
+          <button type="button" data-view="side" class="view-btn" aria-pressed="false">📷 Side 側面</button>
+        </div>
         <div class="canvas-shell vla-stage">
           <canvas id="view" width="800" height="480"></canvas>
           <div class="hud-top-left">
@@ -319,16 +349,17 @@
           <span id="policy-pill" class="mode-pill">RULE POLICY</span>
         </div>
         <span class="section-label first">自然語言指令</span>
-        <label>自然語言指令<textarea id="prompt" rows="3">Put the red cube into the blue container.</textarea></label>
+        <label>自然語言指令<textarea id="prompt" rows="3">Put the red cube into the red container.</textarea></label>
         <label>預設任務
           <select id="preset">
-            <option>Put the red cube into the blue container.</option>
-            <option>Put the green cube into the yellow container.</option>
+            <option>Put the red cube into the red container.</option>
+            <option>Put the green cube into the green container.</option>
             <option>Sort the objects by color.</option>
             <option>Pick up the strawberry gently.</option>
             <option>Move the balloon to the safe area.</option>
           </select>
         </label>
+        <p style="margin:8px 0 0;font-size:12px;color:var(--muted)">Sort by color：紅方塊進紅色容器、綠方塊進綠色容器，同色對應。</p>
 
         <span class="section-label">策略與推論介面</span>
         <label>控制策略
@@ -367,7 +398,7 @@
       sync();
     }
   </script>
-  <script src="vla.js?v=4"></script>
+  <script src="vla.js?v=5"></script>
   <script src="tech-info.js?v=8" data-lab="vla"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

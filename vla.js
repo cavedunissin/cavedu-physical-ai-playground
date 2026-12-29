@@ -1,7 +1,16 @@
 (() => {
   const $ = id => document.getElementById(id);
   const canvas = $('view');
-  const ctx = canvas.getContext('2d');
+  const mainCtx = canvas.getContext('2d');
+  // Scene is rendered once to an offscreen canvas; the main view then
+  // composites it per selected camera (front / wrist / side), while the
+  // three 224x224 observation panels crop from the same scene render.
+  const sceneCanvas = document.createElement('canvas');
+  sceneCanvas.width = canvas.width;
+  sceneCanvas.height = canvas.height;
+  const sceneCtx = sceneCanvas.getContext('2d');
+  let ctx = sceneCtx;
+  let mainView = 'front'; // 'front' | 'wrist' | 'side'
   const obsCanvas = $('obs');
   const obsCtx = obsCanvas.getContext('2d');
   const wristCtx = $('wrist').getContext('2d');
@@ -94,15 +103,17 @@
   function initScene(randomize = false) {
     const jitter = () => (randomize ? (Math.random() - 0.5) * 70 : 0);
     objects = [
-      { id: 'red_cube', name: 'red cube', color: '#ef5350', x: clamp(390 + jitter(), 310, 560), y: 382, r: 17, kind: 'cube', fragile: false },
-      { id: 'green_cube', name: 'green cube', color: '#66bb6a', x: clamp(465 + jitter(), 310, 560), y: 382, r: 17, kind: 'cube', fragile: false },
+      { id: 'red_cube', name: 'red cube', colorName: 'red', color: '#ef5350', x: clamp(390 + jitter(), 310, 560), y: 382, r: 17, kind: 'cube', fragile: false },
+      { id: 'green_cube', name: 'green cube', colorName: 'green', color: '#66bb6a', x: clamp(465 + jitter(), 310, 560), y: 382, r: 17, kind: 'cube', fragile: false },
       { id: 'strawberry', name: 'strawberry', color: '#f06292', x: clamp(530 + jitter(), 330, 580), y: 384, r: 15, kind: 'berry', fragile: true },
       { id: 'balloon', name: 'balloon', color: '#ffb74d', x: clamp(335 + jitter(), 300, 540), y: 378, r: 20, kind: 'balloon', fragile: true }
     ];
+    // Containers match cube colours so "sort by color" is literal:
+    // red cube -> red container, green cube -> green container.
     bins = [
-      { id: 'blue_bin', name: 'blue container', color: '#38bdf8', x: 655, y: 365, w: 96, h: 48 },
-      { id: 'yellow_bin', name: 'yellow container', color: '#facc15', x: 655, y: 270, w: 96, h: 48 },
-      { id: 'safe_area', name: 'safe area', color: '#a9ec70', x: 110, y: 365, w: 100, h: 48 }
+      { id: 'red_bin', name: 'red container', colorName: 'red', color: '#ef5350', x: 655, y: 365, w: 96, h: 48 },
+      { id: 'green_bin', name: 'green container', colorName: 'green', color: '#66bb6a', x: 655, y: 270, w: 96, h: 48 },
+      { id: 'safe_area', name: 'safe area', color: '#94a3b8', x: 110, y: 365, w: 100, h: 48 }
     ];
     ee = { x: 430, y: 185, grip: 1 };
     heldId = null;
@@ -146,20 +157,27 @@
     const tasks = [];
 
     if (t.includes('sort')) {
-      tasks.push({ objId: 'red_cube', binId: 'blue_bin', gentle: false });
-      tasks.push({ objId: 'green_cube', binId: 'yellow_bin', gentle: false });
+      // Sort by colour = each cube into the container of the SAME colour.
+      for (const o of objects.filter(o => o.kind === 'cube')) {
+        const bin = bins.find(b => b.colorName && b.colorName === o.colorName);
+        if (bin) tasks.push({ objId: o.id, binId: bin.id, gentle: false });
+      }
       return tasks;
     }
 
     let objId = 'red_cube';
-    if (t.includes('green')) objId = 'green_cube';
+    if (t.includes('green cube')) objId = 'green_cube';
     else if (t.includes('straw') || t.includes('berry')) objId = 'strawberry';
     else if (t.includes('balloon')) objId = 'balloon';
 
-    let binId = 'blue_bin';
-    if (t.includes('yellow')) binId = 'yellow_bin';
+    // Explicit "<colour> container" wins; otherwise a cube defaults to its
+    // own colour's container, fragile items to the safe area.
+    const named = t.match(/(red|green)\s+container/);
+    const obj = objects.find(o => o.id === objId);
+    let binId = 'safe_area';
+    if (named) binId = named[1] + '_bin';
     else if (t.includes('safe') || t.includes('left')) binId = 'safe_area';
-    else if (objId === 'strawberry' && !t.includes('blue')) binId = 'safe_area';
+    else if (obj && obj.colorName) binId = obj.colorName + '_bin';
 
     tasks.push({ objId, binId, gentle });
     return tasks;
@@ -324,6 +342,7 @@
   }
 
   function render() {
+    ctx = sceneCtx;
     // Studio radial backdrop
     const bg = ctx.createRadialGradient(W * 0.5, H * 0.35, 40, W * 0.5, H * 0.5, W * 0.72);
     bg.addColorStop(0, '#132131');
@@ -566,12 +585,12 @@
     };
     // FRONT: full workspace
     obsCtx.fillStyle='#0a121a';obsCtx.fillRect(0,0,224,224);
-    obsCtx.drawImage(canvas,60,40,680,420,0,0,224,224);
+    obsCtx.drawImage(sceneCanvas,60,40,680,420,0,0,224,224);
     camLabel(obsCtx,'FRONT 224x224 t='+tickCount,'#a9ec70');
     // WRIST: tight crop centred on gripper, slight roll with forearm
     wristCtx.fillStyle='#0a121a';wristCtx.fillRect(0,0,224,224);
     wristCtx.save();wristCtx.translate(112,112);wristCtx.rotate(clamp((foreAng+Math.PI/2)*.25,-.35,.35));
-    wristCtx.drawImage(canvas,ik.fx-105,ik.fy-85,210,210,-112,-112,224,224);
+    wristCtx.drawImage(sceneCanvas,ik.fx-105,ik.fy-85,210,210,-112,-112,224,224);
     wristCtx.restore();
     wristCtx.strokeStyle='rgba(125,211,252,.85)';wristCtx.lineWidth=1.4;
     wristCtx.beginPath();wristCtx.moveTo(112,86);wristCtx.lineTo(112,138);wristCtx.moveTo(86,112);wristCtx.lineTo(138,112);wristCtx.stroke();
@@ -580,12 +599,76 @@
     // SIDE: vertically compressed perspective + depth tint
     sideCtx.fillStyle='#081018';sideCtx.fillRect(0,0,224,224);
     sideCtx.save();sideCtx.translate(0,34);sideCtx.transform(1,0,-.14,.72,16,0);
-    sideCtx.drawImage(canvas,40,30,720,430,0,0,224,224);
+    sideCtx.drawImage(sceneCanvas,40,30,720,430,0,0,224,224);
     sideCtx.restore();
     sideCtx.fillStyle='rgba(56,189,248,.10)';sideCtx.fillRect(0,0,224,224);
     sideCtx.strokeStyle='rgba(125,211,252,.35)';sideCtx.lineWidth=1;
     for(let i=1;i<4;i++){sideCtx.beginPath();sideCtx.moveTo(0,56*i);sideCtx.lineTo(224,56*i-14);sideCtx.stroke();}
     camLabel(sideCtx,'SIDE 224x224 t='+tickCount,'#facc15');
+
+    // ---- Composite main view per selected camera ----
+    const m = mainCtx;
+    m.setTransform(1,0,0,1,0,0);
+    m.fillStyle = '#091119';
+    m.fillRect(0,0,W,H);
+    let viewLabel = 'FRONT CAM · 全景';
+    let viewColor = '#a9ec70';
+    if (mainView === 'wrist') {
+      // Zoom 2.6x following the gripper, slight roll with the forearm.
+      const zoom = 2.6;
+      const cx = ik.fx, cy = ik.fy + 34;
+      m.translate(W/2, H/2);
+      m.rotate(clamp((foreAng + Math.PI/2) * .18, -.25, .25));
+      m.scale(zoom, zoom);
+      m.translate(-cx, -cy);
+      m.drawImage(sceneCanvas, 0, 0);
+      m.setTransform(1,0,0,1,0,0);
+      // Crosshair on the gripper centre
+      m.strokeStyle = 'rgba(125,211,252,.9)'; m.lineWidth = 1.6;
+      m.beginPath();
+      m.moveTo(W/2, H/2 - 46); m.lineTo(W/2, H/2 + 46);
+      m.moveTo(W/2 - 46, H/2); m.lineTo(W/2 + 46, H/2);
+      m.stroke();
+      m.beginPath(); m.arc(W/2, H/2, 44, 0, Math.PI*2); m.stroke();
+      viewLabel = 'WRIST CAM · 腕部近看夾爪（跟隨）';
+      viewColor = '#7dd3fc';
+    } else if (mainView === 'side') {
+      // Side perspective: vertical compression + shear + depth tint/lines.
+      m.translate(10, 46);
+      m.transform(0.88, 0, -0.14, 0.78, 60, 0);
+      m.drawImage(sceneCanvas, 0, 0);
+      m.setTransform(1,0,0,1,0,0);
+      m.fillStyle = 'rgba(56,189,248,.10)';
+      m.fillRect(0,0,W,H);
+      m.strokeStyle = 'rgba(125,211,252,.35)'; m.lineWidth = 1;
+      for (let i = 1; i < 5; i++) {
+        m.beginPath(); m.moveTo(0, 96*i); m.lineTo(W, 96*i - 26); m.stroke();
+      }
+      viewLabel = 'SIDE CAM · 側面深度';
+      viewColor = '#facc15';
+    } else {
+      m.drawImage(sceneCanvas, 0, 0);
+    }
+    // View badge (bottom-left, clear of the HUD pills)
+    m.font = '700 12px monospace';
+    const tw = m.measureText(viewLabel).width;
+    m.fillStyle = 'rgba(8,14,22,.82)';
+    m.beginPath(); m.roundRect(14, H - 40, tw + 34, 26, 8); m.fill();
+    m.strokeStyle = viewColor; m.lineWidth = 1.4; m.stroke();
+    m.fillStyle = '#ef4444';
+    m.beginPath(); m.arc(28, H - 27, 4.5, 0, Math.PI*2); m.fill();
+    m.fillStyle = viewColor; m.textAlign = 'left';
+    m.fillText(viewLabel, 38, H - 23);
+  }
+
+  function setMainView(view) {
+    mainView = view;
+    document.querySelectorAll('[data-view]').forEach(btn => {
+      const active = btn.dataset.view === view;
+      btn.classList.toggle('view-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    render();
   }
 
   function updateOutput() {
@@ -712,6 +795,10 @@
     clearTimeout(raf);
     initScene(true);
   };
+
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.onclick = () => setMainView(btn.dataset.view);
+  });
 
   initScene(false);
   applyModeUI();
