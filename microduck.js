@@ -249,45 +249,76 @@ const CONE_R = 0.06;
 const colliderGroup = new THREE.Group();
 colliderGroup.visible = false;
 scene.add(colliderGroup);
-function colliderLine(points, color) {
+function colliderLine(points, color, parent = colliderGroup) {
   const g = new THREE.BufferGeometry().setFromPoints(points);
   const l = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.95 }));
-  l.renderOrder = 999; colliderGroup.add(l); return l;
+  l.renderOrder = 999; parent.add(l); return l;
+}
+function colliderSegments(pairs, color, parent) {
+  const g = new THREE.BufferGeometry().setFromPoints(pairs);
+  const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.8 }));
+  l.renderOrder = 999; parent.add(l); return l;
+}
+function wireMesh(geo, color, parent = colliderGroup) {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, wireframe: true, depthTest: false, transparent: true, opacity: 0.55 }));
+  m.renderOrder = 998; parent.add(m); return m;
 }
 function ellipsePoints(a, b, y = 0.012) {
   const pts = [];
   for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2; pts.push(new THREE.Vector3(Math.sin(t) * b, y, Math.cos(t) * a)); }
   return pts;
 }
-function labelSprite(text, color) {
+function labelSprite(text, color, w = 0.2) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
-  const x = c.getContext('2d'); x.font = 'bold 34px sans-serif'; x.textAlign = 'center';
-  x.fillStyle = 'rgba(0,0,0,0.65)'; x.fillRect(28, 8, 200, 48);
-  x.fillStyle = color; x.fillText(text, 128, 44);
+  const x = c.getContext('2d'); x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = 'rgba(0,0,0,0.7)'; x.fillRect(8, 6, 240, 52);
+  x.strokeStyle = color; x.lineWidth = 3; x.strokeRect(8, 6, 240, 52);
+  x.fillStyle = color; x.fillText(text, 128, 34);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
-  sp.scale.set(0.16, 0.04, 1); sp.renderOrder = 1000; colliderGroup.add(sp); return sp;
+  sp.center.set(0.5, 0.5); sp.scale.set(w, w / 4, 1); sp.renderOrder = 1000; colliderGroup.add(sp); return sp;
 }
-const duckColliderLine = colliderLine(ellipsePoints(DUCK_A, DUCK_B), 0xa9ec70);
+// Duck: ellipse ring raised to body height (trunk ~0.12m) + vertical
+// ellipse planes + posts, so it reads as a 3D body collider, not the
+// ground CoM ellipse. Group follows duck pos/yaw in syncColliders.
+const duckColliderGroup = new THREE.Group(); colliderGroup.add(duckColliderGroup);
+colliderLine(ellipsePoints(DUCK_A, DUCK_B, 0.14), 0xa9ec70, duckColliderGroup);
+colliderLine(ellipsePoints(DUCK_A, DUCK_B, 0.012), 0xa9ec70, duckColliderGroup);
+{ // vertical planes: forward (Z-Y) and lateral (X-Y) ellipses around body
+  const fwd = [], lat = [], posts = [];
+  for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2;
+    fwd.push(new THREE.Vector3(0, 0.14 + Math.sin(t) * 0.09, Math.cos(t) * DUCK_A));
+    lat.push(new THREE.Vector3(Math.cos(t) * DUCK_B, 0.14 + Math.sin(t) * 0.09, 0)); }
+  colliderLine(fwd, 0xa9ec70, duckColliderGroup);
+  colliderLine(lat, 0xa9ec70, duckColliderGroup);
+  for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2;
+    posts.push(new THREE.Vector3(Math.sin(t) * DUCK_B, 0.012, Math.cos(t) * DUCK_A),
+               new THREE.Vector3(Math.sin(t) * DUCK_B, 0.14, Math.cos(t) * DUCK_A)); }
+  colliderSegments(posts, 0xa9ec70, duckColliderGroup);
+}
 const duckColliderLabel = labelSprite('DUCK', '#a9ec70');
-const ballColliderLine = colliderLine(ellipsePoints(BALL_R, BALL_R), 0xef4444);
+// Ball: 3D sphere wireframe (not just a ground ring, which props occlude)
+const ballColliderGroup = new THREE.Group(); colliderGroup.add(ballColliderGroup);
+colliderLine(ellipsePoints(BALL_R, BALL_R), 0xef4444, ballColliderGroup);
+wireMesh(new THREE.SphereGeometry(BALL_R * 1.03, 12, 8), 0xef4444, ballColliderGroup)
+  .position.y = BALL_R;
 const ballColliderLabel = labelSprite('BALL', '#ef4444');
-const coneColliderLines = [], coneColliderLabels = [];
+const coneColliderGroups = [], coneColliderLabels = [];
 const arenaColliderLine = colliderLine([
   new THREE.Vector3(-1.6, 0.012, -1.6), new THREE.Vector3(1.6, 0.012, -1.6),
   new THREE.Vector3(1.6, 0.012, 1.6), new THREE.Vector3(-1.6, 0.012, 1.6)], 0x38bdf8);
-const arenaColliderLabel = labelSprite('WALL ±1.6m', '#38bdf8');
-arenaColliderLabel.position.set(0, 0.06, -1.6);
+const arenaColliderLabel = labelSprite('WALL ±1.6m', '#38bdf8', 0.34);
+arenaColliderLabel.position.set(0, 0.08, -1.6);
 function syncColliders() {
   if (!colliderGroup.visible) return;
   const fx = Math.sin(state.yaw), fz = Math.cos(state.yaw);
-  duckColliderLine.position.set(state.posX + fx * DUCK_C, 0, state.posZ + fz * DUCK_C);
-  duckColliderLine.rotation.y = state.yaw;
-  duckColliderLabel.position.set(state.posX, 0.42, state.posZ);
-  ballColliderLine.position.set(ballState.x, 0, ballState.z);
-  ballColliderLabel.position.set(ballState.x, 0.16, ballState.z);
+  duckColliderGroup.position.set(state.posX + fx * DUCK_C, 0, state.posZ + fz * DUCK_C);
+  duckColliderGroup.rotation.y = state.yaw;
+  duckColliderLabel.position.set(state.posX + fx * DUCK_C, 0.33, state.posZ + fz * DUCK_C);
+  ballColliderGroup.position.set(ballState.x, 0, ballState.z);
+  ballColliderLabel.position.set(ballState.x, 0.19, ballState.z);
   coneStates.forEach((c, i) => {
-    coneColliderLines[i].position.set(c.x, 0, c.z);
-    coneColliderLabels[i].position.set(c.x, 0.24, c.z);
+    coneColliderGroups[i].position.set(c.x, 0, c.z);
+    coneColliderLabels[i].position.set(c.x, 0.27, c.z);
   });
 }
 const coneStates = [
@@ -295,7 +326,10 @@ const coneStates = [
   { mesh: obstacleCone2, band: coneBand2, home: CONE2_POS, x: CONE2_POS.x, z: CONE2_POS.z, vx: 0, vz: 0, touched: false },
 ];
 for (let i = 0; i < coneStates.length; i++) {
-  coneColliderLines.push(colliderLine(ellipsePoints(CONE_R, CONE_R), 0xf97316));
+  const g = new THREE.Group(); colliderGroup.add(g);
+  colliderLine(ellipsePoints(CONE_R, CONE_R), 0xf97316, g);
+  wireMesh(new THREE.ConeGeometry(CONE_R * 1.03, 0.185, 12, 3), 0xf97316, g).position.y = 0.0925;
+  coneColliderGroups.push(g);
   coneColliderLabels.push(labelSprite('CONE', '#f97316'));
 }
 document.getElementById('toggle-colliders')?.addEventListener('click', (e) => {
