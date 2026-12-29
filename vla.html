@@ -277,43 +277,58 @@
         grid-template-columns: 1fr;
       }
     }
-    /* Compact one-screen layout (David 2026-12-29: 主介面太厚，不要一直上下拉) */
-    main { padding-bottom: 10px; }
-    .studio-header-row { align-items: center; gap: 10px; margin-top: 8px; }
-    .studio-header-row small { display: block; font-size: 10.5px; line-height: 1.3; }
-    .studio-header-row h2 { display: inline; margin: 0 10px 0 0; font-size: 21px; }
-    .studio-header-row p { display: inline; font-size: 12.5px; line-height: 1.45; }
-    .tabs { margin: 8px 0 0; padding: 4px; gap: 6px; }
-    .tabs button { padding: 5px 10px; font-size: 12px; }
-    .labgrid { margin-top: 10px; gap: 14px; grid-template-columns: minmax(0,1fr) 300px; }
-    .view-switch { margin-bottom: 6px; gap: 6px; }
-    .view-btn { padding: 4px 11px; font-size: 12px; }
-    .vla-stage { margin: 0 auto; width: min(100%, calc((100dvh - 520px) * 800 / 480)); min-width: min(100%, 480px); }
-    .stage-toolbar { margin-top: 8px; padding: 8px 10px; }
-    .stage-toolbar .controls button { padding: 6px 11px; font-size: 12.5px; }
-    #specific:not(:empty) { margin-top: 8px; }
+    /* Compact one-screen layout v2 (David 2026-12-29: 主介面太厚，不要一直上下拉)
+       959px 高一屏內：canvas 完整 + 視角 + 執行工具列 + 三攝影機 + 右控制台主要欄位。
+       tech-info.js 注入的資訊卡/學習路徑/彩蛋進度用 flex order 移到 labgrid 之後。 */
+    header { padding: 5px max(2vw, 16px); }
+    .brand { font-size: 15px; }
+    .brand img { width: 24px; height: 24px; }
+    main { max-width: 1420px; padding: 0 18px 10px; display: flex; flex-direction: column; }
+    main > div { order: 10; }
+    main > .studio-header-row { order: 1; }
+    main > .tabs { order: 2; }
+    main > .labgrid { order: 3; }
+    main > .tech-info-panel { order: 11; }
+    .studio-header-row { align-items: baseline; gap: 8px; margin-top: 6px; flex-wrap: nowrap; overflow: hidden; }
+    .studio-header-row small { display: none; }
+    .studio-header-row h2 { display: inline; margin: 0 8px 0 0; font-size: 18px; white-space: nowrap; }
+    .studio-header-row p { display: inline; font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tabs { margin: 6px 0 0; padding: 3px; gap: 5px; flex-wrap: nowrap; overflow-x: auto; }
+    .tabs button { padding: 4px 10px; font-size: 11.5px; white-space: nowrap; }
+    .labgrid { margin-top: 8px; gap: 12px; grid-template-columns: minmax(0,1fr) 292px; }
+    .view-switch { margin-bottom: 6px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+    .view-btn { padding: 4px 10px; font-size: 11.5px; white-space: nowrap; }
+    .view-switch .controls { margin: 0 0 0 auto; gap: 5px; flex-wrap: nowrap; }
+    .view-switch .controls button { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+    .view-switch #status { margin: 0; font-size: 11.5px; color: var(--muted); font-family: var(--font-mono); white-space: nowrap; }
+    .vla-stage { margin: 0 auto; width: min(100%, calc((100dvh - 415px) * 800 / 480)); min-width: min(100%, 460px); }
+    #specific:not(:empty) { margin-top: 6px; }
     .telemetry-grid { gap: 10px; margin-top: 8px; }
-    .telemetry-card { padding: 9px 11px; }
-    .telemetry-head { margin-bottom: 6px; padding-bottom: 5px; }
-    .telemetry-head h3 { font-size: 12.5px; }
-    .cam-cell canvas { width: min(100%, 118px); }
-    .cam-cell small { margin-top: 3px; font-size: 10px; line-height: 1.35; }
-    .telemetry-card > p { margin-top: 6px !important; font-size: 11px !important; line-height: 1.45; }
-    #output { max-height: 150px; padding: 7px 9px; font-size: 11px; line-height: 1.45; }
-    aside.panel { padding: 13px 15px; }
-    .console-head { padding-bottom: 8px; margin-bottom: 8px; }
-    .console-head h3 { font-size: 14px; }
-    .section-label { margin: 10px 0 4px; padding-top: 8px; font-size: 10.5px; }
-    aside.panel label { margin: 7px 0; font-size: 12.5px; }
-    aside.panel textarea, aside.panel select, aside.panel input { padding: 6px 8px; font-size: 12.5px; margin-top: 4px; }
-    aside.panel input[type='range'] { margin-top: 2px; }
-    .console-meta { margin-top: 10px; padding-top: 8px; font-size: 11.5px; line-height: 1.5; }
+    .telemetry-card { padding: 8px 10px; }
+    .telemetry-head { margin-bottom: 5px; padding-bottom: 4px; }
+    .telemetry-head h3 { font-size: 12px; }
+    .cam-cell canvas { width: min(100%, 92px); }
+    .cam-cell small { margin-top: 2px; font-size: 9.5px; line-height: 1.3; }
+    .telemetry-card > p { margin-top: 5px !important; font-size: 10.5px !important; line-height: 1.4; }
+    #output { max-height: 132px; padding: 6px 8px; font-size: 10.5px; line-height: 1.4; }
+    aside.panel { padding: 11px 13px; }
+    .console-head { padding-bottom: 6px; margin-bottom: 6px; }
+    .console-head h3 { font-size: 13.5px; }
+    .section-label { margin: 8px 0 2px; padding-top: 7px; font-size: 10px; }
+    aside.panel label { margin: 5px 0; font-size: 12px; }
+    aside.panel textarea, aside.panel select, aside.panel input { padding: 5px 7px; font-size: 12px; margin-top: 3px; }
+    aside.panel input[type='range'] { margin-top: 1px; }
+    .console-meta { margin-top: 8px; padding-top: 7px; font-size: 11.5px; line-height: 1.5; }
     .console-meta summary { cursor: pointer; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--accent); }
+    .console-meta:not([open]) > *:not(summary) { display: none; }
     .console-meta p { margin-top: 7px; }
     @media (max-width: 860px) {
       .labgrid { grid-template-columns: 1fr; }
       .vla-stage { width: 100%; min-width: 0; }
-      .studio-header-row p { display: block; margin-top: 2px; }
+      .studio-header-row { flex-wrap: wrap; }
+      .studio-header-row p { display: block; white-space: normal; }
+      .view-switch { flex-wrap: wrap; overflow-x: visible; }
+      .view-switch .controls { margin-left: 0; flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -338,6 +353,14 @@
           <button type="button" data-view="front" class="view-btn view-active" aria-pressed="true">📷 Front 全景</button>
           <button type="button" data-view="wrist" class="view-btn" aria-pressed="false">📷 Wrist 腕部近看</button>
           <button type="button" data-view="side" class="view-btn" aria-pressed="false">📷 Side 側面</button>
+          <div class="controls">
+            <button id="run">執行任務</button>
+            <button id="step" class="secondary">單步</button>
+            <button id="random" class="secondary">隨機配置</button>
+            <button id="stop" class="danger">停止</button>
+            <button id="reset" class="ghost">重置場景</button>
+          </div>
+          <p id="status" role="status">就緒</p>
         </div>
         <div class="canvas-shell vla-stage">
           <canvas id="view" width="800" height="480"></canvas>
@@ -347,16 +370,6 @@
           <div class="hud-top-right">
             <span class="hud-pill" id="step-hud">STEP 0 · H=8</span>
           </div>
-        </div>
-        <div class="stage-toolbar">
-          <div class="controls">
-            <button id="run">執行任務</button>
-            <button id="step" class="secondary">單步</button>
-            <button id="random" class="secondary">隨機配置</button>
-            <button id="stop" class="danger">停止</button>
-            <button id="reset" class="ghost">重置場景</button>
-          </div>
-          <p id="status" role="status">就緒</p>
         </div>
         <div id="specific"></div>
         <div class="telemetry-grid">
