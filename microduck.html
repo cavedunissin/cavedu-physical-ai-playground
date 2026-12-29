@@ -443,6 +443,10 @@
             <button id="toggle-march" class="secondary">原地踏步</button>
             <button id="reset" class="ghost">重置位置</button>
             <button id="toggle-colliders" class="secondary" title="顯示鴨子/球/錐/牆的 collider 線框">顯示碰撞邊界</button>
+            <label class="inflation-control" title="膨脹邊界 inflation margin：collider 線框與碰撞判定同步膨脹">膨脹邊界
+              <input id="inflation" type="range" min="0" max="5" step="0.5" value="0">
+              <span id="inflation-val">0.0 cm</span>
+            </label>
           </div>
           <p id="status" role="status">待機平衡中：可使用 WASD / 方向鍵或右側控制台操作</p>
         </div>
@@ -543,7 +547,7 @@
     </div>
   </main>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="microduck.js?v=11"></script>
+  <script type="module" src="microduck.js?v=12"></script>
   <script src="tech-info.js?v=9" data-lab="microduck"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

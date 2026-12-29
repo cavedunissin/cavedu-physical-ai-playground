@@ -175,6 +175,7 @@ const ballState = { x: BALL_HOME.x, z: BALL_HOME.z, vx: 0, vz: 0, touched: false
 // centre shifted 0.015 forward. Old 0.075 circle was wider than the body,
 // so props reacted before visually touching.
 const DUCK_A = 0.085, DUCK_B = 0.048, DUCK_C = 0.015;
+let inflation = 0; // inflation margin (m), slider 0-5cm: wireframes + contact test grow together
 // Ellipse (duck) vs circle (prop r): returns null or {nx,nz,overlap}
 // with normal pointing from duck to prop. Approx via scaled space.
 function duckContact(px, pz, r) {
@@ -183,7 +184,7 @@ function duckContact(px, pz, r) {
   const cx = state.posX + fx * DUCK_C, cz = state.posZ + fz * DUCK_C;
   const dx = px - cx, dz = pz - cz;
   const u = dx * fx + dz * fz, v = dx * lx + dz * lz;
-  const a = DUCK_A + r, b = DUCK_B + r;
+  const a = DUCK_A + r + inflation, b = DUCK_B + r + inflation;
   const q = (u / a) ** 2 + (v / b) ** 2;
   if (q >= 1) return null;
   const t = Math.sqrt(q) || 1e-6;
@@ -315,6 +316,10 @@ function syncColliders() {
   const fx = Math.sin(state.yaw), fz = Math.cos(state.yaw);
   duckColliderGroup.position.set(state.posX + fx * DUCK_C, 0, state.posZ + fz * DUCK_C);
   duckColliderGroup.rotation.y = state.yaw;
+  duckColliderGroup.scale.set((DUCK_B + inflation) / DUCK_B, 1, (DUCK_A + inflation) / DUCK_A);
+  ballColliderGroup.scale.setScalar((BALL_R + inflation) / BALL_R);
+  coneColliderGroups.forEach(g => g.scale.set((CONE_R + inflation) / CONE_R, 1 + inflation / 0.185, (CONE_R + inflation) / CONE_R));
+  arenaColliderLine.scale.set((1.6 - inflation) / 1.6, 1, (1.6 - inflation) / 1.6);
   duckColliderLabel.position.set(state.posX + fx * DUCK_C, 0.36, state.posZ + fz * DUCK_C);
   ballColliderGroup.position.set(ballState.x, 0, ballState.z);
   ballColliderLabel.position.set(ballState.x, 0.19, ballState.z);
@@ -334,6 +339,12 @@ for (let i = 0; i < coneStates.length; i++) {
   coneColliderGroups.push(g);
   coneColliderLabels.push(labelSprite('CONE', '#f97316'));
 }
+document.getElementById('inflation')?.addEventListener('input', (e) => {
+  inflation = parseFloat(e.currentTarget.value) / 100;
+  document.getElementById('inflation-val').textContent = `${parseFloat(e.currentTarget.value).toFixed(1)} cm`;
+  if (inflation > 0 && !colliderGroup.visible) document.getElementById('toggle-colliders')?.click();
+  syncColliders();
+});
 document.getElementById('toggle-colliders')?.addEventListener('click', (e) => {
   colliderGroup.visible = !colliderGroup.visible;
   e.currentTarget.classList.toggle('is-active', colliderGroup.visible);
