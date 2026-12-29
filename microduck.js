@@ -118,7 +118,7 @@ scene.add(fillLight);
 
 // Headlamp for duck-eye POV (scene reads very dark from eye height);
 // only on in head cam mode, positioned at the eye each frame.
-const headlamp = new THREE.PointLight(0xfff2d9, 0, 2.2, 1.2);
+const headlamp = new THREE.PointLight(0xfff2d9, 0, 3.0, 1.0);
 scene.add(headlamp);
 
 // Matte Studio Floor & Turntable Pedestal
@@ -189,6 +189,28 @@ const coneBand = new THREE.Mesh(
 coneBand.position.set(CONE_POS.x, 0.085, CONE_POS.z);
 coneBand.userData.semClass = 'obstacle';
 scene.add(coneBand);
+
+// Second cone ahead-left of the duck. The first cone sits beside the duck
+// (yaw ~86 deg from the eye), so a forward duck-eye POV can never see it;
+// this one is inside the POV frame and gives the eye view a depth reference.
+const CONE2_POS = { x: -0.24, z: 0.46 };
+const obstacleCone2 = new THREE.Mesh(
+  new THREE.ConeGeometry(0.06, 0.18, 24),
+  new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45, metalness: 0.05 })
+);
+obstacleCone2.position.set(CONE2_POS.x, 0.09, CONE2_POS.z);
+obstacleCone2.castShadow = true;
+obstacleCone2.receiveShadow = true;
+obstacleCone2.userData.semClass = 'obstacle';
+scene.add(obstacleCone2);
+const coneBand2 = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.030, 0.041, 0.038, 24, 1, true),
+  new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5, side: THREE.DoubleSide })
+);
+coneBand2.position.set(CONE2_POS.x, 0.085, CONE2_POS.z);
+coneBand2.userData.semClass = 'obstacle';
+scene.add(coneBand2);
+const CONE_POSITIONS = [CONE_POS, CONE2_POS];
 
 floor.userData.semClass = 'floor';
 originRing.userData.semClass = 'floor';
@@ -1212,14 +1234,14 @@ function animate(now) {
   if (ballState.x > ARENA - BALL_R) { ballState.x = ARENA - BALL_R; ballState.vx = -Math.abs(ballState.vx) * 0.55; }
   if (ballState.z < -ARENA + BALL_R) { ballState.z = -ARENA + BALL_R; ballState.vz = Math.abs(ballState.vz) * 0.55; }
   if (ballState.z > ARENA - BALL_R) { ballState.z = ARENA - BALL_R; ballState.vz = -Math.abs(ballState.vz) * 0.55; }
-  // Ball vs obstacle cone (static circle r=0.06 at CONE_POS): push out + reflect.
-  {
-    const dx = ballState.x - CONE_POS.x, dz = ballState.z - CONE_POS.z;
+  // Ball vs obstacle cones (static circles r=0.06): push out + reflect.
+  for (const conePos of CONE_POSITIONS) {
+    const dx = ballState.x - conePos.x, dz = ballState.z - conePos.z;
     const d = Math.hypot(dx, dz), minD = BALL_R + 0.06;
     if (d > 1e-6 && d < minD) {
       const nx = dx / d, nz = dz / d;
-      ballState.x = CONE_POS.x + nx * minD;
-      ballState.z = CONE_POS.z + nz * minD;
+      ballState.x = conePos.x + nx * minD;
+      ballState.z = conePos.z + nz * minD;
       const vn = ballState.vx * nx + ballState.vz * nz;
       if (vn < 0) { ballState.vx -= 1.55 * vn * nx; ballState.vz -= 1.55 * vn * nz; }
     }
@@ -1392,14 +1414,20 @@ function animate(now) {
     const headYawRad = (state.headYawDeg * Math.PI) / 180;
     const totalYaw = state.yaw + headYawRad;
     const eyeY = NOMINAL_TRUNK_Y - crouchM + 0.145;
-    const fwdX = Math.sin(totalYaw) * Math.cos(headPitchRad);
-    const fwdY = -Math.sin(headPitchRad) - 0.12;
-    const fwdZ = Math.cos(totalYaw) * Math.cos(headPitchRad);
+    // Duck-eye view must look DOWN at the ground ahead: the ball sits 46 deg
+    // below the eye axis, so the old near-horizontal aim (7 deg down) with
+    // the 36 deg studio FOV framed only dark background/horizon. Base tilt
+    // ~29 deg down + wide POV FOV (below) puts ball, cone and floor in frame.
+    const tilt = headPitchRad + 0.50;
+    const fwdX = Math.sin(totalYaw) * Math.cos(tilt);
+    const fwdY = -Math.sin(tilt);
+    const fwdZ = Math.cos(totalYaw) * Math.cos(tilt);
     camera.position.set(state.posX + Math.sin(totalYaw) * 0.14, eyeY, state.posZ + Math.cos(totalYaw) * 0.14); // ahead of beak, not inside head mesh
     orbit.target.set(camera.position.x + fwdX * 0.45, Math.max(0.02, eyeY + fwdY * 0.45), camera.position.z + fwdZ * 0.45);
-    headlamp.intensity = 0.55;
+    headlamp.intensity = 1.6;
     headlamp.position.copy(camera.position).y += 0.03;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = 1.5;
+    if (scene.fog) scene.fog.density = 0.10;
   } else if (state.camAnim) {
     state.camAnim.t = Math.min(1, state.camAnim.t + dt * 3.0);
     const ease = 1 - Math.pow(1 - state.camAnim.t, 3);
@@ -1416,6 +1444,14 @@ function animate(now) {
   if (state.camMode !== 'head') {
     headlamp.intensity = 0;
     renderer.toneMappingExposure = 1.1;
+    if (scene.fog) scene.fog.density = 0.24;
+  }
+
+  // POV gets a wide eye-like FOV; studio views keep the narrow 36 deg.
+  const desiredFov = state.camMode === 'head' ? 72 : 36;
+  if (Math.abs(camera.fov - desiredFov) > 0.05) {
+    camera.fov += (desiredFov - camera.fov) * Math.min(1, dt * 8);
+    camera.updateProjectionMatrix();
   }
 
   orbit.update();
