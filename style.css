@@ -785,3 +785,27 @@ body.is-embed .labgrid {
   .tabs button { padding: 4px 10px; font-size: 11.5px; white-space: nowrap; }
   .labgrid { margin-top: 6px; gap: 12px; }
 }
+
+/* ===== Unified layout v1.1 fix (2026-12-29): perception-grasp FAIL root causes =====
+   1) header-row pages wrap small/h2/p in an inner <div>: display:contents so
+      title+intro become flex items of the single-line row (was stacked block).
+   2) pages without *-header-row (small/h2/p direct in main, class-less first
+      div, .wm-head) get the same compact title treatment.
+   3) injected banners forced after lab with !important order. */
+@media (min-width: 641px) {
+  main > .cavedu-info-banner { order: 20 !important; }
+  main > .tech-info-panel { order: 21 !important; }
+  main > div[class$="-header-row"] > div { display: contents; }
+  main > div[class$="-header-row"] p { flex: 1 1 auto; min-width: 0; }
+  main > small { display: none; order: 1; }
+  main > h2 { order: 1; flex: none; margin: 4px 0 0; font-size: 18px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main > p { order: 1; flex: none; max-height: 18px; margin: 0; font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main > div:first-child:not(.labgrid):not([class$="-header-row"]),
+  main > .wm-head {
+    order: 1; flex: none; max-height: 30px; margin-top: 4px; overflow: hidden;
+    display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap;
+  }
+  main > div:first-child:not(.labgrid) small, main > .wm-head small { display: none; }
+  main > div:first-child:not(.labgrid) h2, main > .wm-head h2 { display: inline; margin: 0 8px 0 0; font-size: 18px; white-space: nowrap; }
+  main > div:first-child:not(.labgrid) p, main > .wm-head p { display: inline; flex: 1 1 auto; min-width: 0; margin: 0; font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

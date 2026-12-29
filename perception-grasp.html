@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>NanoOWL × NanoSAM：視覺感知到物理抓取實驗室 | CAVEDU</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <style>
     .pg-header-row {
       display: flex;
@@ -23,7 +23,7 @@
     }
     .pg-box {
       position: relative;
-      height: 430px;
+      height: min(430px, max(300px, calc(100dvh - 300px)));
       border-radius: 14px;
       border: 1px solid rgba(148, 184, 209, 0.24);
       background: radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%);
@@ -62,10 +62,10 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
-      margin: 10px 0;
+      margin: 6px 0;
     }
     .mode-tab {
-      padding: 7px 6px;
+      padding: 4px 6px;
       border-radius: 8px;
       font-size: 12px;
       font-weight: 700;
@@ -136,8 +136,8 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 12px;
-      padding: 10px 14px;
+      margin-top: 6px;
+      padding: 6px 10px;
       border-radius: 12px;
       background: var(--panel);
       border: 1px solid var(--line);
