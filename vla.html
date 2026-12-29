@@ -283,7 +283,7 @@
     header { padding: 5px max(2vw, 16px); }
     .brand { font-size: 15px; }
     .brand img { width: 24px; height: 24px; }
-    main { max-width: 1420px; padding: 0 18px 10px; display: flex; flex-direction: column; }
+    main { max-width: 1420px; padding: 0 18px 8px; display: flex; flex-direction: column; }
     main > div { order: 10; }
     main > .studio-header-row { order: 1; }
     main > .tabs { order: 2; }
@@ -323,25 +323,80 @@
     .console-meta:not([open]) > *:not(summary) { display: none; }
     .console-meta p { margin-top: 7px; }
 
-    /* v3 viewport-locked: guarantee one screen regardless of injected banners/fonts/zoom.
-       Chrome budget: header 36 + title 28 + tabs 32 + margins 16 = 112px. */
+    /* v4 viewport-locked (2026-12-29): v1-v3 failed because (a) implicit grid row
+       was auto-sized by content min-size and overflowed the fixed labgrid height,
+       (b) canvas intrinsic 800x480 participated in flex sizing, (c) toolbar row
+       could wrap and get clipped by fixed height+overflow hidden.
+       v4: grid-template-rows minmax(0,1fr), canvas absolutely positioned (no
+       intrinsic size in layout), toolbar children flex:none with shrinkable
+       status, injected banners ordered after labgrid.
+       Height budget at 959px viewport: header 34 + title 4+26 + tabs 4+34 +
+       labgrid 6+(100dvh-150) + main padding-bottom 8 = 100dvh-34 = 925px,
+       leaving 34px margin (>20px required). */
+    main > div:not(.labgrid):not(.studio-header-row) { order: 20; }
+    main > .tech-info-panel { order: 21; }
     @media (min-width: 861px) {
-      header { height: 36px; padding-top: 0; padding-bottom: 0; overflow: hidden; }
-      .studio-header-row { height: 28px; margin-top: 4px; }
-      .tabs { height: 32px; margin-top: 4px; align-items: center; }
-      .labgrid { height: calc(100dvh - 116px); margin-top: 6px; align-items: stretch; }
-      .labgrid > section { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-      .view-switch { flex: none; height: 32px; align-items: center; overflow: hidden; }
-      .view-switch #status { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
-      .vla-stage { flex: 1 1 auto; min-height: 0; width: 100%; min-width: 0; }
-      .vla-stage canvas { width: 100%; height: 100%; object-fit: contain; }
-      #specific { flex: none; }
-      .telemetry-grid { flex: none; height: 164px; margin-top: 6px; }
-      .telemetry-card { overflow: hidden; }
-      .cam-cell canvas { width: min(100%, 74px); }
+      header { height: 34px; padding-top: 0; padding-bottom: 0; overflow: hidden; flex: none; }
+      header nav { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow: hidden; max-height: 34px; }
+      header nav button, header nav a { white-space: nowrap; max-height: 28px; }
+      .studio-header-row { flex: none; height: 26px; margin-top: 4px; overflow: hidden; }
+      .tabs { flex: none; height: 34px; margin-top: 4px; align-items: center; overflow-x: auto; overflow-y: hidden; }
+      .labgrid {
+        flex: none;
+        height: calc(100dvh - 150px);
+        max-height: calc(100dvh - 150px);
+        margin-top: 6px;
+        grid-template-rows: minmax(0, 1fr);
+        align-items: stretch;
+        overflow: hidden;
+      }
+      .labgrid > section {
+        display: flex; flex-direction: column;
+        height: 100%; min-height: 0; min-width: 0; overflow: hidden;
+      }
+      .view-switch {
+        flex: none; height: 34px; margin-bottom: 6px;
+        display: flex; flex-direction: row; flex-wrap: nowrap;
+        align-items: center; overflow: hidden;
+      }
+      .view-switch-label, .view-btn, .view-switch .controls { flex: none; }
+      .view-switch .controls { display: flex; flex-wrap: nowrap; margin: 0 0 0 auto; }
+      .view-switch .controls button { padding: 4px 9px; font-size: 12px; line-height: 1.3; white-space: nowrap; }
+      .view-btn { padding: 4px 10px; line-height: 1.3; }
+      .view-switch #status {
+        flex: 0 1 auto; min-width: 0; max-width: 150px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .vla-stage {
+        flex: 1 1 auto; min-height: 0; min-width: 0;
+        width: 100%; position: relative; overflow: hidden;
+      }
+      .vla-stage canvas {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%; max-height: 100%;
+        object-fit: contain; display: block;
+      }
+      #specific { flex: none; max-height: 38px; overflow: hidden; }
+      #specific:empty { height: 0; margin: 0; }
+      .telemetry-grid {
+        flex: none; height: 150px; max-height: 150px; margin-top: 6px;
+        grid-template-rows: minmax(0, 1fr); overflow: hidden;
+      }
+      .telemetry-card { min-height: 0; overflow: hidden; }
+      .cam-cell canvas, #obs { width: min(100%, 66px); height: auto; }
       .telemetry-card > p { display: none; }
-      #output { max-height: none; min-height: 0; }
-      aside.panel { overflow-y: auto; min-height: 0; max-height: 100%; }
+      #output { flex: 1 1 auto; max-height: none; min-height: 0; overflow-y: auto; }
+      aside.panel {
+        height: 100%; min-height: 0; max-height: 100%;
+        overflow-y: auto; overflow-x: hidden;
+      }
+      aside.panel textarea { height: 44px; resize: none; }
+    }
+    @media (min-width: 861px) and (max-width: 1280px) {
+      .view-switch-label { display: none; }
+      .view-switch #status { max-width: 90px; }
+      .view-btn { padding: 4px 7px; font-size: 11px; }
+      .view-switch .controls button { padding: 4px 6px; font-size: 11px; }
     }
     @media (max-width: 860px) {
       .labgrid { grid-template-columns: 1fr; }
