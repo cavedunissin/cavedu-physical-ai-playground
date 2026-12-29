@@ -30,7 +30,7 @@
       id: 'vla',
       label: '01 指令到動作',
       heading: 'VLA 指令到動作沙盒',
-      desc: '輸入自然語言指令，由規則式代理拆解目標物體與容器，透過平面雙連桿 IK＋底座旋轉驅動 3D SO-101 桌面手臂（白色列印連桿、Feetech 舵機＋平行夾爪）執行抓取與放置。'
+      desc: '輸入自然語言指令，由規則式代理拆解目標物體與容器，透過雙連桿 IK＋底座旋轉驅動 3D SO-101 桌面手臂（白色列印連桿、Feetech 舵機＋平行夾爪）執行抓取與放置。'
     },
     {
       id: 'chunk',
@@ -843,22 +843,30 @@
     return sp;
   }
 
+  function glNotice(msg) {
+    const n = $('gl-fallback');
+    if (n) { n.textContent = msg; n.style.display = 'block'; }
+    console.warn('[vla 3D]', msg);
+  }
   async function init3D() {
+    glNotice('3D SO-101 載入中…');
     let THREE;
     try {
-      THREE = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
+      THREE = await import('three');
     } catch (e) {
-      const n = $('gl-fallback'); if (n) n.style.display = 'block';
+      glNotice('3D 載入失敗（Three.js CDN）：' + (e && e.message || e) + '，已切換 2D SO-101 模式');
       return;
     }
     const stage = document.querySelector('.vla-stage');
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      if (!renderer.getContext()) throw new Error('WebGL context is null');
     } catch (e) {
-      const n = $('gl-fallback'); if (n) n.style.display = 'block';
+      glNotice('WebGL 不可用（' + (e && e.message || e) + '），已切換 2D SO-101 模式');
       return;
     }
+    try {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.id = 'view3d';
@@ -1107,7 +1115,15 @@
       ready: true, THREE, renderer, scene, yawGroup, shoulder, elbow, wrist,
       fingers, objMeshes, binMeshes, traj, trajGeo, camFront, camSide, camWrist, baseX, shoulderY
     });
+    const n = $('gl-fallback'); if (n) n.style.display = 'none';
     render();
+    } catch (e) {
+      three.ready = false;
+      canvas.style.visibility = '';
+      if (renderer.domElement.parentNode) renderer.domElement.remove();
+      glNotice('3D 初始化失敗（' + (e && e.message || e) + '），已切換 2D SO-101 模式');
+      render();
+    }
   }
 
   function render3D() {

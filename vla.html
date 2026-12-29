@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>VLA Labs | CAVEDU</title>
   <link rel="stylesheet" href="style.css?v=5">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
   <style>
     .studio-header-row {
       display: flex;
@@ -488,7 +489,7 @@
         <div class="canvas-shell vla-stage">
           <canvas id="view" width="800" height="480"></canvas>
           <div id="view-badge" style="position:absolute;left:14px;bottom:14px;z-index:3;font:700 12px monospace;color:#a9ec70;background:rgba(8,14,22,.82);border:1.4px solid #a9ec70;border-radius:8px;padding:5px 12px;pointer-events:none">● FRONT CAM · 全景</div>
-          <div id="gl-fallback" style="display:none;position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:4;font:600 12px system-ui;color:#fde68a;background:rgba(8,14,22,.88);border:1px solid #f59e0b;border-radius:8px;padding:6px 12px;pointer-events:none">WebGL 不可用，已切換 2D SO-101 模式</div>
+          <div id="gl-fallback" style="display:none;position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:4;font:600 12px system-ui;color:#fde68a;background:rgba(8,14,22,.88);border:1px solid #f59e0b;border-radius:8px;padding:6px 12px;pointer-events:none">3D 載入中…</div>
           <div class="hud-top-left">
             <span class="hud-pill"><span id="sim-dot" class="hud-dot"></span><span id="sim-hud">STANDBY · VLA SANDBOX</span></span>
           </div>
@@ -557,8 +558,8 @@
         </label>
 
         <details class="console-meta"><summary>說明與參考連結</summary>
-          <p>本頁預設是規則式代理，使用場景真值，而非神經網路視覺辨識。平面運動學與抓取附著是教育近似，不是真實機器人動力學。遠端模式須自行提供轉接器；不直接相容 OpenPI WebSocket 協定。</p>
-          <p>技術：Three.js 3D SO-101 模型（WebGL 不可用時降級 Canvas 2D）、JavaScript、平面 IK＋底座旋轉、Fetch JSON、Action Chunk、資料匯出。</p>
+          <p>本頁預設是規則式代理，使用場景真值，而非神經網路視覺辨識。3D 場景中的運動學與抓取附著是教育近似，不是真實機器人動力學。遠端模式須自行提供轉接器；不直接相容 OpenPI WebSocket 協定。</p>
+          <p>技術：Three.js 3D SO-101 模型（importmap 載入 three@0.169.0；WebGL 不可用時降級 Canvas 2D 並顯示原因）、JavaScript、IK＋底座旋轉、Fetch JSON、Action Chunk、資料匯出。</p>
           <p><a href="https://github.com/Physical-Intelligence/openpi">OpenPI</a> · <a href="https://github.com/huggingface/lerobot">LeRobot</a> · <a href="https://github.com/NVIDIA/Isaac-GR00T">GR00T</a> · <a href="https://github.com/openvla/openvla">OpenVLA</a> · <a href="vla-adapter.html">推論介面說明</a></p>
           <p>π0、π0-FAST、π0.5、π0.6 等模型僅作為延伸研究對象；本網站沒有內建其權重，也不宣稱執行真實模型。</p>
         </details>
@@ -574,7 +575,7 @@
       sync();
     }
   </script>
-  <script src="vla.js?v=7"></script>
+  <script src="vla.js?v=8"></script>
   <script src="tech-info.js?v=9" data-lab="vla"></script>
   <script>
     /* v5: physically relocate tech-info injected banners (class-less divs
