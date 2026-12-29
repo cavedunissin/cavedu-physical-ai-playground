@@ -6,6 +6,20 @@ const g = c.getContext('2d');
 const W = 800;
 const H = 480;
 
+// HiDPI rendering: backing store matches displayed size × devicePixelRatio
+// (logical coordinates stay 800×480), so lines/text stay crisp instead of
+// upscaling a fixed 800×480 bitmap on wide screens.
+let viewScale = 1;
+function fitCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const cssW = c.clientWidth || W;
+  viewScale = Math.max(1, (cssW / W) * dpr);
+  const bw = Math.round(W * viewScale), bh = Math.round(H * viewScale);
+  if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; }
+}
+fitCanvas();
+addEventListener('resize', fitCanvas);
+
 $('title').textContent = lab.name;
 $('category').textContent = `${lab.category} · ${lab.id.toUpperCase()}`;
 $('desc').textContent = lab.desc;
@@ -128,6 +142,7 @@ function text(x, y, v, col = '#c8d9e6', font = '13px "Noto Sans TC", system-ui, 
 }
 
 function grid() {
+  g.setTransform(viewScale, 0, 0, viewScale, 0, 0);
   const bg = g.createRadialGradient(W * 0.5, H * 0.35, 30, W * 0.5, H * 0.5, W * 0.72);
   bg.addColorStop(0, '#132131');
   bg.addColorStop(1, '#080f17');
@@ -355,8 +370,41 @@ function config() {
       slider('defectRate', '來料瑕疵率（%）', 0, 60, 1, 22);
       slider('strict', '檢測門檻嚴格度', 0, 100, 1, 60);
       slider('armSpeed', '手臂速度（px/s）', 180, 800, 10, 430);
+      slider('armDelay', '手臂反應延遲（ms）', 0, 1500, 50, 150);
+      slider('gripRate', '抓取成功率（%）', 50, 100, 1, 96);
       action('🦆 鴨子混入產線', () => { if (s.fac) s.fac.duckPending = true; });
-      note('一條產線看懂智慧工廠：工件入料 → AI 相機檢測判 OK／NG → 機械手臂抓走 NG 丟進紅箱 → OK 進出貨箱。帶速太快檢測會漏、手臂會追不上；門檻太嚴會誤殺好工件。找找看最佳平衡點！');
+      p.facView = 'side'; // 'side' | 'top' | 'iso'
+      const ctrls = document.querySelector('.stage-toolbar .controls');
+      if (ctrls && !$('btn-fac-view')) {
+        const viewBtn = document.createElement('button');
+        viewBtn.id = 'btn-fac-view';
+        viewBtn.className = 'secondary';
+        const viewLabel = () => '📷 視角：' + (p.facView === 'side' ? '側面' : p.facView === 'top' ? '俯視 Top-down' : '等角 Iso');
+        viewBtn.textContent = viewLabel();
+        viewBtn.onclick = () => {
+          p.facView = p.facView === 'side' ? 'top' : p.facView === 'top' ? 'iso' : 'side';
+          viewBtn.textContent = viewLabel();
+        };
+        ctrls.append(viewBtn);
+        const armBtn = document.createElement('button');
+        armBtn.id = 'btn-fac-arm2';
+        armBtn.className = 'secondary';
+        p.secondArm = false;
+        armBtn.textContent = '🦾 加裝第二支手臂：關';
+        armBtn.onclick = () => {
+          p.secondArm = !p.secondArm;
+          armBtn.textContent = '🦾 加裝第二支手臂：' + (p.secondArm ? '開' : '關');
+        };
+        ctrls.append(armBtn);
+      }
+      if (!$('fac-advice')) {
+        const adv = document.createElement('div');
+        adv.id = 'fac-advice';
+        adv.className = 'stage-note';
+        adv.setAttribute('role', 'status');
+        $('note').after(adv);
+      }
+      note('一條產線看懂智慧工廠：工件入料 → AI 相機檢測判 OK／NG → 機械手臂抓走 NG 丟進紅箱 → OK 進出貨箱。帶速太快檢測會漏、手臂會追不上；門檻太嚴會誤殺好工件。找找看最佳平衡點！視角可切換側面／俯視 Top-down（由上往下看產線佈局）／等角。把反應延遲拉高或抓取成功率拉低，手臂會漏抓 NG（紅閃「⚠ 漏檢」流向下游）；下方「漏檢對策」即時給建議，也可加裝第二支手臂分工。');
       break;
   }
 }
@@ -1375,6 +1423,166 @@ function factoryInit() {
   };
 }
 
+
+// Live countermeasure advice: reacts to current parameters + observed misses.
+function factoryAdvice(F) {
+  const el = $('fac-advice');
+  if (!el) return;
+  const speed = p.beltSpeed ?? 95, defect = p.defectRate ?? 22, strict = p.strict ?? 60;
+  const armSpeed = p.armSpeed ?? 430, delay = p.armDelay ?? 150, grip = p.gripRate ?? 96;
+  const items = [];
+  if (speed > 150) items.push(`⚠ 輸送帶太快（${speed} px/s）：檢測與手臂都追不上，建議降到 80–130 px/s`);
+  if (armSpeed < 320) items.push(`⚠ 手臂太慢（${armSpeed} px/s）：建議提高到 400–600 px/s，或加裝第二支手臂分工`);
+  if (delay > 600) items.push(`⚠ 反應延遲太高（${delay} ms）：NG 會滑出抓取區，建議 ≤300 ms`);
+  if (grip < 92) items.push(`⚠ 抓取成功率偏低（${grip}%）：夾爪打滑漏抓，建議 ≥95%（保養夾爪／加大夾持力）`);
+  if (defect > 35) items.push(`⚠ 來料瑕疵率太高（${defect}%）：單手臂排隊溢出，建議源頭改善到 ≤25%，或加裝第二支手臂`);
+  if (strict > 85) items.push(`⚠ 檢測門檻太嚴（${strict}）：誤殺好工件增加，建議 50–75`);
+  if (strict < 35) items.push(`⚠ 檢測門檻太鬆（${strict}）：NG 被判 OK 漏檢，建議 50–75`);
+  const missed = F.missedNg || 0;
+  if (missed > 0 && !p.secondArm) items.push(`🔴 已漏檢 ${missed} 件：試試「加裝第二支手臂」或降低帶速，漏檢應明顯下降`);
+  if (p.secondArm) items.push(`✅ 第二支手臂已上線分工抓 NG（目前漏檢 ${missed} 件）`);
+  const html = '<b>漏檢對策（即時）</b><br>' + (items.length ? items.join('<br>') : '✅ 參數在建議範圍內：帶速 80–130、手臂 400–600、延遲 ≤300ms、抓取 ≥95%、瑕疵率 ≤25%');
+  if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
+}
+
+function factoryMetrics(F) {
+  const rate = t < 20 ? F.okPacked / Math.max(1, t) * 60 : F.packedAt.length * 3;
+  const shipped = F.okPacked + F.escaped;
+  const ngTotal = F.ngRejected + F.escaped;
+  metrics = {
+    'OK 產量（件/分鐘）': rate.toFixed(1),
+    'OK 入箱': F.okPacked,
+    'NG 剔除': F.ngRejected,
+    '手臂漏抓（漏檢）': F.missedNg || 0,
+    '漏檢逃逸': F.escaped,
+    '誤判好工件': F.falseRejected,
+    '出貨良率': shipped ? (F.okPacked / shipped * 100).toFixed(1) + '%' : '—',
+    'NG 攔截率': ngTotal ? (F.ngRejected / ngTotal * 100).toFixed(0) + '%' : '—'
+  };
+}
+
+// Top-down (and oblique-iso) floor-plan view of the same factory state.
+function drawFactoryTop(F, iso) {
+  const BELT_Y = 308, CAM_X = 320, PART_W = 46, PART_H = 38;
+  const P = (x, y, h = 0) => iso ? [x - h * 0.32, y - h * 0.85] : [x, y];
+  const box = (x, y, w, d, h, fill, stroke) => {
+    if (iso && h > 0) {
+      const [tx, ty] = P(x, y, h);
+      g.fillStyle = 'rgba(10,18,28,0.55)';
+      g.beginPath(); g.moveTo(x, y + d); g.lineTo(x + w, y + d); g.lineTo(tx + w, ty + d); g.lineTo(tx, ty + d); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(10,18,28,0.35)';
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + d); g.lineTo(tx, ty + d); g.lineTo(tx, ty); g.closePath(); g.fill();
+      roundRect(tx, ty, w, d, 5, fill, stroke, 1.2);
+      return [tx, ty];
+    }
+    roundRect(x, y, w, d, 5, fill, stroke, 1.2);
+    return [x, y];
+  };
+  // header steps
+  const steps = ['① 入料', '② AI 視覺檢測', '③ 手臂剔除 NG', '④ OK 入箱'];
+  steps.forEach((label, i) => {
+    const x = 46 + i * 196;
+    roundRect(x, 18, 168, 32, 16, i === 1 ? 'rgba(56,189,248,0.16)' : 'rgba(169,236,112,0.10)', i === 1 ? 'rgba(56,189,248,0.55)' : 'rgba(169,236,112,0.4)', 1.2);
+    text(x + 84, 39, label, '#eef4f8', '600 14px "Noto Sans TC", sans-serif', 'center');
+    if (i < 3) text(x + 182, 39, '→', '#93a7b8', '16px sans-serif', 'center');
+  });
+  text(400, 70, iso ? '等角視角 Iso — 工廠佈局' : '俯視 Top-down — 由上往下看工廠佈局', '#93a7b8', '600 12px "Noto Sans TC", sans-serif', 'center');
+  // floor
+  roundRect(24, 82, 752, 356, 12, 'rgba(18,30,44,0.85)', 'rgba(148,184,209,0.3)', 1.2);
+  for (let x = 64; x < 776; x += 40) line(x, 82, x, 438, 'rgba(148,184,209,0.07)', 1);
+  for (let y = 122; y < 438; y += 40) line(24, y, 776, y, 'rgba(148,184,209,0.07)', 1);
+  // zones
+  [['入料區', 120], ['檢測區', 320], ['剔除區', 545], ['出貨區', 716]].forEach(([z, x]) =>
+    text(x, 104, z, 'rgba(147,167,184,0.8)', '600 12px "Noto Sans TC", sans-serif', 'center'));
+  // belt (top view: band with rollers + direction chevrons)
+  box(28, 218, 700, 64, 14, '#16232f', 'rgba(148,184,209,0.45)');
+  const beltTopY = iso ? 218 - 14 * 0.85 : 218;
+  for (let x = 44 - (F.beltDist % 36); x < 724; x += 36) line(x, beltTopY + 4, x, beltTopY + 60, 'rgba(148,184,209,0.25)', 3);
+  for (let x = 90 - (F.beltDist % 120); x < 720; x += 120) text(x, beltTopY + 38, '›', 'rgba(169,236,112,0.55)', '700 22px sans-serif', 'center');
+  line(28, beltTopY, 728, beltTopY, 'rgba(148,184,209,0.5)', 2);
+  line(28, beltTopY + 64, 728, beltTopY + 64, 'rgba(148,184,209,0.5)', 2);
+  // camera gantry footprint + FOV
+  g.fillStyle = F.flash > 0 ? `rgba(56,189,248,${0.10 + 0.18 * F.flash})` : 'rgba(56,189,248,0.10)';
+  g.fillRect(CAM_X - 58, beltTopY, 116, 64);
+  const sweep = CAM_X - 52 + ((t * 90) % 104);
+  line(sweep, beltTopY + 2, sweep, beltTopY + 62, 'rgba(56,189,248,0.5)', 2);
+  box(CAM_X - 72, 196, 144, 18, 46, '#1d3145', '#38bdf8');
+  const [camTx, camTy] = P(CAM_X, 205, 46);
+  dot(camTx, camTy, 8, '#38bdf8'); dot(camTx, camTy, 3.5, '#e0f2fe');
+  text(camTx, camTy - 14, '📷 AI CAMERA', '#7dd3fc', '700 12px "JetBrains Mono", monospace', 'center');
+  const alarmCol = F.alarm > 0.9 ? '#f87171' : F.alarm > 0 ? '#fbbf24' : '#a9ec70';
+  dot(CAM_X + 92, 205, 9, alarmCol); ring(CAM_X + 92, 205, 13, alarmCol, 1.5);
+  // parts (top view)
+  const drawPartTop = (q, cx, cy, rot = 0) => {
+    g.save(); g.translate(cx, cy); g.rotate(rot);
+    if (q.duck) {
+      g.fillStyle = '#fde047'; g.beginPath(); g.ellipse(0, 0, 21, 15, 0, 0, Math.PI * 2); g.fill();
+      dot(14, -4, 9, '#fde047'); dot(17, -6, 2, '#111827');
+      g.fillStyle = '#fb923c'; g.beginPath(); g.moveTo(21, -4); g.lineTo(31, 0); g.lineTo(21, 3); g.closePath(); g.fill();
+    } else {
+      const [bx, by] = iso ? [-PART_W / 2 - 6, -20 - 15] : [-PART_W / 2, -20];
+      if (iso) { g.fillStyle = 'rgba(10,18,28,0.5)'; g.fillRect(-PART_W / 2, 6, PART_W, 14); }
+      roundRect(bx, by, PART_W, 40, 6, `hsl(${q.hue} 55% 46%)`, 'rgba(238,244,248,0.55)', 1.2);
+      rect(bx + 5, by + 14, PART_W - 10, 12, 'rgba(255,255,255,0.85)');
+      text(bx + PART_W / 2, by + 23.5, 'CAVEDU', '#334155', '700 8px "JetBrains Mono", monospace', 'center');
+      if (q.defect) {
+        g.strokeStyle = '#1f2937'; g.lineWidth = 2.4; g.beginPath();
+        g.moveTo(bx + 8, by); g.lineTo(bx + 16, by + 14); g.lineTo(bx + 10, by + 26); g.lineTo(bx + 18, by + 40); g.stroke();
+      }
+    }
+    g.restore();
+    if (q.missed && q.verdict === 'NG') {
+      const pulse = 0.55 + 0.45 * Math.sin(t * 10);
+      g.strokeStyle = `rgba(248,113,113,${pulse})`; g.lineWidth = 3;
+      g.strokeRect(cx - PART_W / 2 - 7, cy - 27, PART_W + 14, 54);
+      roundRect(cx - 30, cy - 52, 60, 19, 5, '#f87171');
+      text(cx, cy - 38, '⚠ 漏檢', '#0b1220', '800 12px "Noto Sans TC", sans-serif', 'center');
+    } else if (q.verdict && !rot) {
+      const col = q.verdict === 'OK' ? '#a9ec70' : q.verdict === 'NG' ? '#f87171' : '#c084fc';
+      g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([5, 4]);
+      g.strokeRect(cx - PART_W / 2 - 5, cy - 25, PART_W + 10, 50); g.setLineDash([]);
+      roundRect(cx - 17, cy - 50, 34, 18, 5, col);
+      text(cx, cy - 37, q.verdict === 'DUCK' ? '???' : q.verdict, '#0b1220', '800 11px "JetBrains Mono", monospace', 'center');
+    }
+  };
+  for (const q of F.parts) drawPartTop(q, q.x, beltTopY + 32);
+  for (const q of F.falling) drawPartTop(q, q.x, 250 + (q.y - BELT_Y) * 0.55, q.rot);
+  for (const q of F.particles) dot(q.x, 240 + (q.y - 200) * 0.4, 3, 'rgba(253,224,71,0.9)');
+  if (F.quack > 0) text(600, 130, '呱！！廠長鴨巡廠完畢 🦆', '#fde047', '800 17px "Noto Sans TC", sans-serif', 'center');
+  // robot arm(s): base behind belt, gripper projected onto floor plan
+  const drawArmTop = (A, baseX, label) => {
+    const baseY = 152;
+    const [bx2, by2] = P(baseX, baseY, iso ? 56 : 0);
+    if (iso) line(baseX, baseY, bx2, by2, '#33506b', 20);
+    dot(baseX, baseY, 30, 'rgba(43,66,86,0.9)'); ring(baseX, baseY, 30, 'rgba(245,158,11,0.6)', 2);
+    dot(bx2, by2, 17, '#92400e'); dot(bx2, by2, 10, '#f59e0b');
+    const lift = clamp(BELT_Y - PART_H - A.gy, 0, 170);
+    const gx = A.gx, gy = beltTopY + 32 - lift * 0.42;
+    const [px, py] = P(gx, gy, iso ? 30 + lift * 0.35 : 0);
+    const mx = (bx2 + px) / 2, my = Math.min(by2, py) - 34;
+    line(bx2, by2, mx, my, '#f59e0b', 15); line(mx, my, px, py, '#fbbf24', 11);
+    dot(mx, my, 10, '#92400e'); dot(mx, my, 5.5, '#fde68a');
+    const grip = A.carry ? 7 : 13;
+    line(px, py, px - grip, py + 16, '#e5e7eb', 4); line(px, py, px + grip, py + 16, '#e5e7eb', 4);
+    if (A.carry) drawPartTop(A.carry, px, py + 34);
+    text(baseX, baseY - 42, label, '#fcd34d', '700 12px "Noto Sans TC", sans-serif', 'center');
+  };
+  drawArmTop(F.arm, 545, '🦾 剔除手臂');
+  if (p.secondArm && F.arm2) drawArmTop(F.arm2, 645, '🦾 手臂 2');
+  // bins
+  box(498, 336, 96, 62, 30, 'rgba(248,113,113,0.16)', '#f87171');
+  const [ngTx, ngTy] = P(546, 367, iso ? 30 : 0);
+  text(ngTx, ngTy - 4, 'NG 紅箱', '#fca5a5', '700 14px "Noto Sans TC", sans-serif', 'center');
+  text(ngTx, ngTy + 17, `${F.ngRejected + F.falseRejected} 件`, '#eef4f8', '700 15px "JetBrains Mono", monospace', 'center');
+  const bounce = Math.sin(F.crateBounce * Math.PI) * 4;
+  box(688, 330 - bounce, 92, 72, 34, 'rgba(169,236,112,0.14)', '#a9ec70');
+  const [okTx, okTy] = P(734, 366 - bounce, iso ? 34 : 0);
+  text(okTx, okTy - 6, 'OK 出貨箱', '#bef264', '700 14px "Noto Sans TC", sans-serif', 'center');
+  text(okTx, okTy + 16, `${F.okPacked} 件`, '#eef4f8', '700 15px "JetBrains Mono", monospace', 'center');
+  if (F.escaped) text(734, 428, `⚠ 漏檢混入 ${F.escaped} 件`, '#fca5a5', '700 12px "Noto Sans TC", sans-serif', 'center');
+  if (F.missedNg) text(120, 428, `🔴 手臂漏抓 ${F.missedNg} 件（紅閃＝漏檢流向下游）`, '#fca5a5', '700 12.5px "Noto Sans TC", sans-serif');
+}
+
 function drawFactoryLab(dt) {
   if (!s.fac) s.fac = factoryInit();
   const F = s.fac;
@@ -1412,37 +1620,58 @@ function drawFactoryLab(dt) {
         if (q.verdict === 'NG') F.alarm = Math.max(F.alarm, 0.6);
       }
     }
-    // arm state machine
-    const A = F.arm, HOME = { x: 468, y: 166 }, BIN = { x: 545, y: 372 };
-    if (A.state === 'idle') {
-      const cand = F.parts.find(q => (q.verdict === 'NG' || q.verdict === 'DUCK') && !q.missed && q.x > CAM_X + 30 && q.x < 668);
-      if (cand) { A.state = 'approach'; A.target = cand; }
-    }
-    let tx = HOME.x, ty = HOME.y;
-    if (A.state === 'approach' && A.target) {
-      tx = A.target.x + speed * 0.12; ty = BELT_Y - PART_H - 4;
-      if (A.target.x > 672) { A.target.missed = true; A.state = 'idle'; A.target = null; }
-      else if (Math.hypot(A.gx - tx, A.gy - ty) < 16) {
-        const q = A.target;
-        F.parts = F.parts.filter(z => z !== q);
-        if (q.duck) {
-          F.ducks++; F.quack = 1.4;
-          F.falling.push({ ...q, x: A.gx, y: A.gy + 16, vx: 130, vy: -260, fly: true, rot: 0 });
-          for (let i = 0; i < 14; i++) F.particles.push({ x: A.gx, y: A.gy + 10, vx: rand(-90, 90), vy: rand(-130, 10), life: rand(0.5, 1.1) });
-          A.state = 'idle'; A.target = null;
-        } else { A.carry = q; A.state = 'lift'; A.target = null; }
+    // arm state machine(s): optional second arm shares the NG queue,
+    // so queued defects overflow far less often.
+    if (!F.arm2) F.arm2 = { gx: 645, gy: 166, state: 'idle', target: null, carry: null, wait: 0 };
+    const BIN = { x: 545, y: 372 };
+    const arms = p.secondArm ? [F.arm, F.arm2] : [F.arm];
+    const stepArm = (A, HOME) => {
+      if (A.state === 'idle') {
+        const taken = new Set(arms.map(a => a.target).filter(Boolean));
+        const cand = F.parts.find(q => (q.verdict === 'NG' || q.verdict === 'DUCK') && !q.missed && !taken.has(q) && q.x > CAM_X + 30 && q.x < 668);
+        if (cand) {
+          A.wait = (A.wait || 0) + dt;
+          if (A.wait >= (p.armDelay ?? 150) / 1000) { A.state = 'approach'; A.target = cand; A.wait = 0; }
+        } else A.wait = 0;
       }
-    } else if (A.state === 'lift') { tx = A.gx; ty = 196; if (Math.abs(A.gy - ty) < 12) A.state = 'toBin'; }
-    else if (A.state === 'toBin') {
-      tx = BIN.x; ty = BIN.y;
-      if (Math.hypot(A.gx - tx, A.gy - ty) < 14) {
-        const q = A.carry; A.carry = null; A.state = 'idle';
-        if (q.defect) F.ngRejected++; else F.falseRejected++;
-        F.falling.push({ ...q, x: BIN.x, y: BIN.y + 20, vx: 0, vy: 40, bin: true, rot: 0 });
+      let tx = HOME.x, ty = HOME.y;
+      if (A.state === 'approach' && A.target) {
+        tx = A.target.x + speed * 0.12; ty = BELT_Y - PART_H - 4;
+        if (A.target.x > 672) { if (!A.target.missed && A.target.verdict === 'NG') { F.missedNg = (F.missedNg || 0) + 1; F.alarm = Math.max(F.alarm, 1.2); } A.target.missed = true; A.state = 'idle'; A.target = null; }
+        else if (Math.hypot(A.gx - tx, A.gy - ty) < 16) {
+          const q = A.target;
+          if (!q.duck && Math.random() * 100 >= (p.gripRate ?? 96)) {
+            q.missed = true; F.missedNg = (F.missedNg || 0) + 1; F.alarm = Math.max(F.alarm, 1.2);
+            A.state = 'idle'; A.target = null;
+          } else {
+            F.parts = F.parts.filter(z => z !== q);
+            if (q.duck) {
+              F.ducks++; F.quack = 1.4;
+              F.falling.push({ ...q, x: A.gx, y: A.gy + 16, vx: 130, vy: -260, fly: true, rot: 0 });
+              for (let i = 0; i < 14; i++) F.particles.push({ x: A.gx, y: A.gy + 10, vx: rand(-90, 90), vy: rand(-130, 10), life: rand(0.5, 1.1) });
+              A.state = 'idle'; A.target = null;
+            } else { A.carry = q; A.state = 'lift'; A.target = null; }
+          }
+        }
+      } else if (A.state === 'lift') { tx = A.gx; ty = 196; if (Math.abs(A.gy - ty) < 12) A.state = 'toBin'; }
+      else if (A.state === 'toBin') {
+        tx = BIN.x; ty = BIN.y;
+        if (Math.hypot(A.gx - tx, A.gy - ty) < 14) {
+          const q = A.carry; A.carry = null; A.state = 'idle';
+          if (q.defect) F.ngRejected++; else F.falseRejected++;
+          F.falling.push({ ...q, x: BIN.x, y: BIN.y + 20, vx: 0, vy: 40, bin: true, rot: 0 });
+        }
+      }
+      const ad = Math.hypot(tx - A.gx, ty - A.gy), step = (p.armSpeed ?? 430) * dt;
+      if (ad > 1) { A.gx += (tx - A.gx) / ad * Math.min(step, ad); A.gy += (ty - A.gy) / ad * Math.min(step, ad); }
+    };
+    stepArm(F.arm, { x: 468, y: 166 });
+    if (p.secondArm) stepArm(F.arm2, { x: 645, y: 166 });
+    for (const q of F.parts) {
+      if (q.verdict === 'NG' && !q.missed && q.x >= 672) {
+        q.missed = true; F.missedNg = (F.missedNg || 0) + 1; F.alarm = Math.max(F.alarm, 1.2);
       }
     }
-    const ad = Math.hypot(tx - A.gx, ty - A.gy), step = (p.armSpeed ?? 430) * dt;
-    if (ad > 1) { A.gx += (tx - A.gx) / ad * Math.min(step, ad); A.gy += (ty - A.gy) / ad * Math.min(step, ad); }
     // packed / escaped at belt end
     for (const q of [...F.parts]) {
       if (q.x >= 716) {
@@ -1457,6 +1686,13 @@ function drawFactoryLab(dt) {
     F.falling = F.falling.filter(q => q.y < 470 && q.x < 830);
     for (const q of F.particles) { q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; }
     F.particles = F.particles.filter(q => q.life > 0);
+  }
+
+  factoryAdvice(F);
+  if (p.facView === 'top' || p.facView === 'iso') {
+    drawFactoryTop(F, p.facView === 'iso');
+    factoryMetrics(F);
+    return;
   }
 
   // ---- drawing ----
@@ -1510,7 +1746,13 @@ function drawFactoryLab(dt) {
       }
     }
     g.restore();
-    if (q.verdict && !rot) {
+    if (q.missed && q.verdict === 'NG' && !rot) {
+      const pulse = 0.55 + 0.45 * Math.sin(t * 10);
+      g.strokeStyle = `rgba(248,113,113,${pulse})`; g.lineWidth = 3;
+      g.strokeRect(cx - PART_W / 2 - 7, cy - PART_H / 2 - 7, PART_W + 14, PART_H + 14);
+      roundRect(cx - 30, cy - PART_H / 2 - 32, 60, 19, 5, '#f87171');
+      text(cx, cy - PART_H / 2 - 18, '⚠ 漏檢', '#0b1220', '800 12px "Noto Sans TC", sans-serif', 'center');
+    } else if (q.verdict && !rot) {
       const col = q.verdict === 'OK' ? '#a9ec70' : q.verdict === 'NG' ? '#f87171' : '#c084fc';
       g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([5, 4]);
       g.strokeRect(cx - PART_W / 2 - 5, cy - PART_H / 2 - 5, PART_W + 10, PART_H + 10); g.setLineDash([]);
@@ -1541,6 +1783,23 @@ function drawFactoryLab(dt) {
   line(wx, wy, wx - grip, wy + 20, '#e5e7eb', 4); line(wx, wy, wx + grip, wy + 20, '#e5e7eb', 4);
   if (A.carry) drawPart(A.carry, wx, wy + 20 + PART_H / 2);
   text(SX, SY - 118, '🦾 剔除手臂', '#fcd34d', '700 12px "Noto Sans TC", sans-serif', 'center');
+  if (p.secondArm && F.arm2) {
+    const A2 = F.arm2, S2X = 645, S2Y = 238;
+    rect(S2X - 26, BELT_Y - 6, 52, 14, '#2b4256'); rect(S2X - 11, S2Y, 22, BELT_Y - S2Y - 4, '#33506b');
+    const dx2 = A2.gx - S2X, dy2 = A2.gy - S2Y;
+    const d2 = clamp(Math.hypot(dx2, dy2), 30, L1 + L2 - 2);
+    const e2 = -Math.acos(clamp((d2 * d2 - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1));
+    const sh2 = Math.atan2(dy2, dx2) - Math.atan2(L2 * Math.sin(e2), L1 + L2 * Math.cos(e2));
+    const ex2 = S2X + L1 * Math.cos(sh2), ey2 = S2Y + L1 * Math.sin(sh2);
+    const wx2 = ex2 + L2 * Math.cos(sh2 + e2), wy2 = ey2 + L2 * Math.sin(sh2 + e2);
+    line(S2X, S2Y, ex2, ey2, '#38bdf8', 15); line(ex2, ey2, wx2, wy2, '#7dd3fc', 11);
+    dot(S2X, S2Y, 13, '#075985'); dot(S2X, S2Y, 7, '#bae6fd');
+    dot(ex2, ey2, 10, '#075985'); dot(ex2, ey2, 5.5, '#bae6fd');
+    const grip2 = A2.carry ? 7 : 13;
+    line(wx2, wy2, wx2 - grip2, wy2 + 20, '#e5e7eb', 4); line(wx2, wy2, wx2 + grip2, wy2 + 20, '#e5e7eb', 4);
+    if (A2.carry) drawPart(A2.carry, wx2, wy2 + 20 + PART_H / 2);
+    text(S2X, S2Y - 118, '🦾 手臂 2', '#7dd3fc', '700 12px "Noto Sans TC", sans-serif', 'center');
+  }
 
   // NG bin + OK crate
   roundRect(498, 398, 96, 58, 8, 'rgba(248,113,113,0.13)', '#f87171', 1.6);
@@ -1552,18 +1811,7 @@ function drawFactoryLab(dt) {
   text(734, 424 - bounce, `${F.okPacked} 件`, '#eef4f8', '700 15px "JetBrains Mono", monospace', 'center');
   if (F.escaped) text(734, 468, `⚠ 漏檢混入 ${F.escaped} 件`, '#fca5a5', '700 12px "Noto Sans TC", sans-serif', 'center');
 
-  const rate = t < 20 ? F.okPacked / Math.max(1, t) * 60 : F.packedAt.length * 3;
-  const shipped = F.okPacked + F.escaped;
-  const ngTotal = F.ngRejected + F.escaped;
-  metrics = {
-    'OK 產量（件/分鐘）': rate.toFixed(1),
-    'OK 入箱': F.okPacked,
-    'NG 剔除': F.ngRejected,
-    '漏檢逃逸': F.escaped,
-    '誤判好工件': F.falseRejected,
-    '出貨良率': shipped ? (F.okPacked / shipped * 100).toFixed(1) + '%' : '—',
-    'NG 攔截率': ngTotal ? (F.ngRejected / ngTotal * 100).toFixed(0) + '%' : '—'
-  };
+  factoryMetrics(F);
 }
 
 function tick(dt) {
