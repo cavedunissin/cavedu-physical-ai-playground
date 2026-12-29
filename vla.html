@@ -277,6 +277,44 @@
         grid-template-columns: 1fr;
       }
     }
+    /* Compact one-screen layout (David 2026-12-29: 主介面太厚，不要一直上下拉) */
+    main { padding-bottom: 10px; }
+    .studio-header-row { align-items: center; gap: 10px; margin-top: 8px; }
+    .studio-header-row small { display: block; font-size: 10.5px; line-height: 1.3; }
+    .studio-header-row h2 { display: inline; margin: 0 10px 0 0; font-size: 21px; }
+    .studio-header-row p { display: inline; font-size: 12.5px; line-height: 1.45; }
+    .tabs { margin: 8px 0 0; padding: 4px; gap: 6px; }
+    .tabs button { padding: 5px 10px; font-size: 12px; }
+    .labgrid { margin-top: 10px; gap: 14px; grid-template-columns: minmax(0,1fr) 300px; }
+    .view-switch { margin-bottom: 6px; gap: 6px; }
+    .view-btn { padding: 4px 11px; font-size: 12px; }
+    .vla-stage { margin: 0 auto; width: min(100%, calc((100dvh - 520px) * 800 / 480)); min-width: min(100%, 480px); }
+    .stage-toolbar { margin-top: 8px; padding: 8px 10px; }
+    .stage-toolbar .controls button { padding: 6px 11px; font-size: 12.5px; }
+    #specific:not(:empty) { margin-top: 8px; }
+    .telemetry-grid { gap: 10px; margin-top: 8px; }
+    .telemetry-card { padding: 9px 11px; }
+    .telemetry-head { margin-bottom: 6px; padding-bottom: 5px; }
+    .telemetry-head h3 { font-size: 12.5px; }
+    .cam-cell canvas { width: min(100%, 118px); }
+    .cam-cell small { margin-top: 3px; font-size: 10px; line-height: 1.35; }
+    .telemetry-card > p { margin-top: 6px !important; font-size: 11px !important; line-height: 1.45; }
+    #output { max-height: 150px; padding: 7px 9px; font-size: 11px; line-height: 1.45; }
+    aside.panel { padding: 13px 15px; }
+    .console-head { padding-bottom: 8px; margin-bottom: 8px; }
+    .console-head h3 { font-size: 14px; }
+    .section-label { margin: 10px 0 4px; padding-top: 8px; font-size: 10.5px; }
+    aside.panel label { margin: 7px 0; font-size: 12.5px; }
+    aside.panel textarea, aside.panel select, aside.panel input { padding: 6px 8px; font-size: 12.5px; margin-top: 4px; }
+    aside.panel input[type='range'] { margin-top: 2px; }
+    .console-meta { margin-top: 10px; padding-top: 8px; font-size: 11.5px; line-height: 1.5; }
+    .console-meta summary { cursor: pointer; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; color: var(--accent); }
+    .console-meta p { margin-top: 7px; }
+    @media (max-width: 860px) {
+      .labgrid { grid-template-columns: 1fr; }
+      .vla-stage { width: 100%; min-width: 0; }
+      .studio-header-row p { display: block; margin-top: 2px; }
+    }
   </style>
 </head>
 <body>
@@ -349,7 +387,7 @@
           <span id="policy-pill" class="mode-pill">RULE POLICY</span>
         </div>
         <span class="section-label first">自然語言指令</span>
-        <label>自然語言指令<textarea id="prompt" rows="3">Put the red cube into the red container.</textarea></label>
+        <label>自然語言指令<textarea id="prompt" rows="2">Put the red cube into the red container.</textarea></label>
         <label>預設任務
           <select id="preset">
             <option>Put the red cube into the red container.</option>
@@ -380,12 +418,12 @@
           <input id="speed" type="range" min="1" max="12" value="6">
         </label>
 
-        <div class="console-meta">
+        <details class="console-meta"><summary>說明與參考連結</summary>
           <p>本頁預設是規則式代理，使用場景真值，而非神經網路視覺辨識。平面運動學與抓取附著是教育近似，不是真實機器人動力學。遠端模式須自行提供轉接器；不直接相容 OpenPI WebSocket 協定。</p>
           <p>技術：Canvas 2D、JavaScript、平面 IK、Fetch JSON、Action Chunk、資料匯出。</p>
           <p><a href="https://github.com/Physical-Intelligence/openpi">OpenPI</a> · <a href="https://github.com/huggingface/lerobot">LeRobot</a> · <a href="https://github.com/NVIDIA/Isaac-GR00T">GR00T</a> · <a href="https://github.com/openvla/openvla">OpenVLA</a> · <a href="vla-adapter.html">推論介面說明</a></p>
           <p>π0、π0-FAST、π0.5、π0.6 等模型僅作為延伸研究對象；本網站沒有內建其權重，也不宣稱執行真實模型。</p>
-        </div>
+        </details>
       </aside>
     </div>
   </main>
