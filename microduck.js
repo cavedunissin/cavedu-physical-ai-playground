@@ -281,18 +281,20 @@ function labelSprite(text, color, w = 0.2) {
 // ellipse planes + posts, so it reads as a 3D body collider, not the
 // ground CoM ellipse. Group follows duck pos/yaw in syncColliders.
 const duckColliderGroup = new THREE.Group(); colliderGroup.add(duckColliderGroup);
-colliderLine(ellipsePoints(DUCK_A, DUCK_B, 0.14), 0xa9ec70, duckColliderGroup);
+colliderLine(ellipsePoints(DUCK_A, DUCK_B, 0.15), 0xa9ec70, duckColliderGroup);
+{ const ell = wireMesh(new THREE.SphereGeometry(1, 16, 12), 0xa9ec70, duckColliderGroup);
+  ell.scale.set(DUCK_B, 0.145, DUCK_A); ell.position.y = 0.15; }
 colliderLine(ellipsePoints(DUCK_A, DUCK_B, 0.012), 0xa9ec70, duckColliderGroup);
 { // vertical planes: forward (Z-Y) and lateral (X-Y) ellipses around body
   const fwd = [], lat = [], posts = [];
   for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2;
-    fwd.push(new THREE.Vector3(0, 0.14 + Math.sin(t) * 0.09, Math.cos(t) * DUCK_A));
-    lat.push(new THREE.Vector3(Math.cos(t) * DUCK_B, 0.14 + Math.sin(t) * 0.09, 0)); }
+    fwd.push(new THREE.Vector3(0, 0.15 + Math.sin(t) * 0.145, Math.cos(t) * DUCK_A));
+    lat.push(new THREE.Vector3(Math.cos(t) * DUCK_B, 0.15 + Math.sin(t) * 0.145, 0)); }
   colliderLine(fwd, 0xa9ec70, duckColliderGroup);
   colliderLine(lat, 0xa9ec70, duckColliderGroup);
   for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2;
     posts.push(new THREE.Vector3(Math.sin(t) * DUCK_B, 0.012, Math.cos(t) * DUCK_A),
-               new THREE.Vector3(Math.sin(t) * DUCK_B, 0.14, Math.cos(t) * DUCK_A)); }
+               new THREE.Vector3(Math.sin(t) * DUCK_B, 0.15, Math.cos(t) * DUCK_A)); }
   colliderSegments(posts, 0xa9ec70, duckColliderGroup);
 }
 const duckColliderLabel = labelSprite('DUCK', '#a9ec70');
@@ -313,7 +315,7 @@ function syncColliders() {
   const fx = Math.sin(state.yaw), fz = Math.cos(state.yaw);
   duckColliderGroup.position.set(state.posX + fx * DUCK_C, 0, state.posZ + fz * DUCK_C);
   duckColliderGroup.rotation.y = state.yaw;
-  duckColliderLabel.position.set(state.posX + fx * DUCK_C, 0.33, state.posZ + fz * DUCK_C);
+  duckColliderLabel.position.set(state.posX + fx * DUCK_C, 0.36, state.posZ + fz * DUCK_C);
   ballColliderGroup.position.set(ballState.x, 0, ballState.z);
   ballColliderLabel.position.set(ballState.x, 0.19, ballState.z);
   coneStates.forEach((c, i) => {
