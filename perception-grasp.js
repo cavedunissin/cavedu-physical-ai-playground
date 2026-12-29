@@ -27,16 +27,32 @@ const btnReset = $('btn-reset');
 // ---------------------------------------------------------------------------
 // 1. 3D scene + SO-101-style arm (dark STS3215 servos, light PLA fork links)
 // ---------------------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = true;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+// WebGL may be unavailable (blocked GPU, old device): degrade to 2D-only
+// instead of letting the whole module die with blank canvases + dead UI.
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+} catch (err) {
+  renderer = null;
+  const box = $('err-3d');
+  if (box) {
+    box.classList.add('is-visible');
+    $('err-3d-msg').textContent = '⚠️ 此裝置無法啟用 WebGL，3D 工作台無法顯示；右側 2D 感知畫面與抓取流程仍可操作。';
+  }
+  hudArm.textContent = 'SO-101 · 2D 模式（無 WebGL）';
+  statusMsg.textContent = '⚠️ WebGL 不可用，已切換為 2D 感知模式，抓取流程照常可跑。';
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b121b);
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-pmrem.dispose();
+if (renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+}
 
 const camera = new THREE.PerspectiveCamera(40, 1, 0.02, 20);
 camera.position.set(0.48, 0.42, 0.58);
@@ -44,10 +60,12 @@ const overheadCam = new THREE.PerspectiveCamera(42, 460 / 430, 0.05, 10);
 overheadCam.position.set(0.18, 0.72, 0.34);
 overheadCam.lookAt(0.18, 0.02, 0.0);
 
-const orbit = new OrbitControls(camera, canvas3d);
-orbit.enableDamping = true;
-orbit.target.set(0.14, 0.08, 0.0);
-orbit.maxPolarAngle = Math.PI * 0.55;
+const orbit = renderer ? new OrbitControls(camera, canvas3d) : null;
+if (orbit) {
+  orbit.enableDamping = true;
+  orbit.target.set(0.14, 0.08, 0.0);
+  orbit.maxPolarAngle = Math.PI * 0.55;
+}
 
 const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
 keyLight.position.set(0.8, 1.4, 0.9);
@@ -690,7 +708,7 @@ function resize() {
   const w = box.clientWidth || 460, h = box.clientHeight || 430;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h, false);
+  if (renderer) renderer.setSize(w, h, false);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -702,8 +720,9 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (graspAnim) stepGrasp(dt);
   poseArm(tipNow, graspYawNow);
-  orbit.update();
-  renderer.render(scene, camera);
+  if (orbit) orbit.update();
+  if (renderer) renderer.render(scene, camera);
   draw2DPerception();
 }
 animate();
+window.__pgReady = true;

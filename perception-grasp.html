@@ -69,15 +69,42 @@
       border-radius: 8px;
       font-size: 12px;
       font-weight: 700;
-      border: 1px solid var(--line);
-      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--line-strong);
+      background: var(--panel);
       color: var(--muted);
       cursor: pointer;
     }
+    .mode-tab:hover { color: var(--fg); }
     .mode-tab.is-active {
-      background: rgba(56, 189, 248, 0.18);
-      border-color: #38bdf8;
+      background: #0369a1;
+      border-color: #0369a1;
+      color: #ffffff;
+    }
+    .pg-error {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      text-align: center;
+      background: rgba(9, 16, 24, 0.92);
       color: #f8fafc;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .pg-error.is-visible { display: flex; }
+    .pg-error button {
+      padding: 6px 16px;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+      background: #0369a1;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
     }
     .cls-bars {
       display: grid;
@@ -142,11 +169,13 @@
         <div class="pg-stage-grid">
           <div class="pg-box">
             <canvas id="scene3d"></canvas>
+            <div class="pg-error" id="err-3d"><div id="err-3d-msg">3D 場景載入中…</div><button type="button" onclick="location.reload()">重新載入</button></div>
             <div class="hud-top-left"><span class="hud-pill" id="hud-arm">SO-101 · READY</span></div>
             <div class="hud-top-right"><span class="hud-pill">3D 物理工作台</span></div>
           </div>
           <div class="pg-box">
             <canvas id="cam2d" class="pg-cam-canvas" width="460" height="430"></canvas>
+            <div class="pg-error" id="err-2d"><div id="err-2d-msg">感知畫面載入中…</div><button type="button" onclick="location.reload()">重新載入</button></div>
             <div class="hud-top-left"><span class="hud-pill" id="hud-cv">MODE · NANOSAM</span></div>
             <div class="hud-top-right"><span class="hud-pill">點擊物體分割取點</span></div>
           </div>
@@ -178,7 +207,7 @@
         <div class="console-section">
           <label>
             <span class="slider-head"><span>NanoOWL 開放詞彙提示詞（Prompt）</span></span>
-            <input id="owl-prompt" type="text" value="strawberry, mug, cube, obstacle" style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#091018;color:var(--fg);font-size:12px">
+            <input id="owl-prompt" type="text" value="strawberry, mug, cube, obstacle" style="width:100%;margin-top:4px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:12px">
           </label>
           <label>
             <span class="slider-head"><span>Confidence 信心閾值</span><output id="conf-val">0.55</output></span>
@@ -208,8 +237,33 @@
     </div>
   </main>
 
+  <script>
+    // Boot watchdog: if the module (Three.js CDN / WebGL init) never becomes
+    // ready, show a visible error instead of blank canvases, and keep the
+    // mode tabs responsive so the page never looks dead.
+    window.__pgShowError = function (msg) {
+      ['err-3d', 'err-2d'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) { el.classList.add('is-visible'); el.firstElementChild.textContent = msg; }
+      });
+      var s = document.getElementById('status-msg');
+      if (s) s.textContent = msg;
+    };
+    document.querySelectorAll('.mode-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.mode-tab').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+        var hud = document.getElementById('hud-cv');
+        if (hud) hud.textContent = 'MODE · ' + btn.dataset.cv.toUpperCase();
+      });
+    });
+    setTimeout(function () {
+      if (!window.__pgReady) {
+        window.__pgShowError('⚠️ 場景初始化失敗：Three.js 模組未能載入（網路或 CDN 問題），請檢查連線後重新載入。');
+      }
+    }, 8000);
+  </script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
-  <script type="module" src="perception-grasp.js?v=3"></script>
+  <script type="module" src="perception-grasp.js?v=4" onerror="window.__pgShowError('⚠️ 場景程式載入失敗，請檢查網路後重新載入。')"></script>
   <script src="tech-info.js?v=8" data-lab="perception_grasp"></script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
