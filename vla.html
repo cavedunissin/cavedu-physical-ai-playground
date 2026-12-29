@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>VLA Labs | CAVEDU</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <style>
     .studio-header-row {
       display: flex;
@@ -406,6 +406,53 @@
       .view-switch { flex-wrap: wrap; overflow-x: visible; }
       .view-switch .controls { margin-left: 0; flex-wrap: wrap; }
     }
+    /* v5 (2026-12-29 deep-check): tech-info.js inserts topBanner + rcxBar as
+       class-less divs right after .studio-header-row (firstBlock.after), i.e.
+       BEFORE .labgrid in DOM; only flex order pushed them below. If that
+       order is lost (stale cached HTML, narrow viewport where header/title/
+       tabs/view-switch wrap), banner+rcx (~150px) + header/title/tabs stack
+       to ~1/3 of the first screen. v5 triple-suppresses: (1) !important
+       orders incl. body-level injected nodes (main.before case), (2) JS at
+       end of body physically relocates injected divs after .labgrid,
+       (3) one-screen layout now applies from 641px, mobile header/title/
+       tabs/view-switch forced single-row. Content retained below lab. */
+    body { display: flex; flex-direction: column; }
+    body > header { order: 0 !important; }
+    body > main { order: 1 !important; width: 100%; }
+    body > div, body > section, body > aside { order: 2 !important; }
+    main > .studio-header-row { order: 1 !important; }
+    main > .tabs { order: 2 !important; }
+    main > .labgrid { order: 3 !important; }
+    main > div:not(.labgrid):not(.studio-header-row) { order: 20 !important; }
+    main > .tech-info-panel { order: 21 !important; }
+    @media (min-width: 641px) and (max-width: 860px) {
+      header { height: 34px; padding-top: 0; padding-bottom: 0; overflow: hidden; flex: none; flex-wrap: nowrap !important; }
+      header nav { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow: hidden; max-height: 34px; }
+      .studio-header-row { flex: none; height: 26px; margin-top: 4px; overflow: hidden; flex-wrap: nowrap; }
+      .studio-header-row p { display: inline; white-space: nowrap; }
+      .tabs { flex: none; height: 34px; margin-top: 4px; align-items: center; overflow-x: auto; overflow-y: hidden; }
+      .labgrid { flex: none; height: calc(100dvh - 150px); max-height: calc(100dvh - 150px); margin-top: 6px; grid-template-columns: minmax(0,1fr) 240px; grid-template-rows: minmax(0,1fr); align-items: stretch; overflow: hidden; }
+      .labgrid > section { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; overflow: hidden; }
+      .view-switch { flex: none; height: 34px; margin-bottom: 6px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+      .view-switch .controls { margin: 0 0 0 auto; flex-wrap: nowrap; }
+      .vla-stage { flex: 1 1 auto; min-height: 0; min-width: 0; width: 100%; position: relative; overflow: hidden; }
+      .vla-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+      .telemetry-grid { flex: none; height: 150px; max-height: 150px; margin-top: 6px; overflow: hidden; }
+      .telemetry-card > p { display: none; }
+      aside.panel { height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+    }
+    @media (max-width: 640px) {
+      header { height: 34px; padding: 0 10px !important; flex-wrap: nowrap !important; overflow: hidden; }
+      header nav { flex: 0 1 auto !important; width: auto !important; flex-wrap: nowrap !important; overflow: hidden; }
+      .studio-header-row { height: 26px; margin-top: 4px; overflow: hidden; flex-wrap: nowrap; }
+      .studio-header-row p { display: none; }
+      .tabs { height: 34px; margin-top: 4px; overflow-x: auto; overflow-y: hidden; }
+      .view-switch { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+      .view-switch .controls { margin-left: auto; flex-wrap: nowrap; }
+      .labgrid { margin-top: 6px; }
+      .telemetry-grid { height: 150px; max-height: 150px; overflow: hidden; }
+      aside.panel { max-height: 220px; overflow-y: auto; }
+    }
   </style>
 </head>
 <body>
@@ -525,8 +572,35 @@
       sync();
     }
   </script>
-  <script src="vla.js?v=5"></script>
-  <script src="tech-info.js?v=8" data-lab="vla"></script>
+  <script src="vla.js?v=6"></script>
+  <script src="tech-info.js?v=9" data-lab="vla"></script>
+  <script>
+    /* v5: physically relocate tech-info injected banners (class-less divs
+       inserted after .studio-header-row, before .labgrid) to after the lab,
+       so first screen is header+title+tabs+lab regardless of flex order. */
+    (() => {
+      const main = document.querySelector('main');
+      const lab = document.querySelector('.labgrid');
+      if (!main || !lab) return;
+      const relocate = () => {
+        document.querySelectorAll('body > div, body > section').forEach(el => {
+          if (!el.classList.contains('fun-egg-toast')) main.append(el);
+        });
+        [...main.children].forEach(el => {
+          if (el.tagName === 'DIV' && !el.classList.contains('labgrid') &&
+              !el.classList.contains('studio-header-row') && !el.dataset.vlaMoved) {
+            el.dataset.vlaMoved = '1';
+            main.append(el);
+          }
+        });
+      };
+      relocate();
+      const mo = new MutationObserver(relocate);
+      mo.observe(main, { childList: true });
+      mo.observe(document.body, { childList: true });
+      setTimeout(() => mo.disconnect(), 10000);
+    })();
+  </script>
 <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
