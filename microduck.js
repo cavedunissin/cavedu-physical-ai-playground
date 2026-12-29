@@ -116,6 +116,11 @@ const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.52);
 fillLight.position.set(-0.7, 0.55, 0.9);
 scene.add(fillLight);
 
+// Headlamp for duck-eye POV (scene reads very dark from eye height);
+// only on in head cam mode, positioned at the eye each frame.
+const headlamp = new THREE.PointLight(0xfff2d9, 0, 2.2, 1.2);
+scene.add(headlamp);
+
 // Matte Studio Floor & Turntable Pedestal
 const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(12, 12),
@@ -633,6 +638,7 @@ function signedDistToConvexPoly(px, pz, poly) {
 
 const tmpVec = new THREE.Vector3();
 const tmpCom = new THREE.Vector3();
+let marginSmooth = 60;
 
 function updateSupportAndCoM(leftStance, rightStance) {
   if (!duckRig) return 100;
@@ -690,8 +696,12 @@ function updateSupportAndCoM(leftStance, rightStance) {
     supportFillGeo.setAttribute('position', new THREE.BufferAttribute(fillPos, 3));
   }
 
-  // World-space CoM near trunk_base + head mass bias (in MJCF trunk_base local: +Z is up)
-  tmpCom.set(0.004, 0, 0.025);
+  // World-space CoM (MJCF trunk_base local: +X forward, +Z up). Trunk origin
+  // sits at the toe edge of the sole footprint (world z 0 vs sole z
+  // -0.052..+0.002 from kinematics.json + GLB sole bounds), so a forward
+  // bias put the CoM projection permanently outside the support polygon
+  // and the margin stuck at 0%. Centre it over the feet instead.
+  tmpCom.set(-0.025, 0, 0.025);
   if (duckRig.trunkBody) {
     duckRig.trunkBody.localToWorld(tmpCom);
   } else {
@@ -706,7 +716,11 @@ function updateSupportAndCoM(leftStance, rightStance) {
   comPlumbLine.computeLineDistances();
 
   const signedDist = signedDistToConvexPoly(tmpCom.x, tmpCom.z, hull);
-  const marginPct = clamp(Math.round((signedDist / 0.032) * 100), 0, 100);
+  const rawMargin = clamp((signedDist / 0.032) * 100, 0, 100);
+  // Low-pass: single-support phases legitimately dip toward 0 while
+  // walking; smoothing keeps the readout legible instead of flickering.
+  marginSmooth += (rawMargin - marginSmooth) * 0.12;
+  const marginPct = clamp(Math.round(marginSmooth), 0, 100);
 
   const colorHex = marginPct > 45 ? 0xa9ec70 : marginPct > 15 ? 0xf59e0b : 0xf87171;
   const polyHex = marginPct > 45 ? 0x38bdf8 : marginPct > 15 ? 0xf59e0b : 0xf87171;
@@ -955,20 +969,44 @@ function updateDpadHighlight() {
   });
 }
 
+// Normalise by e.code, falling back to e.key (some synthetic/automation
+// key events carry key only, code empty — W then appeared dead).
+const KEY_ALIASES = {
+  w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD',
+  ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight'
+};
+function normaliseKey(e) {
+  if (e.code && KEY_ALIASES[Object.keys(KEY_ALIASES).find(k => KEY_ALIASES[k] === e.code)]) return e.code;
+  return KEY_ALIASES[(e.key || '').toLowerCase()] || KEY_ALIASES[e.key] || null;
+}
+
 window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+  const tag = e.target && e.target.tagName;
+  const type = e.target && e.target.type;
+  // Only text entry blocks driving keys; a focused range slider must not
+  // swallow WASD/arrows (that made W look dead after touching a slider).
+  if (tag === 'TEXTAREA' || (tag === 'INPUT' && type !== 'range')) return;
+  const code = normaliseKey(e);
+  if (code) {
     e.preventDefault();
-    heldKeys.add(e.code);
+    heldKeys.add(code);
     updateDpadHighlight();
-  } else if (e.code === 'Space') {
+  } else if (e.code === 'Space' || e.key === ' ') {
+    if (tag === 'BUTTON') return; // let focused buttons keep Space
     e.preventDefault();
     stopMotion();
   }
 });
 
 window.addEventListener('keyup', e => {
-  heldKeys.delete(e.code);
+  const code = normaliseKey(e);
+  if (code) heldKeys.delete(code);
+  updateDpadHighlight();
+});
+
+window.addEventListener('blur', () => {
+  heldKeys.clear();
+  heldDirs.clear();
   updateDpadHighlight();
 });
 
@@ -993,6 +1031,9 @@ document.querySelectorAll('.dpad-btn').forEach(btn => {
   }
   const press = e => {
     e.preventDefault();
+    // Capture so a slight pointer drift doesn't fire pointerleave and
+    // cancel the hold mid-press.
+    try { btn.setPointerCapture(e.pointerId); } catch (_) { /* mouse fallback below */ }
     heldDirs.add(dir);
     updateDpadHighlight();
   };
@@ -1002,8 +1043,11 @@ document.querySelectorAll('.dpad-btn').forEach(btn => {
   };
   btn.addEventListener('pointerdown', press);
   btn.addEventListener('pointerup', release);
-  btn.addEventListener('pointerleave', release);
   btn.addEventListener('pointercancel', release);
+  btn.addEventListener('mousedown', press);
+  btn.addEventListener('mouseup', release);
+  btn.addEventListener('mouseleave', release);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
 });
 
 // --- Emotes ---
@@ -1052,7 +1096,7 @@ if (toggleMarchBtn) {
 $('push').onclick = () => {
   state.pushDir = -state.pushDir;
   state.distRollVel += state.pushDir * 3.8;
-  state.distLatVel += state.pushDir * 0.24;
+  state.distLatVel += state.pushDir * 0.30;
   state.distPitchVel += (Math.random() - 0.5) * 1.2;
   state.pushTimer = 0.78;
   state.recoveryTimer = 0.72;
@@ -1353,6 +1397,9 @@ function animate(now) {
     const fwdZ = Math.cos(totalYaw) * Math.cos(headPitchRad);
     camera.position.set(state.posX + Math.sin(totalYaw) * 0.14, eyeY, state.posZ + Math.cos(totalYaw) * 0.14); // ahead of beak, not inside head mesh
     orbit.target.set(camera.position.x + fwdX * 0.45, Math.max(0.02, eyeY + fwdY * 0.45), camera.position.z + fwdZ * 0.45);
+    headlamp.intensity = 0.55;
+    headlamp.position.copy(camera.position).y += 0.03;
+    renderer.toneMappingExposure = 1.35;
   } else if (state.camAnim) {
     state.camAnim.t = Math.min(1, state.camAnim.t + dt * 3.0);
     const ease = 1 - Math.pow(1 - state.camAnim.t, 3);
@@ -1364,6 +1411,11 @@ function animate(now) {
     const delta = desiredTarget.clone().sub(orbit.target);
     orbit.target.addScaledVector(delta, Math.min(1, dt * 6));
     camera.position.addScaledVector(delta, Math.min(1, dt * 6));
+  }
+
+  if (state.camMode !== 'head') {
+    headlamp.intensity = 0;
+    renderer.toneMappingExposure = 1.1;
   }
 
   orbit.update();
@@ -1388,6 +1440,9 @@ function animate(now) {
     if (metricImu) metricImu.textContent = imuStr;
     if (metricMargin) { metricMargin.textContent = `${marginPct}%`; metricMargin.style.color = marginPct > 45 ? '' : marginPct > 15 ? '#d97706' : '#dc2626'; }
     if (metricContact) metricContact.textContent = `L ${leftStance ? '●' : '○'} / R ${rightStance ? '●' : '○'}`;
+    // Show the actual commanded VX (keyboard/D-pad included), not just the
+    // slider value — otherwise W-held still reads 0.00 m/s.
+    if (speedVal) speedVal.textContent = `${cmdVx.toFixed(2)} m/s`;
 
     const disturbed = state.pushTimer > 0.05 || marginPct < 25;
     if (simDot) {
