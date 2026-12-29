@@ -760,3 +760,28 @@ body.is-embed .labgrid {
   color: var(--accent);
   border-color: var(--accent);
 }
+
+/* ===== CAVEDU unified lab layout v1 (2026-12-29, benchmark: vla.html one-screen) =====
+   Structure/density unified across sites; per-site accent colour kept.
+   header 34px / title row single line / injected banners after lab / compact controls. */
+@media (min-width: 641px) {
+  header { height: 34px; padding-top: 0; padding-bottom: 0; overflow: hidden; flex: none; }
+  header nav { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow: hidden; max-height: 34px; }
+  header nav button, header nav a { white-space: nowrap; max-height: 28px; }
+  .brand { font-size: 15px; }
+  .brand img { height: 24px; width: 24px; }
+  main { display: flex; flex-direction: column; max-width: 1420px; padding: 0 18px 8px; }
+  main > div { order: 10; }
+  main > .studio-header-row, main > div[class$="-header-row"] { order: 1; }
+  main > .tabs { order: 2; }
+  main > .labgrid { order: 3; }
+  main > .cavedu-info-banner { order: 20; }
+  main > .tech-info-panel { order: 21; }
+  main > div[class$="-header-row"] { flex: none; max-height: 30px; margin-top: 4px; overflow: hidden; display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; }
+  main > div[class$="-header-row"] small { display: none; }
+  main > div[class$="-header-row"] h1, main > div[class$="-header-row"] h2 { display: inline; margin: 0 8px 0 0; font-size: 18px; white-space: nowrap; }
+  main > div[class$="-header-row"] p { display: inline; font-size: 12px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tabs { margin: 4px 0 0; padding: 3px; gap: 5px; flex-wrap: nowrap; overflow-x: auto; }
+  .tabs button { padding: 4px 10px; font-size: 11.5px; white-space: nowrap; }
+  .labgrid { margin-top: 6px; gap: 12px; }
+}

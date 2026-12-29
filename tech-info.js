@@ -1356,6 +1356,7 @@
   }).join('');
 
   const topBanner = document.createElement('div');
+  topBanner.className = 'cavedu-info-banner';
   topBanner.style.cssText = 'margin:10px 0 4px;padding:9px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:grid;gap:7px;font-size:12px;';
   topBanner.innerHTML =
     '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">' +
@@ -1374,7 +1375,10 @@
   const mainEl = document.querySelector('main');
   const firstBlock = mainEl?.firstElementChild;
   if (mainEl && id !== 'home') {
-    if (getComputedStyle(mainEl).display === 'grid') {
+    const labGrid = mainEl.querySelector(':scope > .labgrid');
+    if (labGrid) {
+      labGrid.after(topBanner);
+    } else if (getComputedStyle(mainEl).display === 'grid') {
       topBanner.style.margin = '10px 22px 0';
       mainEl.before(topBanner);
     } else if (firstBlock) {
@@ -1397,6 +1401,7 @@
   if (mainEl && id !== 'home') {
     const unlocked = visitedCount >= 10;
     const rcxBar = document.createElement('div');
+    rcxBar.className = 'cavedu-info-banner';
     rcxBar.style.cssText = 'margin:6px 0 4px;padding:7px 12px;border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;' +
       (unlocked
         ? 'background:var(--ti-accent-bg);border:1px solid var(--ti-accent-line);color:var(--fg);'
