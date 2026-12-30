@@ -7,6 +7,42 @@
 
   let gapBaseline = null;
 
+  // --- gap 關卡 3 防「換條件拿進步獎」---
+  // 條件指紋：質量 / 目標高度 / 阻力（A、B）必須與基準相同，Kp/Kd 才是變因。
+  // 穩定窗：完整參數簽章（含擾動次數）不變、連續運行 ≥300 步（2.5s @120Hz），
+  // 基準記錄與關卡判定都必須在穩定窗後，瞬態數值不算。
+  const GAP_STABLE_STEPS = 300;
+  let gapSig = null;
+  let gapSigStartStep = 0;
+  let gapLastStep = 0;
+
+  function gapConditionOf(gs) {
+    return { mass: gs.params.mass, target: gs.params.target, dragA: gs.dragA, dragB: gs.dragB };
+  }
+  function gapSameCondition(a, b) {
+    return Math.abs(a.mass - b.mass) <= 1e-6 &&
+      Math.abs(a.target - b.target) <= 1e-6 &&
+      Math.abs(a.dragA - b.dragA) <= 1e-6 &&
+      Math.abs(a.dragB - b.dragB) <= 1e-6;
+  }
+  function gapSignature(gs) {
+    const p = gs.params;
+    return [p.kp, p.kd, p.target, p.mass, gs.dragA, gs.dragB, gs.perturbCount].join('|');
+  }
+  // 回傳目前簽章已連續穩定的步數；參數一變或模擬重置就重新計時。
+  function gapStableSteps(gs) {
+    const sig = gapSignature(gs);
+    if (sig !== gapSig || gs.steps < gapLastStep) {
+      gapSig = sig;
+      gapSigStartStep = gs.steps;
+    }
+    gapLastStep = gs.steps;
+    return gs.steps - gapSigStartStep;
+  }
+  function gapIsStable(gs) {
+    return gapStableSteps(gs) >= GAP_STABLE_STEPS;
+  }
+
   const MISSIONS = {
     arm: [
       { title: '關卡 1｜初次抓取定位', desc: '調整連桿長度讓末端精準碰觸目標點，完成第 1 次目標切換。', check: (m) => m['到達次數'] >= 1 },
@@ -29,9 +65,9 @@
       { title: '關卡 3｜高負重 (≥ 1.5x) 無過衝', desc: '將「質量倍率」拉高至 1.5 以上並調高 Kd，抑制高度過衝震盪。', check: (m, p) => (p[3] >= 1.5 || p[2] >= 1.5) && Math.abs(m['高度誤差']) < 8 }
     ],
     gap: [
-      { title: '關卡 1｜主動記錄基準落差', desc: '觀察系統 A 與 B 的「環境差異」，並點擊下方「記錄實驗快照」留存基準。', check: () => Boolean(gapBaseline && gapBaseline.envDiff > 0) },
+      { title: '關卡 1｜主動記錄基準落差', desc: '參數不變連續運行穩定窗 ≥ 2.5s 後，點擊下方「記錄本次調參快照」留存基準（瞬態數值不算基準）。', check: () => Boolean(gapBaseline && gapBaseline.envDiff > 0) },
       { title: '關卡 2｜極端負重擾動測試', desc: '將質量倍率調至 1.6× 以上並實際按下「施加擾動」，比較兩系統恢復速度。', check: () => { const gs = window.__caveduGapState; return Boolean(gs && gs.params.mass >= 1.6 && gs.perturbCount >= 1 && (gs.perturbMass ?? 0) >= 1.6); } },
-      { title: '關卡 3｜同條件調參縮小落差 ≥ 20%', desc: '維持與基準相同質量倍率，調整 Kp/Kd 並等待穩定窗 (≥ 2.5s)，使環境差異比基準縮小至少 20%。', check: () => { const gs = window.__caveduGapState; if (!gs || !gapBaseline || gapBaseline.envDiff <= 0 || !gs.settled) return false; if (Math.abs(gs.params.mass - gapBaseline.mass) > 1e-6) return false; if (gs.params.kp === gapBaseline.kp && gs.params.kd === gapBaseline.kd) return false; return gs.envDiff <= gapBaseline.envDiff * 0.80; } }
+      { title: '關卡 3｜同條件調參縮小落差 ≥ 20%', desc: '質量、目標高度、阻力須與基準完全相同，只調整 Kp/Kd；調參後再等穩定窗 ≥ 2.5s，使環境差異比基準縮小至少 20%。換條件不判定，可重跑基準。', check: () => { const gs = window.__caveduGapState; if (!gs || !gapBaseline || gapBaseline.envDiff <= 0) return false; if (!gapSameCondition(gapConditionOf(gs), gapBaseline)) return false; if (gs.params.kp === gapBaseline.kp && gs.params.kd === gapBaseline.kd) return false; if (!gapIsStable(gs)) return false; return gs.envDiff <= gapBaseline.envDiff * 0.80; } }
     ],
     slam: [
       { title: '關卡 1｜建立 40% 地圖覆蓋率', desc: '啟動自動巡航或微調感測距離，將已知地圖推進到 40% 以上。', check: (m) => m['已知比例'] >= 40 },
@@ -103,6 +139,8 @@
     '.lm-item.done .lm-check{background:#a9ec70;color:#081018;border-color:#a9ec70}' +
     '.lm-item h4{margin:0;font-size:13px;color:#e2e8f0}' +
     '.lm-item p{margin:3px 0 0;font-size:12px;color:#94a3b8;line-height:1.45}' +
+    '.lm-gap-hint{margin-top:10px;padding:8px 11px;border-radius:9px;font-size:12px;line-height:1.5;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);color:#bae6fd}' +
+    '.lm-gap-hint.warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.45);color:#fde68a}' +
     '.lm-spark-wrap{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}' +
     '.lm-spark{width:100%;height:74px;border-radius:8px;background:rgba(6,10,16,.75);border:1px solid rgba(148,163,184,.15);display:block}' +
     '.lm-snap-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}' +
@@ -158,6 +196,7 @@
           '</div>'
         ).join('') +
       '</div>' +
+      (labId === 'gap' ? '<div class="lm-gap-hint" id="lm-gap-hint" role="status"></div>' : '') +
     '</div>' +
     '<div class="lm-card">' +
       '<div class="lm-head">' +
@@ -242,7 +281,11 @@
     const timeStr = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
     if (labId === 'gap' && window.__caveduGapState) {
       const gs = window.__caveduGapState;
-      if (!gapBaseline || gapBaseline.envDiff <= 0) {
+      // 基準只能在穩定窗後記錄；同條件不覆寫原基準，
+      // 換了實驗條件（質量/目標/阻力）則允許在此新條件重跑基準。
+      const cond = gapConditionOf(gs);
+      const wantBaseline = !gapBaseline || gapBaseline.envDiff <= 0 || !gapSameCondition(cond, gapBaseline);
+      if (wantBaseline && gs.envDiff > 0 && gapIsStable(gs)) {
         gapBaseline = {
           mass: gs.params.mass,
           kp: gs.params.kp,
@@ -294,6 +337,38 @@
     URL.revokeObjectURL(a.href);
   });
 
+  function renderGapHint() {
+    const el = document.getElementById('lm-gap-hint');
+    const gs = window.__caveduGapState;
+    if (!el || !gs) return;
+    const stableSec = (gapStableSteps(gs) / 120).toFixed(1);
+    let msg, warn = false;
+    if (!gapBaseline || gapBaseline.envDiff <= 0) {
+      msg = gapIsStable(gs)
+        ? '✅ 已穩定 ≥ 2.5s，現在按「記錄本次調參快照」即可留存基準。'
+        : '⏳ 基準尚未記錄：參數不變連續運行穩定窗 ' + stableSec + ' / 2.5s，穩定後按「記錄本次調參快照」。';
+    } else if (!gapSameCondition(gapConditionOf(gs), gapBaseline)) {
+      warn = true;
+      msg = '⚠️ 實驗條件已改變（基準：質量 ' + gapBaseline.mass + '×、目標 ' + gapBaseline.target +
+        ' m、阻力 A=' + gapBaseline.dragA + ' / B=' + gapBaseline.dragB +
+        '），關卡 3 不會判定。把條件調回基準值只改 Kp/Kd，或在此新條件穩定 ≥ 2.5s（目前 ' +
+        stableSec + 's）後按快照重跑基準。';
+    } else if (gs.params.kp === gapBaseline.kp && gs.params.kd === gapBaseline.kd) {
+      msg = '🎯 條件與基準相同（環境差異基準 ' + gapBaseline.envDiff.toFixed(3) +
+        ' m）。現在只調整 Kp/Kd，調完等穩定窗 ≥ 2.5s 再判定。';
+    } else if (!gapIsStable(gs)) {
+      msg = '⏳ 已調參，穩定窗 ' + stableSec + ' / 2.5s，參數不變等滿 2.5s 才判定（目前差異比 ' +
+        Math.round(gs.envDiff / gapBaseline.envDiff * 100) + '%，需 ≤ 80%）。';
+    } else {
+      const ratio = Math.round(gs.envDiff / gapBaseline.envDiff * 100);
+      msg = ratio <= 80
+        ? '🏆 同條件調參成功：差異比 ' + ratio + '%（≤ 80%），關卡 3 完成。'
+        : '📐 已穩定判定：差異比 ' + ratio + '%，還差一點，需 ≤ 80%，再調整 Kp/Kd 試試。';
+    }
+    el.textContent = msg;
+    el.classList.toggle('warn', warn);
+  }
+
   setInterval(() => {
     const elapsed = Math.floor((Date.now() - startTime) / 1000);
     const timerEl = document.getElementById('lm-timer');
@@ -325,5 +400,6 @@
 
     const firstKey = Object.keys(m)[0];
     if (firstKey) drawSpark(m[firstKey], firstKey);
+    if (labId === 'gap') renderGapHint();
   }, 250);
 })();
