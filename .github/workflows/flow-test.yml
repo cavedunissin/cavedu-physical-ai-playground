@@ -27,6 +27,7 @@ jobs:
       - run: node --check groot-dual.js
       - run: node --check gemini-live-commander.js
       - run: node --check genie4-world.js
+      - run: node --check mujoco-workcell.js
       - run: node --check worldforge/engine.js
       - run: node --check worldforge/main.js
       - run: node --input-type=module --check < so101.js

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MuJoCo 智慧工廠分揀工作站：UR5e × Robotiq 2F-85 物理驗收實驗室 | CAVEDU Physical AI</title>
+  <link rel="stylesheet" href="style.css?v=8">
+  <style>
+    .wc-stage-wrap { position:relative; border-radius:14px; border:1px solid rgba(56,189,248,.28); background:#080f18; overflow:hidden; box-shadow:0 20px 52px rgba(0,0,0,.44); }
+    #wc-canvas { width:100%; height:auto; display:block; aspect-ratio:880/480; }
+    .wc-hud-bar { position:absolute; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; pointer-events:none; }
+    .wc-pill { pointer-events:auto; display:inline-flex; align-items:center; gap:7px; padding:4px 10px; border-radius:999px; background:rgba(8,14,22,.86); border:1px solid rgba(148,184,209,.28); font-family:var(--font-mono); font-size:11px; color:#e2e8f0; }
+    .wc-dot { width:8px; height:8px; border-radius:50%; background:#94a3b8; }
+    .wc-dot.run { background:#a9ec70; box-shadow:0 0 8px #a9ec70; }
+    .wc-dot.fail { background:#f87171; box-shadow:0 0 10px #f87171; }
+    .wc-dot.warn { background:#facc15; box-shadow:0 0 8px #facc15; }
+    .gates-grid { margin-top:12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(195px,1fr)); gap:7px; }
+    .gate-card { padding:8px 10px; border-radius:10px; background:var(--panel); border:1px solid var(--line); display:flex; flex-direction:column; gap:3px; font-size:11.5px; }
+    .gate-card.pass { border-color:rgba(74,222,128,.48); background:rgba(22,101,52,.16); }
+    .gate-card.fail { border-color:rgba(248,113,113,.55); background:rgba(127,29,29,.22); }
+    .gate-head { display:flex; justify-content:space-between; align-items:center; gap:6px; font-family:var(--font-mono); font-weight:700; font-size:11px; }
+    .gate-badge { padding:1px 6px; border-radius:999px; font-size:10px; font-weight:800; }
+    .gate-badge.pass { background:rgba(74,222,128,.2); color:#4ade80; }
+    .gate-badge.fail { background:rgba(248,113,113,.22); color:#fca5a5; }
+    .gate-badge.idle { background:rgba(148,163,184,.18); color:#94a3b8; }
+    .gate-desc { color:var(--muted); font-size:11px; line-height:1.35; }
+    .ab-row { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
+    .ab-btn { padding:8px 9px; font-size:12px; border-radius:9px; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; text-align:left; }
+    .ab-btn.active { border-color:#38bdf8; background:rgba(56,189,248,.16); box-shadow:0 0 0 1px rgba(56,189,248,.35) inset; }
+    .fault-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px; }
+    .fault-btn { padding:6px 8px; font-size:11.5px; border-radius:8px; border:1px solid var(--line); background:rgba(15,23,42,.55); color:var(--fg); cursor:pointer; text-align:left; }
+    .fault-btn.active { border-color:#f87171; background:rgba(239,68,68,.18); color:#fecaca; }
+    .tele-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-top:10px; }
+    .tele-box { padding:7px 9px; border-radius:9px; background:rgba(15,23,42,.52); border:1px solid var(--line); }
+    .tele-box small { display:block; font-size:10.5px; color:var(--muted); }
+    .tele-box b { font-family:var(--font-mono); font-size:12.5px; color:var(--fg); }
+    .cite-box { margin-top:14px; padding:14px 16px; border-radius:12px; background:var(--panel); border:1px solid var(--line); font-size:12.5px; line-height:1.6; }
+    .cite-box h3 { margin:0 0 8px; font-size:14.5px; color:#7dd3fc; }
+    .cite-table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }
+    .cite-table th, .cite-table td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+    .cite-table th { color:var(--muted); font-weight:700; font-size:11.5px; }
+    .cite-table code { font-size:11px; }
+    .notice-pill { margin-top:8px; padding:8px 11px; border-radius:9px; background:rgba(250,204,21,.1); border:1px solid rgba(250,204,21,.35); font-size:11.5px; color:var(--fg); line-height:1.5; }
+    html[data-theme="light"] .wc-stage-wrap { background:#0f172a; }
+    html[data-theme="light"] .tele-box { background:#f1f5f9; }
+    html[data-theme="light"] .fault-btn { background:#f8fafc; color:#0f172a; }
+    html[data-theme="light"] .fault-btn.active { background:#fee2e2; color:#991b1b; border-color:#ef4444; }
+    html[data-theme="light"] .cite-box h3 { color:#0369a1; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html"><img src="logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav><a href="index.html#labs">返回全部實驗 ↗</a></nav>
+  </header>
+  <main>
+    <small>MUJOCO 4.0 WORKCELL · UR5e + ROBOTIQ 2F-85 · P0/P1 PHYSICAL ACCEPTANCE &amp; SKILL A/B</small>
+    <h2>MuJoCo 智慧工廠分揀工作站：UR5e × Robotiq 2F-85 物理驗收實驗室</h2>
+    <p>體驗 <strong>UR5e 六軸機械臂 + Robotiq 2F-85 雙指夾爪</strong> 的三色工件（紅、藍、黃）輸送帶分揀工作站，並以獨立物理驗收器即時檢驗 <strong>P0-01～P0-11 硬性物理門檻</strong>（雙指實接觸夾持、抬升 ≥75 mm 維持 ≥120 ms、八角點入盒與穩定 ≥300 ms、XY 誤差 ≤10 mm、非預期穿透 ≤2 mm 與負例防假通關）。切換 <strong>無 Skill (A 組) vs. 有 MuJoCo Skill (B 組)</strong> 並注入負例故障，理解為何「畫面看起來成功不等於物理真的成功」。</p>
+
+    <div class="labgrid">
+      <section>
+        <div class="wc-stage-wrap">
+          <canvas id="wc-canvas" width="880" height="480" aria-label="UR5e 與 Robotiq 2F-85 智慧工廠分揀工作站模擬畫面"></canvas>
+          <div class="wc-hud-bar">
+            <span class="wc-pill"><span id="wc-dot" class="wc-dot"></span><span id="wc-hud">READY · SEED 0 · ARM B (MUJOCO SKILL)</span></span>
+            <span class="wc-pill" id="wc-clock">SIM 0.00s (dt=2ms / ctrl=20ms)</span>
+          </div>
+        </div>
+
+        <div class="stage-toolbar" style="margin-top:12px">
+          <div class="controls">
+            <button type="button" id="btn-run">▶ 執行 3 件分揀 (Episode)</button>
+            <button type="button" id="btn-pause" class="secondary">⏸ 暫停</button>
+            <button type="button" id="btn-reset" class="ghost">↺ 重置</button>
+            <button type="button" id="btn-export" class="ghost">⬇ 匯出 Evaluator JSON</button>
+          </div>
+          <p id="wc-status" role="status" style="margin:0;font-size:12.5px;color:var(--muted)">待命：按下「執行 3 件分揀」觀察頂視 RGB 定位、雙指夾持與獨立 P0 驗收判定。</p>
+        </div>
+
+        <div class="section-label" style="margin-top:12px">
+          <span>獨立物理驗收器（Independent Evaluator · P0-01 ～ P0-11）</span>
+          <span id="gate-summary" style="font-family:var(--font-mono)">PASS 0 / 11</span>
+        </div>
+        <div class="gates-grid" id="gates-grid"></div>
+
+        <section class="cite-box" aria-label="引用出處與上游授權聲明">
+          <h3>📚 引用出處與上游版本聲明（References &amp; Attribution）</h3>
+          <p style="margin:0">本實驗依據 <strong>CAVEDU Physical AI Playground × MuJoCo Skill AGY 開工包 v1.0（2026-12-30）</strong> 規格建置，完整引用下列開源專案與原廠技術文件：</p>
+          <table class="cite-table">
+            <thead>
+              <tr>
+                <th>來源專案 / 文件</th>
+                <th>固定版本 / Commit</th>
+                <th>授權與引用用途</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="https://github.com/coolbeevip/mujoco-skills" target="_blank" rel="noopener noreferrer">coolbeevip/mujoco-skills</a></td>
+                <td><code>ee3d0c04a12c</code></td>
+                <td>MIT License｜B 組 MuJoCo Skill 工作流、<code>physical-validation</code>、<code>training-readiness</code> 與 <code>mujoco_acceptance.py</code> 方法論參考。</td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/coolbeevip/mujoco-industrial-workcell" target="_blank" rel="noopener noreferrer">coolbeevip/mujoco-industrial-workcell</a></td>
+                <td><code>6d9280b16f36</code></td>
+                <td>智慧工廠分揀工作站 Gallery 參考案例（註：作者於 macOS arm64 / MuJoCo 4.0.0 紀錄之 <code>verification.json</code> 僅作背景文獻參考，非本瀏覽器頁面實測成績）。</td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/google-deepmind/mujoco_menagerie" target="_blank" rel="noopener noreferrer">google-deepmind/mujoco_menagerie</a></td>
+                <td><code>0b8773ab17a2</code></td>
+                <td>原廠機器人模型來源：<code>universal_robots_ur5e/ur5e.xml</code> 與 <code>robotiq_2f85/2f85.xml</code>（各模型請依上游個別授權條款使用）。</td>
+              </tr>
+              <tr>
+                <td><a href="https://mujoco.readthedocs.io/en/stable/modeling.html" target="_blank" rel="noopener noreferrer">Google DeepMind MuJoCo 4.0.0 / Studio 4.0.0</a></td>
+                <td><code>4.0.0</code></td>
+                <td>Apache-2.0｜原廠 MJCF 建模、接觸動力學、Python API 與離線物理模擬規格。</td>
+              </tr>
+              <tr>
+                <td><a href="https://github.com/coolbeevip/microduck-garden-house" target="_blank" rel="noopener noreferrer">coolbeevip/microduck-garden-house</a></td>
+                <td><code>21c41295fc24</code></td>
+                <td>後續移植路線參考（MicroDuck 場景基礎，不含步態與導航控制器）。</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="notice-pill">
+            <strong>誠實邊界聲明：</strong>本網頁為瀏覽器端教學互動原型（Canvas 2D 運動學、近似接觸力學與獨立 P0 驗收邏輯視覺化），<strong>不是</strong>本機原生 Python MuJoCo 4.0.0 求解器，也未執行 RL 訓練或真機控制。若需進行可重現之原生 MJCF 物理驗證與 A/B 實測，請於本機獨立 Python 虛擬環境依照開工包規格執行 <code>mujoco==4.0.0</code>。
+          </div>
+        </section>
+      </section>
+
+      <aside class="panel">
+        <div class="console-head">
+          <h3>工作站與 A/B 驗收控制台</h3>
+          <span class="mode-pill" id="verdict-pill">IDLE</span>
+        </div>
+
+        <div class="section-label"><span>1. A/B 對照組別（同種子、同驗收器）</span><span>PROTOCOL</span></div>
+        <div class="ab-row">
+          <button type="button" class="ab-btn" id="arm-a" data-arm="A">
+            <strong>A 組｜無 Skill</strong><br>
+            <small style="color:var(--muted)">未校準外參 / 急夾風險</small>
+          </button>
+          <button type="button" class="ab-btn active" id="arm-b" data-arm="B">
+            <strong>B 組｜MuJoCo Skill</strong><br>
+            <small style="color:var(--muted)">雙指驗收 / 校準抓取</small>
+          </button>
+        </div>
+
+        <div class="section-label" style="margin-top:12px"><span>2. 負例故障注入（P0-10 防假通關）</span><span>FAIL CHECK</span></div>
+        <div class="fault-grid" id="fault-grid">
+          <button type="button" class="fault-btn active" data-fault="none">✅ 正常流程 (Nominal)</button>
+          <button type="button" class="fault-btn" data-fault="wrong_bin">🚫 錯放料盒 (Wrong Bin)</button>
+          <button type="button" class="fault-btn" data-fault="no_lift">⬇️ 未抬高 ≥75mm</button>
+          <button type="button" class="fault-btn" data-fault="drop">💥 搬運途中掉落</button>
+          <button type="button" class="fault-btn" data-fault="cam_blackout">📷 頂視相機斷訊</button>
+          <button type="button" class="fault-btn" data-fault="timeout">⏱ 強制超時 Truncate</button>
+        </div>
+
+        <div class="section-label" style="margin-top:12px"><span>3. 物理與種子參數</span><span>FROZEN SPEC</span></div>
+        <div style="display:grid;gap:8px;margin-top:6px">
+          <div style="display:flex;gap:6px;align-items:center">
+            <label style="font-size:12px;flex:1">隨機種子 Seed
+              <input id="seed-input" type="number" min="0" max="999" value="0" style="width:78px;margin-left:6px;padding:4px 7px;border-radius:6px;background:#091018;color:var(--fg);border:1px solid var(--line);font-family:var(--font-mono)">
+            </label>
+            <button type="button" id="btn-seed" class="secondary" style="font-size:11.5px;padding:6px 9px">🎲 換 Seed</button>
+          </div>
+
+          <label style="font-size:12px">輸送帶速度 v_belt：<output id="out-belt">0.18</output> m/s
+            <input id="sl-belt" type="range" min="0.08" max="0.35" step="0.01" value="0.18">
+          </label>
+          <label style="font-size:12px">指尖摩擦係數 μ：<output id="out-mu">0.65</output>
+            <input id="sl-mu" type="range" min="0.20" max="1.00" step="0.05" value="0.65">
+          </label>
+          <label style="font-size:12px">工件偏角擾動 ±yaw：<output id="out-yaw">8</output>°
+            <input id="sl-yaw" type="range" min="0" max="25" step="1" value="8">
+          </label>
+          <label style="font-size:12px">模擬倍速：<output id="out-speed">2</output>×
+            <input id="sl-speed" type="range" min="1" max="4" step="1" value="2">
+          </label>
+        </div>
+
+        <div class="section-label" style="margin-top:12px"><span>4. 即時物理量測（Evaluator 真值）</span><span>LIVE</span></div>
+        <div class="tele-grid">
+          <div class="tele-box"><small>已完成工件 Parts</small><b id="m-parts">0 / 3</b></div>
+          <div class="tele-box"><small>目前狀態 Phase</small><b id="m-phase">IDLE</b></div>
+          <div class="tele-box"><small>抬升高度 Lift (≥75mm)</small><b id="m-lift">0.0 mm</b></div>
+          <div class="tele-box"><small>雙指夾持 Hold (≥120ms)</small><b id="m-hold">0 ms</b></div>
+          <div class="tele-box"><small>最終 XY 誤差 (≤10mm)</small><b id="m-xy">-- mm</b></div>
+          <div class="tele-box"><small>最大穿透 (≤2.0mm)</small><b id="m-pen">0.00 mm</b></div>
+          <div class="tele-box"><small>料盒穩定 Settle (≥300ms)</small><b id="m-settle">0 ms</b></div>
+          <div class="tele-box"><small>重播誤差 Replay atol</small><b id="m-replay">0.0e+0</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <script src="mujoco-workcell.js?v=1"></script>
+  <script src="tech-info.js?v=9" data-lab="mujoco_workcell"></script>
+  <script data-goatcounter="https://cavedu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

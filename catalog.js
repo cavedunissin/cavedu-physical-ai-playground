@@ -488,6 +488,16 @@ const LABS = [
     badge: 'NEW · Genie 4'
   },
   {
+    id: 'mujoco_workcell',
+    name: 'MuJoCo 智慧工廠分揀工作站：UR5e × Robotiq 2F-85 物理驗收',
+    category: 'MuJoCo 物理驗收與 Skill 對照',
+    group: 'systems',
+    tags: ['UR5e + 2F-85', 'P0/P1 Gates', 'MuJoCo Skill A/B'],
+    desc: '以 UR5e + Robotiq 2F-85 三色工件分揀工作站為案例，即時檢驗 P0-01～P0-11 物理驗收門檻、A/B Skill 對照與負例防假通關（完整引用 coolbeevip/mujoco-skills 與 MuJoCo Menagerie）。',
+    href: 'mujoco-workcell.html',
+    badge: 'NEW · MuJoCo 4.0'
+  },
+  {
     id: 'robotics_timeline',
     name: '機器人發展重要編年史 (1954–2026) 互動時間軸',
     category: '機器人歷史與里程碑',
@@ -569,6 +579,7 @@ const CAVEDU_REFS = {
   groot_dual: ['CAVEDU NVIDIA Isaac GR00T 專題', 'https://blog.cavedu.com/?s=GR00T'],
   gemini_live: ['CAVEDU Gemini 多模態與語音機器人教學', 'https://blog.cavedu.com/?s=Gemini'],
   genie4_world: ['CAVEDU 世界模型與 Physical AI 教學', 'https://blog.cavedu.com/?s=Gemini'],
+  mujoco_workcell: ['CAVEDU 智慧工廠與 MuJoCo 物理模擬教學', 'https://blog.cavedu.com/?s=MuJoCo'],
   robotics_timeline: ['CAVEDU 機器人教育起點與里程碑', 'https://blog.cavedu.com/'],
   gripper_prompt: ['SO-101 虛實整合課程', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/']
 };
@@ -625,6 +636,7 @@ const NVIDIA_REFS = {
   groot_dual: ['NVIDIA Project GR00T N1', 'https://github.com/NVIDIA/Isaac-GR00T'],
   gemini_live: ['Google AI Studio — Gemini Live API', 'https://aistudio.google.com/docs/interactions-overview'],
   genie4_world: ['Google AI Studio — Genie 4 Interactive Worlds', 'https://aistudio.google.com/docs/genie'],
+  mujoco_workcell: ['coolbeevip/mujoco-skills × MuJoCo Menagerie (UR5e + 2F-85)', 'https://github.com/coolbeevip/mujoco-skills'],
   robotics_timeline: ['NVIDIA Physical AI Overview', 'https://www.nvidia.com/en-us/ai/cosmos/'],
   gripper_prompt: ['Isaac Sim 機械手臂 URDF 至抓取搬運', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html']
 };
@@ -1801,6 +1813,19 @@ function thumbnail(c, id, t = 0) {
     x.fillStyle = '#f97316';
     x.beginPath(); x.moveTo(160, 68); x.lineTo(148, 102); x.lineTo(172, 102); x.closePath(); x.fill();
     x.fillStyle = '#e9d5ff'; x.font = '10px monospace'; x.fillText('GENIE 4 · 16:9 24FPS WORLD', 20, 24);
+  } else if (id === 'mujoco_workcell') {
+    // UR5e + 2F-85 conveyor + 3 color bins + P0 gate badge
+    x.fillStyle = '#1e293b'; x.fillRect(22, 86, 118, 28);
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 1.6; x.strokeRect(22, 86, 118, 28);
+    const cols = ['#ef4444', '#3b82f6', '#eab308'];
+    cols.forEach((col, i) => {
+      x.strokeStyle = col; x.lineWidth = 2;
+      x.strokeRect(216, 36 + i * 32, 74, 24);
+    });
+    x.strokeStyle = '#cbd5e1'; x.lineWidth = 4;
+    const armX = 148 + Math.sin(phase) * 32;
+    x.beginPath(); x.moveTo(156, 122); x.lineTo(156, 72); x.lineTo(armX, 62); x.stroke();
+    x.fillStyle = '#4ade80'; x.font = '10px monospace'; x.fillText('MUJOCO 4.0 · UR5e P0 GATES', 20, 24);
   } else if (id === 'robotics_timeline') {
     // 1954 -> 1999 RCX -> 2026 Physical AI timeline
     x.strokeStyle = '#38bdf8'; x.lineWidth = 2.5;
