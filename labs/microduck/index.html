@@ -8,10 +8,13 @@
   <style>
     header { flex-wrap:wrap; gap:10px; }
     header nav { flex-wrap:wrap; gap:8px; justify-content:flex-end; }
-    .md-wrap { max-width:1320px; margin:0 auto; padding:12px 16px 32px; overflow-x:hidden; }
-    .md-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; margin:10px 0; }
-    .md-card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
-    .md-banner { padding:12px 16px; border-radius:12px; background:linear-gradient(135deg, rgba(16,36,45,.95), rgba(11,22,28,.95)); border:1px solid rgba(56,189,248,.28); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .md-wrap { max-width:1320px; margin:0 auto; padding:8px 16px 24px; overflow-x:hidden; }
+    .md-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:10px; margin:8px 0; }
+    .md-card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+    .md-banner { padding:8px 14px; border-radius:12px; background:linear-gradient(135deg, rgba(16,36,45,.95), rgba(11,22,28,.95)); border:1px solid rgba(56,189,248,.28); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+    .md-ab-split { display:grid; grid-template-columns:minmax(290px,1fr) minmax(420px,1.5fr); gap:12px; align-items:start; }
+    @media (max-width: 900px) { .md-ab-split { grid-template-columns:1fr; } }
+    .md-ab-split.no-tour { grid-template-columns:1fr; }
     .md-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; padding:5px; border-radius:12px; background:rgba(8,14,22,.6); border:1px solid var(--line); }
     .md-tab { padding:7px 14px; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--muted); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
     .md-tab:hover { color:var(--fg); background:rgba(255,255,255,.05); }
@@ -176,17 +179,6 @@
           <input id="seek" type="range" min="0" max="8" step="0.05" value="0">
         </div>
       </div>
-      <div id="tour-box" class="md-tour-box" hidden aria-live="polite">
-        <div class="md-tour-head">
-          <strong id="tour-title" style="color:#a9ec70;font-size:13.5px">一鍵導覽實測</strong>
-          <div class="md-tour-pills" id="tour-pills"></div>
-        </div>
-        <p id="tour-desc" style="margin:0;font-size:12.5px;color:var(--fg);line-height:1.5"></p>
-        <table class="md-tour-table" id="tour-table" hidden>
-          <thead><tr><th>步驟</th><th>條件設定</th><th style="text-align:right">MAE (1–8 s)</th></tr></thead>
-          <tbody id="tour-tbody"></tbody>
-        </table>
-      </div>
       <p id="status" role="status" style="margin:6px 0 0;font-size:12px;color:var(--muted)">新手建議先按右上「⚡ 一鍵導覽實測」自動跑完 A→B→C→D 四組對照！</p>
     </section>
 
@@ -199,8 +191,20 @@
     </div>
 
     <section class="md-card md-tabpanel" data-panel="ab">
-      <div style="overflow-x:auto">
-        <table class="md-ab-table" id="ab-table" style="margin-top:0">
+      <div id="ab-split" class="md-ab-split no-tour">
+        <div id="tour-box" class="md-tour-box" style="margin-top:0" hidden aria-live="polite">
+          <div class="md-tour-head">
+            <strong id="tour-title" style="color:#a9ec70;font-size:13.5px">一鍵導覽實測</strong>
+            <div class="md-tour-pills" id="tour-pills"></div>
+          </div>
+          <p id="tour-desc" style="margin:0;font-size:12.5px;color:var(--fg);line-height:1.5"></p>
+          <table class="md-tour-table" id="tour-table" hidden>
+            <thead><tr><th>步驟</th><th>條件設定</th><th style="text-align:right">MAE (1–8 s)</th></tr></thead>
+            <tbody id="tour-tbody"></tbody>
+          </table>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="md-ab-table" id="ab-table" style="margin-top:0">
           <thead>
             <tr>
               <th>組別</th>
@@ -241,6 +245,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -838,7 +843,10 @@
       const btn = el('run-through');
       btn.classList.remove('is-running');
       btn.textContent = '⚡ 一鍵導覽實測 (Run Through)';
-      if (!keepSummary && !tourResults.length) el('tour-box').hidden = true;
+      if (!keepSummary && !tourResults.length) {
+        el('tour-box').hidden = true;
+        el('ab-split')?.classList.add('no-tour');
+      }
     }
 
     function runTourStep(idx) {
@@ -861,6 +869,7 @@
       const mae = reset({ fromTour: true });
       tourResults.push({ label: st.label, policy: st.policy, ground: st.ground, lag: st.lag, mae });
       el('tour-box').hidden = false;
+      el('ab-split')?.classList.remove('no-tour');
       el('tour-title').textContent = st.title;
       el('tour-desc').textContent = st.desc;
       renderTourPills(idx);
@@ -892,6 +901,9 @@
       pause();
       tourResults = [];
       renderTourTable();
+      // Ensure the side-by-side A/B/C/D tab is visible while touring
+      document.querySelectorAll('.md-tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === 'ab'));
+      document.querySelectorAll('.md-tabpanel').forEach(p => { p.hidden = p.dataset.panel !== 'ab'; });
       tourActive = true;
       const btn = el('run-through');
       btn.classList.add('is-running');
