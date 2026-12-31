@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Microduck｜從行走策略到 Sim-to-Real | CAVEDU Physical AI</title>
+  <link rel="stylesheet" href="../../style.css?v=4">
+  <style>
+    .md-wrap { max-width:1100px; margin:0 auto; padding:20px 18px 40px; }
+    .md-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px; margin:14px 0; }
+    .md-card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
+    .md-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:14px; align-items:end; }
+    .md-controls label { display:block; font-size:13px; color:var(--fg); }
+    .md-controls select { width:100%; margin-top:5px; padding:8px 10px; border-radius:8px; background:var(--bg-elevated); color:var(--fg); border:1px solid var(--line-strong); font:inherit; font-size:13.5px; }
+    .md-controls input[type=range] { width:100%; margin-top:6px; accent-color:var(--accent); }
+    .md-out { font-family:var(--font-mono); color:var(--cyan); font-weight:700; float:right; }
+    .md-canvas-box { background:#0c1720; border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:8px; }
+    .md-canvas-box canvas { width:100%; height:auto; display:block; }
+    .md-legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12.5px; margin:6px 0 4px; font-family:var(--font-mono); }
+    .md-leg-cmd { color:#8ad9f6; }
+    .md-leg-meas { color:#ffb570; }
+    .md-leg-csv { color:#c084fc; }
+    .md-metric-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-top:10px; padding:10px 12px; border-radius:10px; background:rgba(16,36,45,.7); border:1px solid var(--line); font-family:var(--font-mono); font-size:13px; }
+    .md-metric-val { font-size:18px; font-weight:800; color:var(--accent); }
+    .md-playbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .md-playbar button { min-height:40px; }
+    .md-seek-wrap { flex:1 1 220px; }
+    .md-seek-wrap input[type=range] { width:100%; accent-color:var(--accent); }
+    .md-badge-syn { display:inline-block; padding:3px 10px; border-radius:999px; background:rgba(250,204,21,.15); border:1px solid rgba(250,204,21,.45); color:#fde047; font-family:var(--font-mono); font-size:11.5px; font-weight:700; margin-bottom:8px; }
+    .md-refs a { color:#7dd3fc; text-decoration:none; }
+    .md-refs a:hover { text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../../index.html"><img src="../../logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav>
+      <a href="../../microduck.html">3D 鍵盤模擬器 ↗</a>
+      <a href="../../index.html#labs">返回全部實驗 ↗</a>
+    </nav>
+  </header>
+
+  <main class="md-wrap">
+    <div>
+      <span class="md-badge-syn">🟡 SYNTHETIC TRACE · 20 Hz 離線合成教學示意（非真實 PPO 權重 / 支援匯入實測 CSV 對照）</span>
+      <h1 style="margin:4px 0 8px">Microduck｜從行走策略到 Sim-to-Real</h1>
+      <p style="margin:0;color:var(--muted);max-width:820px;line-height:1.65">
+        調整<strong>策略</strong>、<strong>地面摩擦</strong>與<strong>額外控制延遲</strong>，即時對照雙足小鴨的 8 秒速度追蹤曲線（20 Hz、161 筆資料）與 <strong>MAE（1–8 s）</strong>，並可匯出 CSV 或疊加你自己的 Isaac Lab / 實機量測資料進行單變因排查。
+      </p>
+    </div>
+
+    <section class="md-card md-controls" style="margin-top:16px" aria-label="模擬條件控制">
+      <label for="policy">策略（Policy）
+        <select id="policy">
+          <option value="baseline" selected>平地訓練後 (baseline)</option>
+          <option value="untrained">訓練前 (untrained)</option>
+          <option value="robust">隨機化訓練後 (robust)</option>
+        </select>
+      </label>
+      <label for="ground">地面條件（Ground）
+        <select id="ground">
+          <option value="normal" selected>一般地面 (normal)</option>
+          <option value="low">低摩擦 (low)</option>
+        </select>
+      </label>
+      <label for="speed">目標速度 <output id="speedLabel" class="md-out">0.25 m/s</output>
+        <input id="speed" type="range" min="0.10" max="0.40" step="0.05" value="0.25">
+      </label>
+      <label for="lag">額外控制延遲 <output id="lagLabel" class="md-out">0 ms</output>
+        <input id="lag" type="range" min="0" max="400" step="50" value="0">
+      </label>
+    </section>
+
+    <div class="md-grid">
+      <section class="md-card">
+        <h2 style="margin:0 0 6px;font-size:17px">步態回放（2D 離線示意視圖）</h2>
+        <div class="md-canvas-box">
+          <canvas id="duck" width="480" height="220" aria-label="Microduck 雙足步態示意"></canvas>
+        </div>
+        <p id="current" style="margin:10px 0 0;font-family:var(--font-mono);font-size:12.5px;color:var(--muted)"></p>
+        <p style="margin:6px 0 0;font-size:12px;color:var(--muted)">
+          欲操作原廠 3D 網格模型（Pollen Robotics <code>microduck.glb</code>，Apache 2.0），請見 <a href="../../microduck.html" style="color:#7dd3fc">MicroDuck 3D 模擬器 ↗</a> 與 <a href="../../assets/microduck/NOTICE.txt" target="_blank" rel="noopener" style="color:#7dd3fc">授權聲明</a>。
+        </p>
+      </section>
+
+      <section class="md-card">
+        <h2 style="margin:0 0 4px;font-size:17px">速度追蹤曲線（t = 0–8 s，20 Hz）</h2>
+        <div class="md-legend">
+          <span class="md-leg-cmd">--- 指令 command_m_s</span>
+          <span class="md-leg-meas">─── 回應 measured_m_s</span>
+          <span class="md-leg-csv" id="csv-leg" hidden>─·─ 匯入實測 CSV</span>
+        </div>
+        <div class="md-canvas-box">
+          <canvas id="plot" width="480" height="240" aria-label="速度對時間追蹤圖"></canvas>
+        </div>
+        <div class="md-metric-row">
+          <div>
+            <span style="color:var(--muted);font-size:12px">MAE（1–8 s，141 筆）</span><br>
+            <span id="metric" class="md-metric-val">-- m/s</span>
+          </div>
+          <div id="csv-metric-wrap" hidden style="text-align:right">
+            <span style="color:#c084fc;font-size:12px">匯入 CSV MAE（1–8 s）</span><br>
+            <span id="csv-metric" style="font-size:16px;font-weight:800;color:#c084fc">-- m/s</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="md-card">
+      <div class="md-playbar">
+        <button type="button" id="play">播放</button>
+        <button type="button" id="download" class="secondary">⬇ 匯出 CSV（161 筆）</button>
+        <label class="btn ghost" style="cursor:pointer;margin:0">
+          📂 匯入 Isaac Lab / 實機 CSV 疊圖
+          <input id="import-csv" type="file" accept=".csv,text/csv" hidden>
+        </label>
+        <button type="button" id="clear-csv" class="ghost" hidden>清除疊圖</button>
+        <div class="md-seek-wrap">
+          <label for="seek" style="font-size:12px;display:flex;justify-content:space-between">
+            <span>回放時間軸</span>
+            <output id="clock" style="font-family:var(--font-mono);color:#7dd3fc">0.00 s</output>
+          </label>
+          <input id="seek" type="range" min="0" max="8" step="0.05" value="0">
+        </div>
+      </div>
+      <p id="status" role="status" style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">調整任何參數會自動重算曲線與 MAE 並回到 t = 0.00 s；CSV 格式符合 DATA.md（161 筆資料列）。</p>
+    </section>
+
+    <div class="md-grid">
+      <section class="md-card">
+        <h2 style="margin:0 0 8px;font-size:16.5px">🧪 課堂挑戰（25 分鐘教學流程）</h2>
+        <ol style="margin:0;padding-left:20px;line-height:1.75;font-size:13.5px">
+          <li><strong>策略前後對照（5 分鐘）</strong>：比較「訓練前」與「平地訓練後」在一般地面的平均絕對誤差（MAE）。</li>
+          <li><strong>摩擦係數落差（7 分鐘）</strong>：固定同一策略和目標速度，切換「一般 → 低摩擦」，觀察穩態速度下降幅度。</li>
+          <li><strong>延遲與實機量測（13 分鐘）</strong>：回到一般地面加入 <strong>300 ms 延遲</strong>，分別比較兩種訓練後策略並匯出 CSV——哪個時間區段變化最明顯？<strong>實機應記錄哪些時間戳才能確認真的有延遲？</strong></li>
+        </ol>
+      </section>
+
+      <section class="md-card md-refs">
+        <h2 style="margin:0 0 8px;font-size:16.5px">📚 原廠文件與資料授權</h2>
+        <ul style="margin:0;padding-left:18px;line-height:1.8;font-size:13px">
+          <li><a href="https://docs.nvidia.com/learning/physical-ai/getting-started-with-isaac-lab/latest/train-a-microduck/index.html" target="_blank" rel="noopener">NVIDIA Isaac Lab — Train a Microduck</a></li>
+          <li><a href="https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/train_microduck.html" target="_blank" rel="noopener">Isaac Lab v3.1.0 — How-To: train_microduck</a></li>
+          <li><a href="https://huggingface.co/blog/nvidia/microduck-isaac-lab-sim-to-real" target="_blank" rel="noopener">Hugging Face × NVIDIA — Microduck Isaac Lab Sim-to-Real</a></li>
+          <li>模型來源與授權：Pollen Robotics MicroDuck（Apache 2.0），見 <a href="../../assets/microduck/NOTICE.txt" target="_blank" rel="noopener">NOTICE.txt</a>。</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script>
+  (() => {
+    const el = id => document.getElementById(id);
+    const STRATEGIES = {
+      baseline: { gain: 0.96, slippery: 0.67, rise: 0.48, wobble: 0.019 },
+      robust: { gain: 0.93, slippery: 0.88, rise: 0.40, wobble: 0.011 },
+      untrained: { gain: 0.25, slippery: 0.48, rise: 1.2, wobble: 0.038 }
+    };
+
+    function makeTrace(policy, ground, speed, lag) {
+      const p = STRATEGIES[policy] || STRATEGIES.baseline;
+      return Array.from({ length: 161 }, (_, i) => {
+        const t = i / 20;
+        const command = t >= 1 ? speed : 0;
+        const elapsed = Math.max(0, (i * 50 - 1000 - lag) / 1000);
+        const gain = p.gain * (ground === 'low' ? p.slippery : 1);
+        const measured = Math.max(0, (speed * gain + p.wobble * Math.sin(elapsed * 9)) * (1 - Math.exp(-elapsed / p.rise)));
+        return { t, command, measured };
+      });
+    }
+
+    let rows = [];
+    let overlayRows = null;
+    let time = 0;
+    let running = false;
+    let last = 0;
+    let frame = 0;
+
+    function draw() {
+      const idx = Math.max(0, Math.min(rows.length - 1, Math.round(time * 20)));
+      const row = rows[idx];
+      el('seek').value = String(time);
+      el('clock').textContent = time.toFixed(2) + ' s';
+      el('current').textContent = '目前指令 ' + row.command.toFixed(3) + ' m/s · 回應 ' + row.measured.toFixed(3) + ' m/s · 第 ' + (idx + 1) + ' / 161 筆';
+
+      // 2D Gait Replay
+      const d = el('duck').getContext('2d');
+      d.clearRect(0, 0, 480, 220);
+      d.strokeStyle = el('ground').value === 'low' ? '#38bdf8' : '#49626b';
+      d.lineWidth = 2.5;
+      d.beginPath(); d.moveTo(30, 183); d.lineTo(450, 183); d.stroke();
+      if (el('ground').value === 'low') {
+        d.fillStyle = 'rgba(56,189,248,0.14)';
+        d.fillRect(30, 183, 420, 16);
+      }
+      let distSum = 0;
+      for (let i = 0; i <= idx; i++) distSum += rows[i].measured;
+      const phase = (distSum / 20) * 44;
+      const bob = row.measured > 0.001 ? Math.sin(phase * 2) * 4 : 0;
+      for (let i = 0; i < 2; i++) {
+        const step = Math.sin(phase + i * Math.PI) * 29;
+        const x = 222 + i * 25;
+        const y = 182 - Math.max(0, step) * 0.46;
+        d.strokeStyle = i ? '#f4a449' : '#b96f33';
+        d.lineWidth = 9;
+        d.lineCap = 'round';
+        d.beginPath();
+        d.moveTo(x, 120 + bob);
+        d.lineTo(x + step * 0.36, 150 + bob);
+        d.lineTo(x + step, y);
+        d.lineTo(x + step + 16, y);
+        d.stroke();
+      }
+      function oval(x, y, rx, ry, color) {
+        d.fillStyle = color;
+        d.beginPath();
+        d.ellipse(x, y + bob, rx, ry, 0, 0, Math.PI * 2);
+        d.fill();
+      }
+      oval(225, 108, 64, 34, '#abd6ac');
+      oval(275, 76, 30, 35, '#c9e9b2');
+      oval(306, 82, 22, 8, '#f4a449');
+      oval(283, 68, 4, 4, '#101b20');
+
+      // Velocity Tracking Plot
+      const c = el('plot').getContext('2d');
+      const x = t => 52 + t * 50;
+      const y = v => 198 - v * 340;
+      c.clearRect(0, 0, 480, 240);
+      c.font = '13px system-ui, sans-serif';
+      c.fillStyle = '#dcebe4';
+      c.strokeStyle = 'rgba(148,184,209,0.22)';
+      c.lineWidth = 1;
+      c.fillText('m/s', 8, 20);
+      c.fillText('s', 461, 217);
+      for (let i = 0; i <= 4; i++) {
+        const v = i / 10;
+        c.fillText(v.toFixed(1), 14, y(v) + 4);
+        c.beginPath(); c.moveTo(52, y(v)); c.lineTo(452, y(v)); c.stroke();
+      }
+      for (let i = 0; i <= 8; i += 2) c.fillText(String(i), x(i) - 4, 221);
+
+      for (const [key, color, dash] of [['command', '#8ad9f6', [6, 4]], ['measured', '#ffb570', []]]) {
+        c.strokeStyle = color;
+        c.lineWidth = 2.4;
+        c.setLineDash(dash);
+        c.beginPath();
+        rows.forEach((r, i) => (i ? c.lineTo(x(r.t), y(r[key])) : c.moveTo(x(r.t), y(r[key]))));
+        c.stroke();
+      }
+
+      if (overlayRows && overlayRows.length > 1) {
+        c.strokeStyle = '#c084fc';
+        c.lineWidth = 2.2;
+        c.setLineDash([4, 3, 1, 3]);
+        c.beginPath();
+        overlayRows.forEach((r, i) => (i ? c.lineTo(x(r.t), y(r.measured)) : c.moveTo(x(r.t), y(r.measured))));
+        c.stroke();
+      }
+
+      c.setLineDash([]);
+      c.strokeStyle = '#eaf3ef';
+      c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(x(time), 28); c.lineTo(x(time), 198); c.stroke();
+    }
+
+    function pause() {
+      running = false;
+      cancelAnimationFrame(frame);
+      el('play').textContent = '播放';
+    }
+
+    function reset() {
+      pause();
+      time = 0;
+      const speed = Number(el('speed').value);
+      const lag = Number(el('lag').value);
+      el('speedLabel').textContent = speed.toFixed(2) + ' m/s';
+      el('lagLabel').textContent = lag + ' ms';
+      rows = makeTrace(el('policy').value, el('ground').value, speed, lag);
+      const active = rows.slice(20);
+      const mae = active.reduce((sum, r) => sum + Math.abs(r.command - r.measured), 0) / active.length;
+      el('metric').textContent = mae.toFixed(3) + ' m/s';
+      draw();
+    }
+
+    function tick(now) {
+      time = Math.min(8, time + (now - last) / 1000);
+      last = now;
+      draw();
+      if (time >= 8) pause();
+      else frame = requestAnimationFrame(tick);
+    }
+
+    el('play').onclick = () => {
+      if (running) { pause(); return; }
+      if (time >= 8) time = 0;
+      running = true;
+      last = performance.now();
+      el('play').textContent = '暫停';
+      frame = requestAnimationFrame(tick);
+    };
+    el('seek').oninput = () => { pause(); time = Number(el('seek').value); draw(); };
+    for (const id of ['policy', 'ground', 'speed', 'lag']) el(id).oninput = reset;
+
+    el('download').onclick = () => {
+      const csv = [
+        'time_s,command_m_s,measured_m_s,source,policy,ground,lag_ms',
+        ...rows.map(r => [r.t.toFixed(2), r.command.toFixed(6), r.measured.toFixed(6), 'synthetic', el('policy').value, el('ground').value, el('lag').value].join(','))
+      ].join('\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `microduck-${el('policy').value}-${el('ground').value}-${el('lag').value}ms.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      el('status').textContent = '✓ 已匯出 161 筆資料（含表頭 162 行），可用 Excel / Python 重算 MAE（1–8 s）。';
+    };
+
+    el('import-csv').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const lines = text.trim().split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) throw new Error('CSV 資料列不足');
+        const head = lines[0].split(',').map(s => s.trim());
+        const iT = head.indexOf('time_s');
+        const iC = head.indexOf('command_m_s');
+        const iM = head.indexOf('measured_m_s');
+        if (iT < 0 || iC < 0 || iM < 0) throw new Error('缺少必要欄位：time_s, command_m_s, measured_m_s');
+        const parsed = lines.slice(1).map(ln => {
+          const cols = ln.split(',');
+          return { t: Number(cols[iT]), command: Number(cols[iC]), measured: Number(cols[iM]) };
+        }).filter(r => Number.isFinite(r.t) && Number.isFinite(r.command) && Number.isFinite(r.measured) && r.t >= 0 && r.t <= 8);
+        if (parsed.length < 2) throw new Error('有效數值資料不足');
+        overlayRows = parsed;
+        const active = parsed.filter(r => r.t >= 1 && r.t <= 8);
+        const mae = active.length ? active.reduce((s, r) => s + Math.abs(r.command - r.measured), 0) / active.length : NaN;
+        el('csv-leg').hidden = false;
+        el('csv-metric-wrap').hidden = false;
+        el('clear-csv').hidden = false;
+        el('csv-metric').textContent = Number.isFinite(mae) ? mae.toFixed(3) + ' m/s' : '--';
+        el('status').textContent = `✓ 已載入 ${file.name}（${parsed.length} 筆）並疊圖比較！`;
+        draw();
+      } catch (err) {
+        el('status').textContent = '⚠️ CSV 匯入失敗：' + err.message;
+      }
+      e.target.value = '';
+    };
+
+    el('clear-csv').onclick = () => {
+      overlayRows = null;
+      el('csv-leg').hidden = true;
+      el('csv-metric-wrap').hidden = true;
+      el('clear-csv').hidden = true;
+      el('status').textContent = '已清除疊圖資料，回到純合成教學示意模式。';
+      draw();
+    };
+
+    reset();
+  })();
+  </script>
+  <script src="../../tech-info.js?v=8" data-lab="microduck_sim2real"></script>
+</body>
+</html>

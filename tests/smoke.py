@@ -67,6 +67,7 @@ STANDALONE_PAGES = [
     ("gemini-live-commander.html", "#btn-barge"),
     ("genie4-world.html", "#btn-world-setup"),
     ("mujoco-workcell.html", "#btn-run"),
+    ("labs/microduck/index.html", "#play"),
     ("robotics-timeline.html", "main"),
     ("gripper-prompt.html", "#btnRun"),
     ("rcx-easter-egg.html", "#rcx-screen"),

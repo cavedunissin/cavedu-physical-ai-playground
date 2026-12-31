@@ -120,6 +120,7 @@
     gemini_live: 'Gemini Live Interactions API (v1beta WebRTC/DataChannel)、Web Speech / Web Audio 與 mode="immediate" 插話急停',
     genie4_world: 'Genie 4 (models/genie-4) Live Interactions world_setup (<42KB 16:9 JPEG)、WASD user_action 與中途文字引導',
     mujoco_workcell: 'UR5e + Robotiq 2F-85 工作站規格、Canvas 2D 雙鏡頭模擬、P0-01～P0-11 獨立物理驗收器與負例注入（引用 coolbeevip/mujoco-skills 與 MuJoCo Menagerie）',
+    microduck_sim2real: '離線 20 Hz、8 秒合成步態回放、策略／地面摩擦／延遲參數掃描、MAE (1–8 s) 速度追蹤評估與 CSV 匯出／疊加比較',
     robotics_timeline: '1954–2026 機器人發展編年史互動時間軸與對應 Lab 傳送門',
     gripper_prompt: 'Three.js 程序建模手臂、雙連桿 IK、Prompt-to-Parameter 參數 diff 與夾取成功指數（概念模擬）',
     rcx_easter_egg: '1999 LEGO Mindstorms RCX 互動模擬器（LCD + NQC 循跡程式 + 蜂鳴器）',
@@ -1038,6 +1039,7 @@
     gemini_live: { title: 'Gemini Live 語音＋視覺指揮官', url: 'gemini-live-commander.html', tag: 'Live Barge-In', todo: '開麥克風口語指揮機械臂搬運，並在移動途中喊「停！」實測 mode="immediate" 毫秒級插話急停。' },
     genie4_world: { title: 'Genie 4 互動世界模擬器', url: 'genie4-world.html', tag: 'Genie 4 World', todo: '上傳一張教室或桌面照片，用 WASD 走進 16:9 互動世界並中途打字改變天氣與障礙物。' },
     mujoco_workcell: { title: 'MuJoCo 智慧工廠分揀工作站 (UR5e × 2F-85)', url: 'mujoco-workcell.html', tag: 'P0 物理驗收', todo: '切換 A/B Skill 組別並注入錯盒、未抬高、掉落與相機斷訊等負例，觀察 P0-01～P0-11 驗收器如何防止假通關。' },
+    microduck_sim2real: { title: 'Microduck｜從行走策略到 Sim-to-Real', url: 'labs/microduck/index.html', tag: 'Sim-to-Real', todo: '切換 baseline / untrained / robust 策略與低摩擦／延遲，觀察 1–8 s MAE 並匯出 CSV 與 Isaac Lab 實測曲線疊加。' },
     robotics_timeline: { title: '機器人發展重要編年史 (1954–2026)', url: 'robotics-timeline.html', tag: '編年史', todo: '從 Unimate、1999 LEGO RCX 到 NVIDIA GR00T，一鍵跳轉對應的互動 Lab。' },
     world_models: { title: 'World Models (V-JEPA 2 × Cosmos)', url: 'world-models.html', tag: '物理世界模型', todo: '拖放障礙物測試 3 條平行宇宙後，到 Gemini Robotics 展示廳看多機規劃。' },
     parallel_rl: { title: '256 隻小鴨 GPU 平行 RL 牆', url: 'parallel-rl.html', tag: '平行強化學習', todo: '到 Pollen MicroDuck 單機模擬器用鍵盤 WASD 親自測試抗干擾恢復！' },
@@ -1080,6 +1082,7 @@
     gemini_live: ['gemini', 'live_vlm', 'genie4_world'],
     genie4_world: ['world_models', 'world', 'gemini_live'],
     mujoco_workcell: ['factory', 'so101', 'simready_pipeline'],
+    microduck_sim2real: ['microduck', 'parallel_rl', 'gap'],
     robotics_timeline: ['jetbot_race', 'so101', 'groot_dual'],
     gripper_prompt: ['so101', 'perception_grasp', 'softgrasp'],
     air: ['thermal', 'wind', 'photo'],
@@ -1108,7 +1111,7 @@
   };
 
   const nextKeys = NEXT_MAP[id] || ['xlerobot', 'gemini', 'world_models'];
-  const prefix = /\/worldforge(\/|$)/.test(location.pathname) ? '../' : '';
+  const prefix = /\/labs\/[^/]+(\/|$)/.test(location.pathname) ? '../../' : (/\/worldforge(\/|$)/.test(location.pathname) ? '../' : '');
   const allOtherKeys = Object.keys(LAB_LINKS).filter(k => k !== id);
   const randomKey = allOtherKeys[Math.floor(Math.random() * allOtherKeys.length)] || 'xlerobot';
 
@@ -1179,6 +1182,7 @@
     gemini_live: { title: 'SO-ARM101 AI 機械手臂 ＋ 廣角語音視覺開發套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '結合雙向語音、1 FPS 視覺串流與緊急插話煞車，打造口語控制的桌面機械臂。' },
     genie4_world: { title: 'Jetson Orin 世界模型與自走車探索套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=ROS2', note: '從單張環境照片建立可操控互動世界，輔助行動機器人環境預演與導航。' },
     mujoco_workcell: { title: 'SO-ARM101 AI 機械手臂實驗 PRO 套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '將本頁 UR5e + 2F-85 的 P0/P1 物理驗收規格延伸至桌面級 SO-101 抓取與視覺定位實作。' },
+    microduck_sim2real: { title: 'NVIDIA Jetson Orin Nano Super & 機器人開發套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=伺服馬達', note: '將雙足步態策略與 Domain Randomization 概念延伸至 Jetson 邊緣運算與實體伺服控制。' },
     robotics_timeline: { title: 'CAVEDU 機器人教育實作套件專區', url: 'https://robotkingdom.com.tw/products/?q=ROS2', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '從經典教育機器人到現代 ROS 2 與 Physical AI 實體開發套件。' },
     arm: { title: 'RK-MeArm / SO-ARM 開源教育機械手臂', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=MeArm', note: '適合課堂入門逆向運動學（IK）與多軸伺服馬達控制的實體手臂。' },
     hand: { title: 'AI 手勢控制機械手臂入門套件', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '用電腦攝影機與 MediaPipe 手勢遙操作真實桌面機械手臂。' },
@@ -1245,6 +1249,7 @@
     gemini_live: { tier: 'hybrid', badge: '🔵 HYBRID · 本機語音體驗 / Gemini Live 1 WebRTC', limit: '免金鑰預設使用瀏覽器原生語音辨識與合成示範插話急停；填入短效 auth_token 或測試金鑰可直連 v1beta Live Interactions WebRTC。' },
     genie4_world: { tier: 'hybrid', badge: '🔵 HYBRID · 本機 2.5D 視差世界 / Genie 4 Paid WebRTC', limit: '免金鑰預設以本機 24fps 視差透視引擎與 Foley 音效模擬 world_setup 與 WASD 探索；真實 models/genie-4 雲端串流需 Paid Tier 權杖。' },
     mujoco_workcell: { tier: 'concept', badge: '🟣 CONCEPT + SPEC · 瀏覽器工作站驗收原型（非原生 MuJoCo 求解器）', limit: '本頁以 Canvas 2D 呈現 UR5e + 2F-85 輸送帶分揀與 P0-01～P0-11 獨立驗收流程；原生 MJCF 物理實測請於本機 Python 執行 mujoco==4.0.0。' },
+    microduck_sim2real: { tier: 'approx', badge: '🟡 SYNTHETIC REPLAY · 離線步態回放 + CSV 疊加', limit: '預設為固定公式產生之 20 Hz 合成步態資料，用於教學比較策略／摩擦／延遲對 MAE 的影響；非即時 Isaac Lab / GPU RL 推論。可匯入實測 CSV 疊加比較。' },
     robotics_timeline: { tier: 'concept', badge: '🟣 CURATED TIMELINE · 機器人發展編年史', limit: '彙整 1954–2026 關鍵機器人與 Physical AI 里程碑，並串連本站對應之互動實驗室。' },
     gripper_prompt: { tier: 'concept', badge: '🟣 CONCEPT SIM · Prompt 改參數檔', limit: '概念模擬：three.js 程序建模手臂＋教學成功指數（長度/摩擦/夾力加權），非真 Isaac Sim、非真物理引擎；真實流程是改 URDF/控制器參數後在模擬器重跑驗證。' },
     rcx_easter_egg: { tier: 'concept', badge: '🟡 SECRET UNLOCKED · 1999 LEGO RCX 紀念彩蛋', limit: '完成 10 個 Lab 探索解鎖之 CAVEDU 1999 起點互動紀念頁。' },
@@ -1323,6 +1328,7 @@
     gemini_live: { stars: 3, time: '10 分鐘', level: '進階整合', path: ['live_vlm', 'gemini', 'gemini_live', 'xlerobot'] },
     genie4_world: { stars: 4, time: '10 分鐘', level: '系統應用', path: ['world', 'world_models', 'genie4_world', 'gemini'] },
     mujoco_workcell: { stars: 4, time: '12 分鐘', level: '物理驗收', path: ['factory', 'mujoco_workcell', 'simready_pipeline', 'so101'] },
+    microduck_sim2real: { stars: 3, time: '25 分鐘', level: '進階整合', path: ['microduck', 'microduck_sim2real', 'gap', 'parallel_rl'] },
     robotics_timeline: { stars: 1, time: '8 分鐘', level: '入門體驗', path: ['robotics_timeline', 'jetbot_race', 'so101', 'groot_dual'] },
     gripper_prompt: { stars: 2, time: '6 分鐘', level: '入門體驗', path: ['gripper_prompt', 'so101', 'perception_grasp', 'leisaac'] },
     air: { stars: 2, time: '8 分鐘', level: '基礎實作', path: ['air', 'thermal', 'wind', 'photo'] },
@@ -1450,6 +1456,7 @@
     gemini_live: { tech: '透過 Live Interactions WebRTC 與 mode="immediate" 事件，在模型仍在說話或手臂移動途中毫秒級中斷並觸發 output.interrupted 安全急停。', code: 'await session.send({ event_type: "input",\n  content: [{ type: "text", text: "停！急停！" }], mode: "immediate" });' },
     genie4_world: { tech: 'Genie 4 要求首筆 world_setup 將 <42KB 的 16:9 reference_image 置於頂層，後續以非重複 key_down/key_up 與 session.complete() 控制生命週期。', code: 'await session.send({ event_type: "world_setup", world_prompt: { text }, reference_image });\nawait session.send({ event_type: "user_action", action: "key_down", input: "key_w" });' },
     mujoco_workcell: { tech: '機器人模擬不可只看畫面宣稱成功：獨立 Evaluator 須以物理狀態驗證雙指接觸力、抬升 ≥75mm 維持 ≥120ms、八角點入盒穩定 ≥300ms 與負例零假通關。', code: 'const ok = (liftMm >= 75 && holdMs >= 120) && (settleMs >= 300 && xyErrMm <= 10)\n  && (maxPenMm <= 2.0) && (drops === 0); // Independent P0 Evaluator' },
+    microduck_sim2real: { tech: 'Sim-to-Real 穩健度可先以 1–8 s 穩態速度追蹤 MAE 量化：加入低摩擦與控制延遲後，未做 Domain Randomization 的策略會明顯放大振盪與落後。', code: 'const mae = rows.slice(20).reduce((s, r) => s + Math.abs(r.meas - r.cmd), 0) / 141;' },
     perception_grasp: { tech: '圖像分類只知道「是什麼」，物件偵測給出 BBox，而實例分割 Mask + PCA 才能算出斜放物體的真實夾取旋轉角。', code: 'const theta = 0.5 * Math.atan2(2 * mu11, mu20 - mu02); // Mask PCA 主軸角' },
     live_vlm: { tech: '以非同步抽幀（Non-blocking Frame Sampling）呼叫邊緣 VLM，讓安全監控與緊急停止 E-STOP 不阻塞主影像串流。', code: 'if (!inflight && now - last > intervalMs) {\n  fetch(ollamaUrl, { method: "POST", body: frameB64 });\n}' },
     vss_agent: { tech: '結合 VLM 時序上下文推論與向量檢索，過濾單幀 CV 因陰影或反光造成的假警報 (False Positive)。', code: 'const hits = timeline.filter(e => cosineSim(queryEmb, e.vlmEmb) > 0.78);' },

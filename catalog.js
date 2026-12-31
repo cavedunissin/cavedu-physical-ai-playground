@@ -498,6 +498,16 @@ const LABS = [
     badge: 'NEW · MuJoCo 4.0'
   },
   {
+    id: 'microduck_sim2real',
+    name: 'Microduck｜從行走策略到 Sim-to-Real',
+    category: '雙足步態策略與 Sim-to-Real',
+    group: 'robotics',
+    tags: ['Microduck', 'Sim-to-Real', 'MAE + CSV'],
+    desc: '免 GPU 離線回放 20 Hz、8 秒合成步態資料，切換 baseline / untrained / robust 策略、地面摩擦與額外延遲，即時比較目標與實測速度曲線、MAE (1–8 s) 與 CSV 匯出／疊加。',
+    href: 'labs/microduck/index.html',
+    badge: 'NEW · Sim-to-Real'
+  },
+  {
     id: 'robotics_timeline',
     name: '機器人發展重要編年史 (1954–2026) 互動時間軸',
     category: '機器人歷史與里程碑',
@@ -580,6 +590,7 @@ const CAVEDU_REFS = {
   gemini_live: ['CAVEDU Gemini 多模態與語音機器人教學', 'https://blog.cavedu.com/?s=Gemini'],
   genie4_world: ['CAVEDU 世界模型與 Physical AI 教學', 'https://blog.cavedu.com/?s=Gemini'],
   mujoco_workcell: ['CAVEDU 智慧工廠與 MuJoCo 物理模擬教學', 'https://blog.cavedu.com/?s=MuJoCo'],
+  microduck_sim2real: ['CAVEDU MicroDuck 與雙足強化學習專題', 'https://blog.cavedu.com/?s=MicroDuck'],
   robotics_timeline: ['CAVEDU 機器人教育起點與里程碑', 'https://blog.cavedu.com/'],
   gripper_prompt: ['SO-101 虛實整合課程', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/']
 };
@@ -637,6 +648,7 @@ const NVIDIA_REFS = {
   gemini_live: ['Google AI Studio — Gemini Live API', 'https://aistudio.google.com/docs/interactions-overview'],
   genie4_world: ['Google AI Studio — Genie 4 Interactive Worlds', 'https://aistudio.google.com/docs/genie'],
   mujoco_workcell: ['coolbeevip/mujoco-skills × MuJoCo Menagerie (UR5e + 2F-85)', 'https://github.com/coolbeevip/mujoco-skills'],
+  microduck_sim2real: ['Pollen Robotics Microduck × Isaac Lab (train-a-microduck)', 'https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/train_microduck.html'],
   robotics_timeline: ['NVIDIA Physical AI Overview', 'https://www.nvidia.com/en-us/ai/cosmos/'],
   gripper_prompt: ['Isaac Sim 機械手臂 URDF 至抓取搬運', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html']
 };
@@ -1826,6 +1838,22 @@ function thumbnail(c, id, t = 0) {
     const armX = 148 + Math.sin(phase) * 32;
     x.beginPath(); x.moveTo(156, 122); x.lineTo(156, 72); x.lineTo(armX, 62); x.stroke();
     x.fillStyle = '#4ade80'; x.font = '10px monospace'; x.fillText('MUJOCO 4.0 · UR5e P0 GATES', 20, 24);
+  } else if (id === 'microduck_sim2real') {
+    // Dashed command velocity vs solid measured curve + gait dots
+    x.strokeStyle = '#38bdf8'; x.lineWidth = 2; x.setLineDash([6, 4]);
+    x.beginPath(); x.moveTo(28, 66); x.lineTo(292, 66); x.stroke();
+    x.setLineDash([]);
+    x.strokeStyle = '#fb923c'; x.lineWidth = 2.6;
+    x.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const px = 28 + (i / 32) * 264;
+      const t = i / 32;
+      const py = 112 - 46 * (1 - Math.exp(-t * 4.2)) + Math.sin(t * 14 + phase) * 5;
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.stroke();
+    x.fillStyle = '#fde047'; x.beginPath(); x.arc(70, 96, 7, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#a9ec70'; x.font = '10px monospace'; x.fillText('MICRODUCK · SIM-TO-REAL MAE', 20, 24);
   } else if (id === 'robotics_timeline') {
     // 1954 -> 1999 RCX -> 2026 Physical AI timeline
     x.strokeStyle = '#38bdf8'; x.lineWidth = 2.5;

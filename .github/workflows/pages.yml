@@ -26,6 +26,7 @@ jobs:
           if [ -d models ]; then cp -r models public/; fi
           if [ -d thumbs ]; then cp -r thumbs public/; fi
           if [ -d assets ]; then cp -r assets public/; fi
+          if [ -d labs ]; then cp -r labs public/; fi
           cp -r worldforge public/
           touch public/.nojekyll
       - uses: actions/upload-pages-artifact@v4
