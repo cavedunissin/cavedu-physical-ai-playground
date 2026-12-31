@@ -294,12 +294,16 @@ function config() {
       slider('target', '目標高度（m）', 1, 8, 0.5, 5);
       slider('mass', '質量倍率', 0.5, 3, 0.1, 1.6);
       action('施加擾動', () => {
+        if (id === 'gap' && (s.gapSteps >= 1440 || s.gapSealed)) {
+          return;
+        }
         s.v += 3;
         s.v2 -= 3;
         s.gapPerturbCount = (s.gapPerturbCount || 0) + 1;
         s.gapLastPerturbMass = p.mass;
         s.gapLastPerturbT = (s.gapSteps || 0) / 120;
         s.gapPerturbStep = s.gapSteps || 0;
+        s.gapPerturbPending = true;
       });
       note('固定步長 1/120 s（12 秒 = 1440 步）垂直質點數值模擬，含 PD 回饋、推力上限 0–35 與空氣阻力。');
       if (id === 'gap') {
@@ -333,32 +337,35 @@ function config() {
           get metrics() { return { ...metrics }; },
           get simTime() { return (s.gapSteps || 0) / 120; },
           get steps() { return s.gapSteps || 0; },
-          get perturbCount() { return s.gapPerturbCount || 0; },
+          get perturbCount() { return s.gapPerturbVerified || 0; },
           get perturbMass() { return s.gapLastPerturbMass ?? null; },
           get envDiff() { return Math.abs(s.z - s.z2); },
           get dragA() { return 0.25; },
-          get dragB() { return (p.dragMode || 'offset') === 'equal' ? 0.25 : 1.0; },
+          get dragB() { return ((s.gapSealedParams?.dragMode || p.dragMode || 'offset') === 'equal') ? 0.25 : 1.0; },
           get settled() { return (s.gapSteps || 0) >= 300; },
+          get sealed() { return Boolean(s.gapSealed); },
           buildExport() {
-            const dragB = (p.dragMode || 'offset') === 'equal' ? 0.25 : 1.0;
+            const sp = s.gapSealedParams || p;
+            const dm = sp.dragMode || 'offset';
+            const dragB = dm === 'equal' ? 0.25 : 1.0;
             return {
               schema: 'cavedu.gap.v1',
-              build: '2026.12.24',
-              mode: p.dragMode || 'offset',
+              build: '2026.12.31',
+              mode: dm,
               dt: 1 / 120,
               steps: s.gapSteps || 0,
-              kp: p.kp,
-              kd: p.kd,
-              target: p.target,
+              kp: sp.kp,
+              kd: sp.kd,
+              target: sp.target,
               dragA: 0.25,
               dragB,
-              mass: p.mass,
+              mass: sp.mass,
               perturbStep: s.gapPerturbStep ?? null,
               zA: Number(s.z.toFixed(4)),
               zB: Number(s.z2.toFixed(4)),
-              targetMinusB: Number((p.target - s.z2).toFixed(4)),
+              targetMinusB: Number((sp.target - s.z2).toFixed(4)),
               envDiff: Number(Math.abs(s.z - s.z2).toFixed(4)),
-              prediction: p.prediction || '',
+              prediction: sp.prediction || '',
               stopReason: s.gapStopReason || ((s.gapSteps || 0) >= 1440 ? 'finished_12s' : 'in_progress')
             };
           }
@@ -2491,12 +2498,18 @@ function tick(dt) {
           [s.z2, s.v2] = integrate(s.z2, s.v2, p.mass, dragB, FIXED_DT);
           s.gapSteps++;
           s.gapAccum -= FIXED_DT;
+          if (s.gapPerturbPending) {
+            s.gapPerturbPending = false;
+            s.gapPerturbVerified = (s.gapPerturbVerified || 0) + 1;
+          }
           if (s.gapSteps % 12 === 0) {
             s.history.push([s.z, s.z2]);
             if (s.history.length > 240) s.history.shift();
           }
         }
-        if (s.gapSteps >= 1440 && running) {
+        if (s.gapSteps >= 1440 && !s.gapSealed) {
+          s.gapSealed = true;
+          s.gapSealedParams = { kp: p.kp, kd: p.kd, target: p.target, mass: p.mass, dragMode: p.dragMode || 'offset', prediction: p.prediction || '' };
           s.gapStopReason = 'finished_12s';
           running = false;
           updateHudState();

@@ -43,6 +43,9 @@
     return gapStableSteps(gs) >= GAP_STABLE_STEPS;
   }
 
+  const fleetState = { paramTouched: false };
+  document.getElementById('params')?.addEventListener('input', () => { fleetState.paramTouched = true; }, { passive: true });
+
   const MISSIONS = {
     arm: [
       { title: '關卡 1｜初次抓取定位', desc: '調整連桿長度讓末端精準碰觸目標點，完成第 1 次目標切換。', check: (m) => m['到達次數'] >= 1 },
@@ -86,7 +89,7 @@
     ],
     fleet: [
       { title: '關卡 1｜多機無死鎖通行', desc: '調整避讓半徑讓至少 4 台機器人順利完成目標交會。', check: (m) => m['完成目標'] >= 4 },
-      { title: '關卡 2｜高密度交通壓力測試', desc: '增加機器人數量至 8 台以上，觀察局部避讓半徑過大造成的壅塞。', check: (m, p) => p[0] >= 8 },
+      { title: '關卡 2｜高密度交通壓力測試', desc: '主動調整機器人數量至 8 台以上，觀察局部避讓半徑過大造成的壅塞。', check: (m, p) => fleetState.paramTouched && p[0] >= 8 },
       { title: '關卡 3｜最佳吞吐量調參', desc: '微調速度與避讓半徑取得平衡，累積完成 12 個以上導航目標。', check: (m) => m['完成目標'] >= 12 }
     ],
     factory: [
@@ -218,11 +221,11 @@
   function parseMetricsAndParams() {
     const m = {};
     document.querySelectorAll('#metrics .metric').forEach(row => {
-      const spans = row.querySelectorAll('span, strong');
+      const spans = row.querySelectorAll('span, strong, b');
       if (spans.length >= 2) {
         const key = spans[0].textContent.trim();
         const raw = spans[spans.length - 1].textContent.trim();
-        const num = parseFloat(raw.replace(/[^\d.-]/g, ''));
+        const num = parseFloat(raw.replace(/,/g, '').replace(/[^\d.-]/g, ''));
         if (!Number.isNaN(num)) m[key] = num;
         if (key === '狀態') m['狀態數值'] = raw.includes('穩定') ? 1 : 0;
       }
