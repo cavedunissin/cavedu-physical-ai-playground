@@ -6,7 +6,10 @@
   <title>Microduck｜從行走策略到 Sim-to-Real | CAVEDU Physical AI</title>
   <link rel="stylesheet" href="../../style.css?v=4">
   <style>
-    .md-wrap { max-width:1100px; margin:0 auto; padding:20px 18px 40px; }
+    header { flex-wrap:wrap; gap:10px; }
+    header nav { flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+    .md-banner { padding:18px 20px; border-radius:14px; background:linear-gradient(135deg, rgba(16,36,45,.95), rgba(11,22,28,.95)); border:1px solid rgba(56,189,248,.28); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
+    .md-wrap { max-width:1100px; margin:0 auto; padding:20px 18px 40px; overflow-x:hidden; }
     .md-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px; margin:14px 0; }
     .md-card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
     .md-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:14px; align-items:end; }
@@ -74,13 +77,19 @@
   </header>
 
   <main class="md-wrap">
-    <div>
-      <span class="md-badge-syn">🟡 SYNTHETIC TRACE · 20 Hz 離線合成教學示意（非真實 PPO 權重 / 支援匯入實測 CSV 對照）</span>
-      <h1 style="margin:4px 0 8px">Microduck｜從行走策略到 Sim-to-Real</h1>
-      <p style="margin:0;color:var(--muted);max-width:820px;line-height:1.65">
-        調整<strong>策略</strong>、<strong>地面摩擦</strong>與<strong>額外控制延遲</strong>，即時對照雙足小鴨的 8 秒速度追蹤曲線（20 Hz、161 筆資料）與 <strong>MAE（1–8 s）</strong>，並可匯出 CSV 或疊加你自己的 Isaac Lab / 實機量測資料進行單變因排查。
-      </p>
-    </div>
+    <section class="md-banner">
+      <div style="flex:1;min-width:260px">
+        <span class="md-badge-syn">🟡 SYNTHETIC TRACE · 20 Hz 離線合成教學示意（非真實 PPO 權重 / 支援匯入實測 CSV 對照）</span>
+        <h1 style="margin:4px 0 8px">Microduck｜從行走策略到 Sim-to-Real</h1>
+        <p style="margin:0;color:var(--muted);max-width:740px;line-height:1.6">
+          調整<strong>策略</strong>、<strong>地面摩擦</strong>、<strong>延遲</strong>與<strong>重力</strong>，即時對照雙足小鴨的 8 秒速度追蹤曲線與 <strong>MAE（1–8 s）</strong>，支援 8-Lab 路線、A/B/C/D 實驗矩陣、外力推擠與 CSV / 實機影片同步比較。
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn secondary" href="../../microduck.html">3D 踢球模擬器 ↗</a>
+        <a class="btn ghost" href="../../index.html#labs">全部實驗 ↗</a>
+      </div>
+    </section>
 
     <section class="md-card md-controls" style="margin-top:16px" aria-label="模擬條件控制">
       <label for="policy">策略（Policy）
