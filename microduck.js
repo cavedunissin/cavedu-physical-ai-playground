@@ -1001,7 +1001,33 @@ const PART_PALETTE = [
 ];
 const semanticMatCache = new Map();
 const partMatCache = new Map();
-const depthOverrideMat = new THREE.MeshDepthMaterial();
+// Custom linear-depth shader: MeshDepthMaterial maps the nonlinear depth
+// buffer, and with camera near=0.01 everything past ~0.3 m saturates to
+// black. Linear view-space depth normalised to the current camera distance
+// (uniforms updated per frame) keeps near=bright / far=dark readable.
+const depthOverrideMat = new THREE.ShaderMaterial({
+  uniforms: { uNear: { value: 0.35 }, uFar: { value: 1.8 } },
+  vertexShader: `
+    varying float vViewZ;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vViewZ = -mv.z;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform float uNear;
+    uniform float uFar;
+    varying float vViewZ;
+    void main() {
+      float t = clamp((vViewZ - uNear) / max(uFar - uNear, 0.001), 0.0, 1.0);
+      float b = pow(1.0 - t, 1.35);
+      vec3 farCol = vec3(0.02, 0.05, 0.12);
+      vec3 midCol = vec3(0.10, 0.45, 0.85);
+      vec3 nearCol = vec3(1.0, 0.98, 0.90);
+      vec3 col = b < 0.5 ? mix(farCol, midCol, b * 2.0) : mix(midCol, nearCol, (b - 0.5) * 2.0);
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
 const segLegendEl = $('seg-legend');
 
 function getSemanticMat(cls) {
@@ -1617,7 +1643,9 @@ function animate(now) {
     // head_yaw (+) turns left, head_roll (+) tilts top of head left.
     let neckP = 0.08;
     let headP = degToRad(state.headPitchDeg) - pelvisPitch * 0.5;
-    let headY = degToRad(state.headYawDeg) + clamp(cmdWz * 0.28, -0.45, 0.45);
+    // Slider sign negated (2027-01-01 David: 偏航方向反了) so dragging the
+    // slider right turns the head the way the user expects on screen.
+    let headY = -degToRad(state.headYawDeg) + clamp(cmdWz * 0.28, -0.45, 0.45);
     let headR = -pelvisRoll * 0.7;
     let jawOpen = 0;
 
@@ -1677,7 +1705,7 @@ function animate(now) {
   if (state.camMode === 'head') {
     state.camAnim = null;
     const headPitchRad = (state.headPitchDeg * Math.PI) / 180;
-    const headYawRad = (state.headYawDeg * Math.PI) / 180;
+    const headYawRad = -(state.headYawDeg * Math.PI) / 180; // match negated slider sign above
     const totalYaw = state.yaw + headYawRad;
     const eyeY = NOMINAL_TRUNK_Y - crouchM + 0.145;
     // Duck-eye view must look DOWN at the ground ahead: the ball sits 46 deg
@@ -1721,6 +1749,13 @@ function animate(now) {
   }
 
   orbit.update();
+  if (state.visionMode === 'depth') {
+    // Normalise depth range around the current camera distance so the duck
+    // stays mid-bright whether zoomed in or out (near bright, far dark).
+    const dist = camera.position.distanceTo(orbit.target);
+    depthOverrideMat.uniforms.uNear.value = Math.max(0.05, dist * 0.45);
+    depthOverrideMat.uniforms.uFar.value = dist * 2.1;
+  }
   renderer.render(scene, camera);
 
   // FPS & throttled HUD telemetry updates (~15 Hz)
