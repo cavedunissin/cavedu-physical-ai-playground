@@ -269,7 +269,7 @@ function ellipsePoints(a, b, y = 0.012) {
   for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2; pts.push(new THREE.Vector3(Math.sin(t) * b, y, Math.cos(t) * a)); }
   return pts;
 }
-function labelSprite(text, color, w = 0.2) {
+function labelSprite(text, color, w = 0.13) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const x = c.getContext('2d'); x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillStyle = 'rgba(0,0,0,0.7)'; x.fillRect(8, 6, 240, 52);
@@ -278,38 +278,82 @@ function labelSprite(text, color, w = 0.2) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
   sp.center.set(0.5, 0.5); sp.scale.set(w, w / 4, 1); sp.renderOrder = 1000; colliderGroup.add(sp); return sp;
 }
-// Duck: ellipse ring raised to body height (trunk ~0.12m) + vertical
-// ellipse planes + posts, so it reads as a 3D body collider, not the
-// ground CoM ellipse. Group follows duck pos/yaw in syncColliders.
+// Duck: tight per-part oriented bounding boxes built dynamically from the real
+// loaded MJCF bodies (head, neck, trunk, legs, feet) + thin XZ ground contact
+// footprint showing the inflation-adjusted push radius.
 const duckColliderGroup = new THREE.Group(); colliderGroup.add(duckColliderGroup);
-colliderLine(ellipsePoints(DUCK_A, DUCK_B, 0.15), 0xa9ec70, duckColliderGroup);
-{ const ell = wireMesh(new THREE.SphereGeometry(1, 16, 12), 0xa9ec70, duckColliderGroup);
-  ell.scale.set(DUCK_B, 0.145, DUCK_A); ell.position.y = 0.15; }
-colliderLine(ellipsePoints(DUCK_A, DUCK_B, 0.012), 0xa9ec70, duckColliderGroup);
-{ // vertical planes: forward (Z-Y) and lateral (X-Y) ellipses around body
-  const fwd = [], lat = [], posts = [];
-  for (let i = 0; i < 64; i++) { const t = i / 64 * Math.PI * 2;
-    fwd.push(new THREE.Vector3(0, 0.15 + Math.sin(t) * 0.145, Math.cos(t) * DUCK_A));
-    lat.push(new THREE.Vector3(Math.cos(t) * DUCK_B, 0.15 + Math.sin(t) * 0.145, 0)); }
-  colliderLine(fwd, 0xa9ec70, duckColliderGroup);
-  colliderLine(lat, 0xa9ec70, duckColliderGroup);
-  for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2;
-    posts.push(new THREE.Vector3(Math.sin(t) * DUCK_B, 0.012, Math.cos(t) * DUCK_A),
-               new THREE.Vector3(Math.sin(t) * DUCK_B, 0.15, Math.cos(t) * DUCK_A)); }
-  colliderSegments(posts, 0xa9ec70, duckColliderGroup);
+const duckFootprintLine = colliderLine(ellipsePoints(DUCK_A, DUCK_B, 0.008), 0x38bdf8, duckColliderGroup);
+duckFootprintLine.material.opacity = 0.72;
+const duckPartBoxes = []; // { body, localBox, mesh }
+const partBoxLineMat = new THREE.LineBasicMaterial({ color: 0xa9ec70, depthTest: false, transparent: true, opacity: 0.92 });
+const partBoxFillMat = new THREE.MeshBasicMaterial({ color: 0xa9ec70, transparent: true, opacity: 0.08, depthWrite: false });
+const _tmpBox = new THREE.Box3();
+const _tmpMat = new THREE.Matrix4();
+const _tmpPos = new THREE.Vector3();
+const _tmpQuat = new THREE.Quaternion();
+const _tmpScale = new THREE.Vector3();
+const _tmpSize = new THREE.Vector3();
+const _tmpCenter = new THREE.Vector3();
+const _tmpOffset = new THREE.Vector3();
+const _invBody = new THREE.Matrix4();
+
+function buildDuckPartColliders(rig) {
+  while (duckPartBoxes.length) {
+    const item = duckPartBoxes.pop();
+    colliderGroup.remove(item.group);
+    item.edges.dispose();
+    item.boxGeo.dispose();
+  }
+  if (!rig || !rig.bodies) return;
+  rig.placer.updateWorldMatrix(true, true);
+  // Group tight AABBs around each MJCF body that actually owns meshes
+  for (const [, body] of rig.bodies) {
+    const ownMeshes = body.children.filter(c => c.isMesh && c.geometry);
+    if (!ownMeshes.length) continue;
+    _invBody.copy(body.matrixWorld).invert();
+    _tmpBox.makeEmpty();
+    for (const m of ownMeshes) {
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      if (!m.geometry.boundingBox) continue;
+      _tmpMat.multiplyMatrices(_invBody, m.matrixWorld);
+      const b = m.geometry.boundingBox.clone().applyMatrix4(_tmpMat);
+      _tmpBox.union(b);
+    }
+    if (_tmpBox.isEmpty()) continue;
+    _tmpBox.getSize(_tmpSize);
+    _tmpBox.getCenter(_tmpCenter);
+    if (_tmpSize.x < 0.008 && _tmpSize.y < 0.008 && _tmpSize.z < 0.008) continue;
+
+    const g = new THREE.Group();
+    const boxGeo = new THREE.BoxGeometry(
+      Math.max(0.012, _tmpSize.x + 0.003),
+      Math.max(0.012, _tmpSize.y + 0.003),
+      Math.max(0.012, _tmpSize.z + 0.003)
+    );
+    const edges = new THREE.EdgesGeometry(boxGeo);
+    const line = new THREE.LineSegments(edges, partBoxLineMat);
+    line.renderOrder = 999;
+    const fill = new THREE.Mesh(boxGeo, partBoxFillMat);
+    fill.renderOrder = 996;
+    g.add(fill);
+    g.add(line);
+    colliderGroup.add(g);
+    duckPartBoxes.push({ body, center: _tmpCenter.clone(), group: g, edges, boxGeo });
+  }
 }
-const duckColliderLabel = labelSprite('DUCK', '#a9ec70');
+
+const duckColliderLabel = labelSprite('DUCK', '#a9ec70', 0.13);
 // Ball: 3D sphere wireframe (not just a ground ring, which props occlude)
 const ballColliderGroup = new THREE.Group(); colliderGroup.add(ballColliderGroup);
 colliderLine(ellipsePoints(BALL_R, BALL_R), 0xef4444, ballColliderGroup);
 wireMesh(new THREE.SphereGeometry(BALL_R * 1.03, 12, 8), 0xef4444, ballColliderGroup)
   .position.y = BALL_R;
-const ballColliderLabel = labelSprite('BALL', '#ef4444');
+const ballColliderLabel = labelSprite('BALL', '#ef4444', 0.12);
 const coneColliderGroups = [], coneColliderLabels = [];
 const arenaColliderLine = colliderLine([
   new THREE.Vector3(-1.6, 0.012, -1.6), new THREE.Vector3(1.6, 0.012, -1.6),
   new THREE.Vector3(1.6, 0.012, 1.6), new THREE.Vector3(-1.6, 0.012, 1.6)], 0x38bdf8);
-const arenaColliderLabel = labelSprite('WALL ±1.6m', '#38bdf8', 0.34);
+const arenaColliderLabel = labelSprite('WALL ±1.6m', '#38bdf8', 0.28);
 arenaColliderLabel.position.set(0, 0.08, -1.6);
 function syncColliders() {
   if (!colliderGroup.visible) return;
@@ -317,15 +361,27 @@ function syncColliders() {
   duckColliderGroup.position.set(state.posX + fx * DUCK_C, 0, state.posZ + fz * DUCK_C);
   duckColliderGroup.rotation.y = state.yaw;
   duckColliderGroup.scale.set((DUCK_B + inflation) / DUCK_B, 1, (DUCK_A + inflation) / DUCK_A);
+  // Keep every articulated limb bounding box locked onto its live world transform
+  if (duckRig && duckPartBoxes.length) {
+    duckRig.placer.updateWorldMatrix(true, true);
+    for (const item of duckPartBoxes) {
+      item.body.matrixWorld.decompose(_tmpPos, _tmpQuat, _tmpScale);
+      _tmpOffset.copy(item.center).multiply(_tmpScale).applyQuaternion(_tmpQuat);
+      item.group.position.copy(_tmpPos).add(_tmpOffset);
+      item.group.quaternion.copy(_tmpQuat);
+      const pad = 1 + inflation * 1.6;
+      item.group.scale.set(pad, pad, pad);
+    }
+  }
   ballColliderGroup.scale.setScalar((BALL_R + inflation) / BALL_R);
   coneColliderGroups.forEach(g => g.scale.set((CONE_R + inflation) / CONE_R, 1 + inflation / 0.185, (CONE_R + inflation) / CONE_R));
   arenaColliderLine.scale.set((1.6 - inflation) / 1.6, 1, (1.6 - inflation) / 1.6);
-  duckColliderLabel.position.set(state.posX + fx * DUCK_C, 0.36, state.posZ + fz * DUCK_C);
+  duckColliderLabel.position.set(state.posX + fx * DUCK_C, 0.31, state.posZ + fz * DUCK_C);
   ballColliderGroup.position.set(ballState.x, 0, ballState.z);
-  ballColliderLabel.position.set(ballState.x, 0.19, ballState.z);
+  ballColliderLabel.position.set(ballState.x, 0.16, ballState.z);
   coneStates.forEach((c, i) => {
     coneColliderGroups[i].position.set(c.x, 0, c.z);
-    coneColliderLabels[i].position.set(c.x, 0.27, c.z);
+    coneColliderLabels[i].position.set(c.x, 0.24, c.z);
   });
 }
 const coneStates = [
@@ -617,6 +673,7 @@ async function loadOfficialMicroDuck() {
     modelHolder.add(placer);
     duckRig = rig;
     rigLoaded = true;
+    buildDuckPartColliders(rig);
     if (state.visionMode !== 'rgb') {
       applyVisionMode(state.visionMode);
     }
