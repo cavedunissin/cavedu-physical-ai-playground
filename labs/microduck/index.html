@@ -8,10 +8,16 @@
   <style>
     header { flex-wrap:wrap; gap:10px; }
     header nav { flex-wrap:wrap; gap:8px; justify-content:flex-end; }
-    .md-banner { padding:18px 20px; border-radius:14px; background:linear-gradient(135deg, rgba(16,36,45,.95), rgba(11,22,28,.95)); border:1px solid rgba(56,189,248,.28); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; }
-    .md-wrap { max-width:1100px; margin:0 auto; padding:20px 18px 40px; overflow-x:hidden; }
-    .md-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px; margin:14px 0; }
-    .md-card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
+    .md-wrap { max-width:1320px; margin:0 auto; padding:12px 16px 32px; overflow-x:hidden; }
+    .md-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; margin:10px 0; }
+    .md-card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+    .md-banner { padding:12px 16px; border-radius:12px; background:linear-gradient(135deg, rgba(16,36,45,.95), rgba(11,22,28,.95)); border:1px solid rgba(56,189,248,.28); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .md-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; padding:5px; border-radius:12px; background:rgba(8,14,22,.6); border:1px solid var(--line); }
+    .md-tab { padding:7px 14px; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--muted); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+    .md-tab:hover { color:var(--fg); background:rgba(255,255,255,.05); }
+    .md-tab.is-active { color:#0b161c; background:#a9ec70; }
+    .md-tabpanel { margin-top:10px; }
+    .md-tabpanel[hidden] { display:none !important; }
     .md-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:14px; align-items:end; }
     .md-controls label { display:block; font-size:13px; color:var(--fg); }
     .md-controls select { width:100%; margin-top:5px; padding:8px 10px; border-radius:8px; background:var(--bg-elevated); color:var(--fg); border:1px solid var(--line-strong); font:inherit; font-size:13.5px; }
@@ -19,7 +25,7 @@
     .md-out { font-family:var(--font-mono); color:var(--cyan); font-weight:700; float:right; }
     .md-canvas-box { background:#0c1720; border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:8px; }
     .md-canvas-box canvas { width:100%; height:auto; display:block; }
-    .md-3d-box { position:relative; background:radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:8px; height:290px; }
+    .md-3d-box { position:relative; background:radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:6px; height:250px; }
     .md-3d-box canvas { width:100% !important; height:100% !important; display:block; cursor:grab; }
     .md-3d-box canvas:active { cursor:grabbing; }
     .md-3d-hud { position:absolute; left:10px; top:10px; padding:3px 9px; border-radius:999px; font-family:var(--font-mono); font-size:11px; color:#e6f0f8; background:rgba(8,14,22,.76); border:1px solid rgba(148,184,209,.25); pointer-events:none; }
@@ -79,269 +85,91 @@
   <main class="md-wrap">
     <section class="md-banner">
       <div style="flex:1;min-width:260px">
-        <span class="md-badge-syn">🟡 SYNTHETIC TRACE · 20 Hz 離線合成教學示意（非真實 PPO 權重 / 支援匯入實測 CSV 對照）</span>
-        <h1 style="margin:4px 0 8px">Microduck｜從行走策略到 Sim-to-Real</h1>
-        <p style="margin:0;color:var(--muted);max-width:740px;line-height:1.6">
-          調整<strong>策略</strong>、<strong>地面摩擦</strong>、<strong>延遲</strong>與<strong>重力</strong>，即時對照雙足小鴨的 8 秒速度追蹤曲線與 <strong>MAE（1–8 s）</strong>，支援 8-Lab 路線、A/B/C/D 實驗矩陣、外力推擠與 CSV / 實機影片同步比較。
+        <span class="md-badge-syn" style="margin-bottom:4px">🟡 SYNTHETIC TRACE · 20 Hz 離線合成教學示意（非真實 PPO 權重 / 支援 CSV 疊圖）</span>
+        <h1 style="margin:2px 0 4px;font-size:22px">Microduck｜從行走策略到 Sim-to-Real</h1>
+        <p style="margin:0;color:var(--muted);font-size:13px;line-height:1.45">
+          切換策略、摩擦、延遲與重力，即時對照原廠 3D 小鴨步態、8 秒速度追蹤曲線與 <strong>MAE（1–8 s）</strong>。
         </p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" id="run-through">⚡ 一鍵導覽實測 (Run Through)</button>
         <a class="btn secondary" href="../../microduck.html">3D 踢球模擬器 ↗</a>
         <a class="btn ghost" href="../../index.html#labs">全部實驗 ↗</a>
       </div>
     </section>
 
-    <section class="md-card md-controls" style="margin-top:16px" aria-label="模擬條件控制">
-      <label for="policy">策略（Policy）
-        <select id="policy">
-          <option value="baseline" selected>平地訓練後 (baseline)</option>
-          <option value="untrained">訓練前 (untrained)</option>
-          <option value="robust">隨機化訓練後 (robust)</option>
-        </select>
-      </label>
-      <label for="ground">地面條件（Ground）
-        <select id="ground">
-          <option value="normal" selected>一般地面 (normal)</option>
-          <option value="low">低摩擦 (low)</option>
-        </select>
-      </label>
-      <label for="speed">目標速度 <output id="speedLabel" class="md-out">0.25 m/s</output>
-        <input id="speed" type="range" min="0.10" max="0.40" step="0.05" value="0.25">
-      </label>
-      <label for="lag">額外控制延遲 <output id="lagLabel" class="md-out">0 ms</output>
-        <input id="lag" type="range" min="0" max="400" step="50" value="0">
-      </label>
-      <label for="gravity">重力倍率 <output id="gravityLabel" class="md-out">1.00 g</output>
-        <input id="gravity" type="range" min="0.50" max="1.50" step="0.10" value="1.00">
-      </label>
-    </section>
-
-    <section class="md-card" style="margin-top:12px;padding:12px 16px" aria-label="Sim-to-Real Gap 儀表板">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:center">
-        <div>
-          <span style="font-size:11.5px;color:var(--muted);font-family:var(--font-mono)">基準 Sim MAE（組別 A）</span><br>
-          <strong id="gap-sim" style="font-size:20px;font-family:var(--font-mono);color:#8ad9f6">-- m/s</strong>
-        </div>
-        <div>
-          <span style="font-size:11.5px;color:var(--muted);font-family:var(--font-mono)">目前條件 MAE</span><br>
-          <strong id="gap-cur" style="font-size:20px;font-family:var(--font-mono);color:#ffb570">-- m/s</strong>
-        </div>
-        <div>
-          <span style="font-size:11.5px;color:var(--muted);font-family:var(--font-mono)">Sim-to-Real Gap (Δ)</span><br>
-          <strong id="gap-delta" style="font-size:20px;font-family:var(--font-mono);color:#a9ec70">-- m/s</strong>
-        </div>
-        <div style="text-align:right">
-          <button type="button" id="push-btn" class="secondary" style="border-color:rgba(245,158,11,.55);color:#fcd34d;background:rgba(245,158,11,.14);font-weight:700">💨 外力側向推擠測試</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="md-card" style="margin-top:14px">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
-        <h2 style="margin:0;font-size:16.5px">🧪 實驗組 A / B / C / D 對照矩陣（點任一列直接套用條件）</h2>
-        <span style="font-size:11.5px;color:var(--muted);font-family:var(--font-mono)">本頁以離線合成模型近似馬達響應與延遲；真實 PPO 訓練請見原廠 Isaac Lab 文件</span>
-      </div>
-      <div style="overflow-x:auto">
-        <table class="md-ab-table" id="ab-table">
-          <thead>
-            <tr>
-              <th>組別</th>
-              <th>訓練條件</th>
-              <th>對應參數（策略 / 地面 / 延遲）</th>
-              <th>研究問題</th>
-              <th style="text-align:right">MAE (1–8 s)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="md-ab-row" data-ab="A">
-              <td><span class="md-ab-tag">A</span></td>
-              <td><strong>基本物理環境</strong></td>
-              <td style="font-family:var(--font-mono);font-size:12px">baseline / normal / 0 ms</td>
-              <td>模擬能走，實機也能走嗎？</td>
-              <td style="text-align:right;font-family:var(--font-mono);font-weight:700;color:#fde047" data-ab-mae="A">--</td>
-            </tr>
-            <tr class="md-ab-row" data-ab="B">
-              <td><span class="md-ab-tag">B</span></td>
-              <td><strong>加入 Domain Randomization</strong></td>
-              <td style="font-family:var(--font-mono);font-size:12px">robust / low / 0 ms</td>
-              <td>能否改善環境適應能力？</td>
-              <td style="text-align:right;font-family:var(--font-mono);font-weight:700;color:#fde047" data-ab-mae="B">--</td>
-            </tr>
-            <tr class="md-ab-row" data-ab="C">
-              <td><span class="md-ab-tag">C</span></td>
-              <td><strong>加入真實馬達動態模型</strong><br><span style="font-size:11px;color:var(--muted)">（本頁以 150 ms 響應滯後近似）</span></td>
-              <td style="font-family:var(--font-mono);font-size:12px">baseline / low / 150 ms</td>
-              <td>能否降低關節控制誤差？</td>
-              <td style="text-align:right;font-family:var(--font-mono);font-weight:700;color:#fde047" data-ab-mae="C">--</td>
-            </tr>
-            <tr class="md-ab-row" data-ab="D">
-              <td><span class="md-ab-tag">D</span></td>
-              <td><strong>隨機化＋馬達模型＋延遲</strong></td>
-              <td style="font-family:var(--font-mono);font-size:12px">robust / low / 250 ms</td>
-              <td>能否提升實機行走穩定性？</td>
-              <td style="text-align:right;font-family:var(--font-mono);font-weight:700;color:#fde047" data-ab-mae="D">--</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="md-card" style="margin-top:14px">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
-        <h2 style="margin:0;font-size:16.5px">🗺️ Microduck 8-Lab 完整學習路線（點擊切換示範或跳轉對應實驗）</h2>
-        <span style="font-size:11.5px;color:var(--muted)">瀏覽器教學預覽版 × 原廠 3D 模型</span>
-      </div>
-      <div class="md-road" id="roadmap-grid">
-        <button type="button" class="md-road-item" data-lab="01">
-          <span class="md-road-num">LAB 01 · 本頁 / 3D</span>
-          <span class="md-road-title">Hello Microduck</span>
-          <span class="md-road-desc">載入原廠 microduck.glb、觀察 14 軸關節連動</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="02">
-          <span class="md-road-num">LAB 02 · 3D 物理</span>
-          <span class="md-road-title">Newton Physics</span>
-          <span class="md-road-desc">重力、碰撞、摩擦力、馬達模擬（串接 3D 踢球推錐）</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="03">
-          <span class="md-road-num">LAB 03 · 平衡示意</span>
-          <span class="md-road-title">Learning to Stand</span>
-          <span class="md-road-desc">對照未訓練 (untrained) 晃動與 PPO 平衡概念</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="04">
-          <span class="md-road-num">LAB 04 · 本頁示範</span>
-          <span class="md-road-title">Learning to Walk</span>
-          <span class="md-road-desc">切換平地訓練後 (baseline) 雙足穩定步態回放</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="05">
-          <span class="md-road-num">LAB 05 · 速度控制</span>
-          <span class="md-road-title">Command Following</span>
-          <span class="md-road-desc">調整目標速度 0.10–0.40 m/s（前進/轉彎見 3D 版）</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="06">
-          <span class="md-road-num">LAB 06 · 抗干擾</span>
-          <span class="md-road-title">Robust Locomotion</span>
-          <span class="md-road-desc">低摩擦地面＋robust 策略（外力推擠見 3D 版）</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="07">
-          <span class="md-road-num">LAB 07 · A–D 對照</span>
-          <span class="md-road-title">Sim-to-Real</span>
-          <span class="md-road-desc">物理參數隨機化、馬達滯後與策略 CSV 匯出</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="08">
-          <span class="md-road-num">LAB 08 · 實測疊圖</span>
-          <span class="md-road-title">Real Robot Deployment</span>
-          <span class="md-road-desc">匯入 Isaac Lab / 實機 CSV，比對實測 MAE 除錯</span>
-        </button>
-      </div>
-    </section>
-
-    <div class="md-grid">
+    <!-- Primary Cockpit: 3D Microduck + Velocity Plot side by side -->
+    <div class="md-grid" style="margin-top:0">
       <section class="md-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-          <h2 style="margin:0;font-size:16.5px">🎛️ 手動關節角度微調（14 軸示意）</h2>
-          <button type="button" id="joint-reset" class="ghost" style="padding:3px 9px;font-size:12px">歸零</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <h2 style="margin:0;font-size:15.5px">步態回放（Pollen Robotics 原廠 3D 模型）</h2>
+          <button type="button" id="push-btn" class="secondary" style="padding:4px 10px;font-size:12px;border-color:rgba(245,158,11,.55);color:#fcd34d;background:rgba(245,158,11,.14);font-weight:700">💨 外力側向推擠</button>
         </div>
-        <div class="md-controls" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px">
-          <label for="j-head-yaw">頭部偏航 <output id="j-head-yaw-val" class="md-out">0°</output>
-            <input id="j-head-yaw" type="range" min="-45" max="45" step="1" value="0">
-          </label>
-          <label for="j-head-pitch">頭部俯仰 <output id="j-head-pitch-val" class="md-out">0°</output>
-            <input id="j-head-pitch" type="range" min="-30" max="30" step="1" value="0">
-          </label>
-          <label for="j-neck">頸部俯仰 <output id="j-neck-val" class="md-out">0°</output>
-            <input id="j-neck" type="range" min="-25" max="25" step="1" value="0">
-          </label>
-          <label for="j-hip">髖關節偏置 <output id="j-hip-val" class="md-out">0°</output>
-            <input id="j-hip" type="range" min="-25" max="25" step="1" value="0">
-          </label>
-        </div>
-        <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">
-          <h2 style="margin:0;font-size:16.5px">🏆 Reward 權重調整（概念分數）</h2>
-          <output id="reward-score" style="font-family:var(--font-mono);font-size:15px;font-weight:800;color:#a9ec70">--</output>
-        </div>
-        <div class="md-controls" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px">
-          <label for="rw-vel">速度追蹤 <output id="rw-vel-val" class="md-out">1.0</output>
-            <input id="rw-vel" type="range" min="0" max="2" step="0.1" value="1.0">
-          </label>
-          <label for="rw-bal">姿態平衡 <output id="rw-bal-val" class="md-out">0.8</output>
-            <input id="rw-bal" type="range" min="0" max="2" step="0.1" value="0.8">
-          </label>
-          <label for="rw-eng">省電懲罰 <output id="rw-eng-val" class="md-out">0.3</output>
-            <input id="rw-eng" type="range" min="0" max="1" step="0.1" value="0.3">
-          </label>
-        </div>
-      </section>
-
-      <section class="md-card">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-          <h2 style="margin:0 0 4px;font-size:16.5px">📈 Learning Curve（合成示意）</h2>
-          <span style="font-size:11px;color:#fde047;font-family:var(--font-mono)">非即時 GPU PPO 訓練</span>
-        </div>
-        <div class="md-canvas-box" style="margin-top:6px">
-          <canvas id="learn-plot" width="460" height="150" aria-label="概念學習曲線示意圖"></canvas>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px">
-          <span style="font-size:13px;font-weight:700">🎬 模擬 × 實機影片同步比較</span>
-          <label class="btn ghost" style="cursor:pointer;margin:0;padding:4px 10px;font-size:12px">
-            選擇本機影片 (.mp4/.webm)
-            <input id="video-input" type="file" accept="video/*" hidden>
-          </label>
-        </div>
-        <video id="real-video" muted controls playsinline hidden style="width:100%;max-height:160px;margin-top:8px;border-radius:8px;background:#000"></video>
-        <p id="video-hint" style="margin:6px 0 0;font-size:12px;color:var(--muted)">上傳你拍的實機 Microduck 行走影片，會與上方 0–8 s 播放／暫停／時間軸同步對照。</p>
-      </section>
-    </div>
-
-    <div class="md-grid">
-      <section class="md-card">
-        <h2 style="margin:0 0 6px;font-size:17px">步態回放（Pollen Robotics 原廠 3D 模型）</h2>
         <div class="md-3d-box">
-          <canvas id="duck" width="480" height="290" aria-label="Microduck 原廠 3D 雙足步態視圖"></canvas>
+          <canvas id="duck" width="480" height="250" aria-label="Microduck 原廠 3D 雙足步態視圖"></canvas>
           <span id="duck-hud" class="md-3d-hud">載入原廠 microduck.glb…</span>
           <span class="md-3d-hint">拖曳旋轉 · 滾輪縮放</span>
         </div>
-        <p id="current" style="margin:10px 0 0;font-family:var(--font-mono);font-size:12.5px;color:var(--muted)"></p>
-        <p style="margin:6px 0 0;font-size:12px;color:var(--muted)">
-          採用同源原廠模型（Pollen Robotics <code>assets/microduck/microduck.glb</code>，Apache 2.0）；想用 WASD 踢球推錐請前往 <a href="../../microduck.html" style="color:#7dd3fc">MicroDuck 完整 3D 模擬器 ↗</a>（<a href="../../assets/microduck/NOTICE.txt" target="_blank" rel="noopener" style="color:#7dd3fc">授權聲明</a>）。
-        </p>
+        <p id="current" style="margin:7px 0 0;font-family:var(--font-mono);font-size:12px;color:var(--muted)"></p>
       </section>
 
       <section class="md-card">
-        <h2 style="margin:0 0 4px;font-size:17px">速度追蹤曲線（t = 0–8 s，20 Hz）</h2>
-        <div class="md-legend">
-          <span class="md-leg-cmd">--- 指令 command_m_s</span>
-          <span class="md-leg-meas">─── 回應 measured_m_s</span>
-          <span class="md-leg-csv" id="csv-leg" hidden>─·─ 匯入實測 CSV</span>
-        </div>
-        <div class="md-canvas-box">
-          <canvas id="plot" width="480" height="240" aria-label="速度對時間追蹤圖"></canvas>
-        </div>
-        <div class="md-metric-row">
-          <div>
-            <span style="color:var(--muted);font-size:12px">MAE（1–8 s，141 筆）</span><br>
-            <span id="metric" class="md-metric-val">-- m/s</span>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
+          <h2 style="margin:0;font-size:15.5px">速度追蹤曲線（t = 0–8 s，20 Hz）</h2>
+          <div class="md-legend" style="margin:0">
+            <span class="md-leg-cmd">--- 指令</span>
+            <span class="md-leg-meas">─── 回應</span>
+            <span class="md-leg-csv" id="csv-leg" hidden>─·─ CSV</span>
           </div>
-          <div id="csv-metric-wrap" hidden style="text-align:right">
-            <span style="color:#c084fc;font-size:12px">匯入 CSV MAE（1–8 s）</span><br>
-            <span id="csv-metric" style="font-size:16px;font-weight:800;color:#c084fc">-- m/s</span>
-          </div>
+        </div>
+        <div class="md-canvas-box" style="margin-top:6px;padding:6px">
+          <canvas id="plot" width="480" height="215" aria-label="速度對時間追蹤圖"></canvas>
+        </div>
+        <div class="md-metric-row" style="margin-top:8px;padding:8px 12px">
+          <div><span style="color:var(--muted);font-size:11px">Sim A MAE</span><br><strong id="gap-sim" style="color:#8ad9f6;font-size:15px">-- m/s</strong></div>
+          <div><span style="color:var(--muted);font-size:11px">目前 MAE（1–8 s）</span><br><span id="metric" class="md-metric-val" style="font-size:16px">-- m/s</span><strong id="gap-cur" hidden></strong></div>
+          <div><span style="color:var(--muted);font-size:11px">Gap Δ</span><br><strong id="gap-delta" style="font-size:15px;color:#a9ec70">-- m/s</strong></div>
+          <div id="csv-metric-wrap" hidden><span style="color:#c084fc;font-size:11px">CSV MAE</span><br><strong id="csv-metric" style="font-size:15px;color:#c084fc">-- m/s</strong></div>
         </div>
       </section>
     </div>
 
-    <section class="md-card">
-      <div class="md-playbar">
-        <button type="button" id="run-through">⚡ 一鍵導覽實測 (Run Through)</button>
+    <!-- Compact Controls + Playbar -->
+    <section class="md-card" aria-label="模擬條件控制">
+      <div class="md-controls" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">
+        <label for="policy">策略（Policy）
+          <select id="policy">
+            <option value="baseline" selected>平地訓練後 (baseline)</option>
+            <option value="untrained">訓練前 (untrained)</option>
+            <option value="robust">隨機化訓練後 (robust)</option>
+          </select>
+        </label>
+        <label for="ground">地面條件（Ground）
+          <select id="ground">
+            <option value="normal" selected>一般地面 (normal)</option>
+            <option value="low">低摩擦 (low)</option>
+          </select>
+        </label>
+        <label for="speed">目標速度 <output id="speedLabel" class="md-out">0.25 m/s</output>
+          <input id="speed" type="range" min="0.10" max="0.40" step="0.05" value="0.25">
+        </label>
+        <label for="lag">額外延遲 <output id="lagLabel" class="md-out">0 ms</output>
+          <input id="lag" type="range" min="0" max="400" step="50" value="0">
+        </label>
+        <label for="gravity">重力倍率 <output id="gravityLabel" class="md-out">1.00 g</output>
+          <input id="gravity" type="range" min="0.50" max="1.50" step="0.10" value="1.00">
+        </label>
+      </div>
+      <div class="md-playbar" style="margin-top:10px">
         <button type="button" id="play" class="secondary">播放</button>
-        <button type="button" id="download" class="secondary">⬇ 匯出 CSV（161 筆）</button>
+        <button type="button" id="download" class="secondary">⬇ 匯出 CSV</button>
         <label class="btn ghost" style="cursor:pointer;margin:0">
-          📂 匯入 Isaac Lab / 實機 CSV 疊圖
+          📂 匯入 CSV 疊圖
           <input id="import-csv" type="file" accept=".csv,text/csv" hidden>
         </label>
         <button type="button" id="clear-csv" class="ghost" hidden>清除疊圖</button>
         <div class="md-seek-wrap">
-          <label for="seek" style="font-size:12px;display:flex;justify-content:space-between">
+          <label for="seek" style="font-size:11.5px;display:flex;justify-content:space-between">
             <span>回放時間軸</span>
             <output id="clock" style="font-family:var(--font-mono);color:#7dd3fc">0.00 s</output>
           </label>
@@ -350,30 +178,34 @@
       </div>
       <div id="tour-box" class="md-tour-box" hidden aria-live="polite">
         <div class="md-tour-head">
-          <strong id="tour-title" style="color:#a9ec70;font-size:14px">一鍵導覽實測</strong>
+          <strong id="tour-title" style="color:#a9ec70;font-size:13.5px">一鍵導覽實測</strong>
           <div class="md-tour-pills" id="tour-pills"></div>
         </div>
-        <p id="tour-desc" style="margin:0;font-size:13px;color:var(--fg);line-height:1.55"></p>
+        <p id="tour-desc" style="margin:0;font-size:12.5px;color:var(--fg);line-height:1.5"></p>
         <table class="md-tour-table" id="tour-table" hidden>
           <thead><tr><th>步驟</th><th>條件設定</th><th style="text-align:right">MAE (1–8 s)</th></tr></thead>
           <tbody id="tour-tbody"></tbody>
         </table>
       </div>
-      <p id="status" role="status" style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">新手建議先按「⚡ 一鍵導覽實測」自動跑完 4 組經典對照；調整任何參數會自動重算曲線與 MAE 並回到 t = 0.00 s。</p>
+      <p id="status" role="status" style="margin:6px 0 0;font-size:12px;color:var(--muted)">新手建議先按右上「⚡ 一鍵導覽實測」自動跑完 A→B→C→D 四組對照！</p>
     </section>
 
-    <section class="md-card" style="margin-top:14px">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
-        <h2 style="margin:0;font-size:16.5px">🧪 實驗組 A / B / C / D 對照矩陣（點任一列直接套用條件）</h2>
-        <span style="font-size:11.5px;color:var(--muted);font-family:var(--font-mono)">本頁以離線合成模型近似馬達響應與延遲；真實 PPO 訓練請見原廠 Isaac Lab 文件</span>
-      </div>
+    <!-- Tabbed Secondary Panels (keeps page super compact!) -->
+    <div class="md-tabs" role="tablist" aria-label="進階功能分頁">
+      <button type="button" class="md-tab is-active" data-tab="ab">🧪 A/B/C/D 對照矩陣</button>
+      <button type="button" class="md-tab" data-tab="roadmap">🗺️ 8-Lab 學習路線</button>
+      <button type="button" class="md-tab" data-tab="tune">🎛️ 關節 / Reward / 學習曲線 / 影片</button>
+      <button type="button" class="md-tab" data-tab="docs">📚 課堂挑戰與授權</button>
+    </div>
+
+    <section class="md-card md-tabpanel" data-panel="ab">
       <div style="overflow-x:auto">
-        <table class="md-ab-table" id="ab-table">
+        <table class="md-ab-table" id="ab-table" style="margin-top:0">
           <thead>
             <tr>
               <th>組別</th>
               <th>訓練條件</th>
-              <th>對應參數（策略 / 地面 / 延遲）</th>
+              <th>參數（策略 / 地面 / 延遲）</th>
               <th>研究問題</th>
               <th style="text-align:right">MAE (1–8 s)</th>
             </tr>
@@ -395,7 +227,7 @@
             </tr>
             <tr class="md-ab-row" data-ab="C">
               <td><span class="md-ab-tag">C</span></td>
-              <td><strong>加入真實馬達動態模型</strong><br><span style="font-size:11px;color:var(--muted)">（本頁以 150 ms 響應滯後近似）</span></td>
+              <td><strong>加入真實馬達動態模型</strong> <span style="font-size:11px;color:var(--muted)">(150 ms 滯後近似)</span></td>
               <td style="font-family:var(--font-mono);font-size:12px">baseline / low / 150 ms</td>
               <td>能否降低關節控制誤差？</td>
               <td style="text-align:right;font-family:var(--font-mono);font-weight:700;color:#fde047" data-ab-mae="C">--</td>
@@ -412,133 +244,82 @@
       </div>
     </section>
 
-    <section class="md-card" style="margin-top:14px">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px">
-        <h2 style="margin:0;font-size:16.5px">🗺️ Microduck 8-Lab 完整學習路線（點擊切換示範或跳轉對應實驗）</h2>
-        <span style="font-size:11.5px;color:var(--muted)">瀏覽器教學預覽版 × 原廠 3D 模型</span>
-      </div>
-      <div class="md-road" id="roadmap-grid">
-        <button type="button" class="md-road-item" data-lab="01">
-          <span class="md-road-num">LAB 01 · 本頁 / 3D</span>
-          <span class="md-road-title">Hello Microduck</span>
-          <span class="md-road-desc">載入原廠 microduck.glb、觀察 14 軸關節連動</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="02">
-          <span class="md-road-num">LAB 02 · 3D 物理</span>
-          <span class="md-road-title">Newton Physics</span>
-          <span class="md-road-desc">重力、碰撞、摩擦力、馬達模擬（串接 3D 踢球推錐）</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="03">
-          <span class="md-road-num">LAB 03 · 平衡示意</span>
-          <span class="md-road-title">Learning to Stand</span>
-          <span class="md-road-desc">對照未訓練 (untrained) 晃動與 PPO 平衡概念</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="04">
-          <span class="md-road-num">LAB 04 · 本頁示範</span>
-          <span class="md-road-title">Learning to Walk</span>
-          <span class="md-road-desc">切換平地訓練後 (baseline) 雙足穩定步態回放</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="05">
-          <span class="md-road-num">LAB 05 · 速度控制</span>
-          <span class="md-road-title">Command Following</span>
-          <span class="md-road-desc">調整目標速度 0.10–0.40 m/s（前進/轉彎見 3D 版）</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="06">
-          <span class="md-road-num">LAB 06 · 抗干擾</span>
-          <span class="md-road-title">Robust Locomotion</span>
-          <span class="md-road-desc">低摩擦地面＋robust 策略（外力推擠見 3D 版）</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="07">
-          <span class="md-road-num">LAB 07 · A–D 對照</span>
-          <span class="md-road-title">Sim-to-Real</span>
-          <span class="md-road-desc">物理參數隨機化、馬達滯後與策略 CSV 匯出</span>
-        </button>
-        <button type="button" class="md-road-item" data-lab="08">
-          <span class="md-road-num">LAB 08 · 實測疊圖</span>
-          <span class="md-road-title">Real Robot Deployment</span>
-          <span class="md-road-desc">匯入 Isaac Lab / 實機 CSV，比對實測 MAE 除錯</span>
-        </button>
+    <section class="md-card md-tabpanel" data-panel="roadmap" hidden>
+      <div class="md-road" id="roadmap-grid" style="margin-top:0">
+        <button type="button" class="md-road-item" data-lab="01"><span class="md-road-num">LAB 01 · 本頁 / 3D</span><span class="md-road-title">Hello Microduck</span><span class="md-road-desc">載入原廠 microduck.glb、觀察 14 軸關節</span></button>
+        <button type="button" class="md-road-item" data-lab="02"><span class="md-road-num">LAB 02 · 3D 物理</span><span class="md-road-title">Newton Physics</span><span class="md-road-desc">重力、碰撞、摩擦力（串接踢球推錐）</span></button>
+        <button type="button" class="md-road-item" data-lab="03"><span class="md-road-num">LAB 03 · 平衡示意</span><span class="md-road-title">Learning to Stand</span><span class="md-road-desc">對照未訓練晃動與 PPO 平衡概念</span></button>
+        <button type="button" class="md-road-item" data-lab="04"><span class="md-road-num">LAB 04 · 本頁示範</span><span class="md-road-title">Learning to Walk</span><span class="md-road-desc">平地訓練後 (baseline) 雙足步態回放</span></button>
+        <button type="button" class="md-road-item" data-lab="05"><span class="md-road-num">LAB 05 · 速度控制</span><span class="md-road-title">Command Following</span><span class="md-road-desc">調整目標速度 0.10–0.40 m/s</span></button>
+        <button type="button" class="md-road-item" data-lab="06"><span class="md-road-num">LAB 06 · 抗干擾</span><span class="md-road-title">Robust Locomotion</span><span class="md-road-desc">低摩擦地面＋robust 策略與外力推擠</span></button>
+        <button type="button" class="md-road-item" data-lab="07"><span class="md-road-num">LAB 07 · A–D 對照</span><span class="md-road-title">Sim-to-Real</span><span class="md-road-desc">物理參數隨機化、馬達滯後與 CSV 匯出</span></button>
+        <button type="button" class="md-road-item" data-lab="08"><span class="md-road-num">LAB 08 · 實測疊圖</span><span class="md-road-title">Real Robot Deployment</span><span class="md-road-desc">匯入 Isaac Lab / 實機 CSV 比對除錯</span></button>
       </div>
     </section>
 
-    <div class="md-grid">
-      <section class="md-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-          <h2 style="margin:0;font-size:16.5px">🎛️ 手動關節角度微調（14 軸示意）</h2>
-          <button type="button" id="joint-reset" class="ghost" style="padding:3px 9px;font-size:12px">歸零</button>
+    <section class="md-card md-tabpanel" data-panel="tune" hidden>
+      <div class="md-grid" style="margin:0">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+            <h2 style="margin:0;font-size:15px">🎛️ 手動關節角度微調</h2>
+            <button type="button" id="joint-reset" class="ghost" style="padding:2px 8px;font-size:11.5px">歸零</button>
+          </div>
+          <div class="md-controls" style="grid-template-columns:repeat(2,minmax(120px,1fr));gap:8px">
+            <label for="j-head-yaw">頭部偏航 <output id="j-head-yaw-val" class="md-out">0°</output><input id="j-head-yaw" type="range" min="-45" max="45" step="1" value="0"></label>
+            <label for="j-head-pitch">頭部俯仰 <output id="j-head-pitch-val" class="md-out">0°</output><input id="j-head-pitch" type="range" min="-30" max="30" step="1" value="0"></label>
+            <label for="j-neck">頸部俯仰 <output id="j-neck-val" class="md-out">0°</output><input id="j-neck" type="range" min="-25" max="25" step="1" value="0"></label>
+            <label for="j-hip">髖關節偏置 <output id="j-hip-val" class="md-out">0°</output><input id="j-hip" type="range" min="-25" max="25" step="1" value="0"></label>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--line);margin:10px 0">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+            <h2 style="margin:0;font-size:15px">🏆 Reward 權重（概念分數）</h2>
+            <output id="reward-score" style="font-family:var(--font-mono);font-size:14px;font-weight:800;color:#a9ec70">--</output>
+          </div>
+          <div class="md-controls" style="grid-template-columns:repeat(3,minmax(90px,1fr));gap:8px">
+            <label for="rw-vel">速度 <output id="rw-vel-val" class="md-out">1.0</output><input id="rw-vel" type="range" min="0" max="2" step="0.1" value="1.0"></label>
+            <label for="rw-bal">平衡 <output id="rw-bal-val" class="md-out">0.8</output><input id="rw-bal" type="range" min="0" max="2" step="0.1" value="0.8"></label>
+            <label for="rw-eng">省電 <output id="rw-eng-val" class="md-out">0.3</output><input id="rw-eng" type="range" min="0" max="1" step="0.1" value="0.3"></label>
+          </div>
         </div>
-        <div class="md-controls" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px">
-          <label for="j-head-yaw">頭部偏航 <output id="j-head-yaw-val" class="md-out">0°</output>
-            <input id="j-head-yaw" type="range" min="-45" max="45" step="1" value="0">
-          </label>
-          <label for="j-head-pitch">頭部俯仰 <output id="j-head-pitch-val" class="md-out">0°</output>
-            <input id="j-head-pitch" type="range" min="-30" max="30" step="1" value="0">
-          </label>
-          <label for="j-neck">頸部俯仰 <output id="j-neck-val" class="md-out">0°</output>
-            <input id="j-neck" type="range" min="-25" max="25" step="1" value="0">
-          </label>
-          <label for="j-hip">髖關節偏置 <output id="j-hip-val" class="md-out">0°</output>
-            <input id="j-hip" type="range" min="-25" max="25" step="1" value="0">
-          </label>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <h2 style="margin:0 0 4px;font-size:15px">📈 Learning Curve（合成示意）</h2>
+            <span style="font-size:11px;color:#fde047;font-family:var(--font-mono)">非即時 GPU PPO 訓練</span>
+          </div>
+          <div class="md-canvas-box" style="margin-top:4px;padding:6px">
+            <canvas id="learn-plot" width="460" height="130" aria-label="概念學習曲線示意圖"></canvas>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:8px">
+            <span style="font-size:12.5px;font-weight:700">🎬 模擬 × 實機影片同步比較</span>
+            <label class="btn ghost" style="cursor:pointer;margin:0;padding:3px 9px;font-size:11.5px">選擇影片 (.mp4/.webm)<input id="video-input" type="file" accept="video/*" hidden></label>
+          </div>
+          <video id="real-video" muted controls playsinline hidden style="width:100%;max-height:130px;margin-top:6px;border-radius:8px;background:#000"></video>
+          <p id="video-hint" style="margin:4px 0 0;font-size:11.5px;color:var(--muted)">上傳實機 Microduck 影片，會與時間軸同步跳轉影格。</p>
         </div>
-        <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">
-          <h2 style="margin:0;font-size:16.5px">🏆 Reward 權重調整（概念分數）</h2>
-          <output id="reward-score" style="font-family:var(--font-mono);font-size:15px;font-weight:800;color:#a9ec70">--</output>
-        </div>
-        <div class="md-controls" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px">
-          <label for="rw-vel">速度追蹤 <output id="rw-vel-val" class="md-out">1.0</output>
-            <input id="rw-vel" type="range" min="0" max="2" step="0.1" value="1.0">
-          </label>
-          <label for="rw-bal">姿態平衡 <output id="rw-bal-val" class="md-out">0.8</output>
-            <input id="rw-bal" type="range" min="0" max="2" step="0.1" value="0.8">
-          </label>
-          <label for="rw-eng">省電懲罰 <output id="rw-eng-val" class="md-out">0.3</output>
-            <input id="rw-eng" type="range" min="0" max="1" step="0.1" value="0.3">
-          </label>
-        </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="md-card">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-          <h2 style="margin:0 0 4px;font-size:16.5px">📈 Learning Curve（合成示意）</h2>
-          <span style="font-size:11px;color:#fde047;font-family:var(--font-mono)">非即時 GPU PPO 訓練</span>
+    <section class="md-card md-tabpanel" data-panel="docs" hidden>
+      <div class="md-grid" style="margin:0">
+        <div>
+          <h2 style="margin:0 0 6px;font-size:15.5px">🧪 課堂挑戰（25 分鐘教學流程）</h2>
+          <ol style="margin:0;padding-left:20px;line-height:1.65;font-size:13px">
+            <li><strong>策略前後對照（5 分鐘）</strong>：比較「訓練前」與「平地訓練後」在一般地面的 MAE。</li>
+            <li><strong>摩擦係數落差（7 分鐘）</strong>：切換「一般 → 低摩擦」，觀察穩態速度下降幅度。</li>
+            <li><strong>延遲與實機量測（13 分鐘）</strong>：加入 <strong>300 ms 延遲</strong>，比較兩種策略並匯出 CSV 思考實機時間戳紀錄方式。</li>
+          </ol>
         </div>
-        <div class="md-canvas-box" style="margin-top:6px">
-          <canvas id="learn-plot" width="460" height="150" aria-label="概念學習曲線示意圖"></canvas>
+        <div class="md-refs">
+          <h2 style="margin:0 0 6px;font-size:15.5px">📚 原廠文件與資料授權</h2>
+          <ul style="margin:0;padding-left:18px;line-height:1.7;font-size:12.5px">
+            <li><a href="https://docs.nvidia.com/learning/physical-ai/getting-started-with-isaac-lab/latest/train-a-microduck/index.html" target="_blank" rel="noopener">NVIDIA Isaac Lab — Train a Microduck</a></li>
+            <li><a href="https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/train_microduck.html" target="_blank" rel="noopener">Isaac Lab v3.1.0 — How-To: train_microduck</a></li>
+            <li><a href="https://huggingface.co/blog/nvidia/microduck-isaac-lab-sim-to-real" target="_blank" rel="noopener">Hugging Face × NVIDIA — Microduck Isaac Lab Sim-to-Real</a></li>
+            <li>模型授權：Pollen Robotics MicroDuck（Apache 2.0），見 <a href="../../assets/microduck/NOTICE.txt" target="_blank" rel="noopener">NOTICE.txt</a>。</li>
+          </ul>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px">
-          <span style="font-size:13px;font-weight:700">🎬 模擬 × 實機影片同步比較</span>
-          <label class="btn ghost" style="cursor:pointer;margin:0;padding:4px 10px;font-size:12px">
-            選擇本機影片 (.mp4/.webm)
-            <input id="video-input" type="file" accept="video/*" hidden>
-          </label>
-        </div>
-        <video id="real-video" muted controls playsinline hidden style="width:100%;max-height:160px;margin-top:8px;border-radius:8px;background:#000"></video>
-        <p id="video-hint" style="margin:6px 0 0;font-size:12px;color:var(--muted)">上傳你拍的實機 Microduck 行走影片，會與上方 0–8 s 播放／暫停／時間軸同步對照。</p>
-      </section>
-    </div>
-
-    <div class="md-grid">
-      <section class="md-card">
-        <h2 style="margin:0 0 8px;font-size:16.5px">🧪 課堂挑戰（25 分鐘教學流程）</h2>
-        <ol style="margin:0;padding-left:20px;line-height:1.75;font-size:13.5px">
-          <li><strong>策略前後對照（5 分鐘）</strong>：比較「訓練前」與「平地訓練後」在一般地面的平均絕對誤差（MAE）。</li>
-          <li><strong>摩擦係數落差（7 分鐘）</strong>：固定同一策略和目標速度，切換「一般 → 低摩擦」，觀察穩態速度下降幅度。</li>
-          <li><strong>延遲與實機量測（13 分鐘）</strong>：回到一般地面加入 <strong>300 ms 延遲</strong>，分別比較兩種訓練後策略並匯出 CSV——哪個時間區段變化最明顯？<strong>實機應記錄哪些時間戳才能確認真的有延遲？</strong></li>
-        </ol>
-      </section>
-
-      <section class="md-card md-refs">
-        <h2 style="margin:0 0 8px;font-size:16.5px">📚 原廠文件與資料授權</h2>
-        <ul style="margin:0;padding-left:18px;line-height:1.8;font-size:13px">
-          <li><a href="https://docs.nvidia.com/learning/physical-ai/getting-started-with-isaac-lab/latest/train-a-microduck/index.html" target="_blank" rel="noopener">NVIDIA Isaac Lab — Train a Microduck</a></li>
-          <li><a href="https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/train_microduck.html" target="_blank" rel="noopener">Isaac Lab v3.1.0 — How-To: train_microduck</a></li>
-          <li><a href="https://huggingface.co/blog/nvidia/microduck-isaac-lab-sim-to-real" target="_blank" rel="noopener">Hugging Face × NVIDIA — Microduck Isaac Lab Sim-to-Real</a></li>
-          <li>模型來源與授權：Pollen Robotics MicroDuck（Apache 2.0），見 <a href="../../assets/microduck/NOTICE.txt" target="_blank" rel="noopener">NOTICE.txt</a>。</li>
-        </ul>
-      </section>
-    </div>
+      </div>
+    </section>
   </main>
 
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
@@ -1226,6 +1007,14 @@
       el('status').textContent = '已清除疊圖資料，回到純合成教學示意模式。';
       draw();
     };
+
+    document.querySelectorAll('.md-tab').forEach(tabBtn => {
+      tabBtn.onclick = () => {
+        const key = tabBtn.dataset.tab;
+        document.querySelectorAll('.md-tab').forEach(b => b.classList.toggle('is-active', b === tabBtn));
+        document.querySelectorAll('.md-tabpanel').forEach(p => { p.hidden = p.dataset.panel !== key; });
+      };
+    });
 
     reset();
     updateAbTable('A');
