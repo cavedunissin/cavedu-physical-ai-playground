@@ -1,12 +1,13 @@
 (() => {
+  const _rootPrefix = /\/labs\/[^/]+(\/|$)/.test(location.pathname) ? '../../' : (/\/worldforge(\/|$)/.test(location.pathname) ? '../' : '');
   if (!window.CAVEDU_I18N && !document.querySelector('script[src*="i18n.js"]')) {
     const s = document.createElement('script');
-    s.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../i18n.js' : 'i18n.js';
+    s.src = _rootPrefix + 'i18n.js';
     document.head.append(s);
   }
   if (!document.querySelector('script[src*="fun-eggs.js"]')) {
     const fe = document.createElement('script');
-    fe.src = /\/worldforge(\/|$)/.test(location.pathname) ? '../fun-eggs.js?v=4' : 'fun-eggs.js?v=4';
+    fe.src = _rootPrefix + 'fun-eggs.js?v=4';
     document.head.append(fe);
   }
 

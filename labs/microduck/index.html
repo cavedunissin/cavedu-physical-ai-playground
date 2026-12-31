@@ -16,6 +16,11 @@
     .md-out { font-family:var(--font-mono); color:var(--cyan); font-weight:700; float:right; }
     .md-canvas-box { background:#0c1720; border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:8px; }
     .md-canvas-box canvas { width:100%; height:auto; display:block; }
+    .md-3d-box { position:relative; background:radial-gradient(circle at 50% 35%, #132030 0%, #091018 100%); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:8px; height:290px; }
+    .md-3d-box canvas { width:100% !important; height:100% !important; display:block; cursor:grab; }
+    .md-3d-box canvas:active { cursor:grabbing; }
+    .md-3d-hud { position:absolute; left:10px; top:10px; padding:3px 9px; border-radius:999px; font-family:var(--font-mono); font-size:11px; color:#e6f0f8; background:rgba(8,14,22,.76); border:1px solid rgba(148,184,209,.25); pointer-events:none; }
+    .md-3d-hint { position:absolute; right:10px; bottom:8px; padding:2px 8px; border-radius:999px; font-size:10.5px; color:#b8cbdc; background:rgba(8,14,22,.66); border:1px solid rgba(148,184,209,.16); pointer-events:none; }
     .md-legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12.5px; margin:6px 0 4px; font-family:var(--font-mono); }
     .md-leg-cmd { color:#8ad9f6; }
     .md-leg-meas { color:#ffb570; }
@@ -29,6 +34,19 @@
     .md-badge-syn { display:inline-block; padding:3px 10px; border-radius:999px; background:rgba(250,204,21,.15); border:1px solid rgba(250,204,21,.45); color:#fde047; font-family:var(--font-mono); font-size:11.5px; font-weight:700; margin-bottom:8px; }
     .md-refs a { color:#7dd3fc; text-decoration:none; }
     .md-refs a:hover { text-decoration:underline; }
+    .md-hilite { outline:2px solid #a9ec70 !important; outline-offset:3px; border-radius:8px; box-shadow:0 0 0 4px rgba(169,236,112,.18); transition:box-shadow .2s; }
+    .md-tour-box { margin-top:12px; padding:12px 14px; border-radius:12px; background:rgba(16,36,45,.88); border:1px solid rgba(169,236,112,.45); }
+    .md-tour-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+    .md-tour-pills { display:flex; gap:6px; font-family:var(--font-mono); font-size:11.5px; }
+    .md-tour-pill { padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+    .md-tour-pill.is-active { background:rgba(169,236,112,.18); border-color:#a9ec70; color:#a9ec70; font-weight:700; }
+    .md-tour-pill.is-done { background:rgba(56,189,248,.16); border-color:#38bdf8; color:#7dd3fc; }
+    .md-tour-table { width:100%; border-collapse:collapse; margin-top:8px; font-family:var(--font-mono); font-size:12px; }
+    .md-tour-table th, .md-tour-table td { text-align:left; padding:5px 8px; border-top:1px solid var(--line); }
+    .md-tour-table th { color:var(--muted); font-weight:600; }
+    .md-tour-table td.mae-col { text-align:right; font-weight:700; color:#fde047; }
+    #run-through { background:linear-gradient(135deg,#a9ec70,#38bdf8); color:#0b161c; font-weight:800; border:none; }
+    #run-through.is-running { background:#f87171; color:#0b161c; }
   </style>
 </head>
 <body>
@@ -73,13 +91,15 @@
 
     <div class="md-grid">
       <section class="md-card">
-        <h2 style="margin:0 0 6px;font-size:17px">步態回放（2D 離線示意視圖）</h2>
-        <div class="md-canvas-box">
-          <canvas id="duck" width="480" height="220" aria-label="Microduck 雙足步態示意"></canvas>
+        <h2 style="margin:0 0 6px;font-size:17px">步態回放（Pollen Robotics 原廠 3D 模型）</h2>
+        <div class="md-3d-box">
+          <canvas id="duck" width="480" height="290" aria-label="Microduck 原廠 3D 雙足步態視圖"></canvas>
+          <span id="duck-hud" class="md-3d-hud">載入原廠 microduck.glb…</span>
+          <span class="md-3d-hint">拖曳旋轉 · 滾輪縮放</span>
         </div>
         <p id="current" style="margin:10px 0 0;font-family:var(--font-mono);font-size:12.5px;color:var(--muted)"></p>
         <p style="margin:6px 0 0;font-size:12px;color:var(--muted)">
-          欲操作原廠 3D 網格模型（Pollen Robotics <code>microduck.glb</code>，Apache 2.0），請見 <a href="../../microduck.html" style="color:#7dd3fc">MicroDuck 3D 模擬器 ↗</a> 與 <a href="../../assets/microduck/NOTICE.txt" target="_blank" rel="noopener" style="color:#7dd3fc">授權聲明</a>。
+          採用同源原廠模型（Pollen Robotics <code>assets/microduck/microduck.glb</code>，Apache 2.0）；想用 WASD 踢球推錐請前往 <a href="../../microduck.html" style="color:#7dd3fc">MicroDuck 完整 3D 模擬器 ↗</a>（<a href="../../assets/microduck/NOTICE.txt" target="_blank" rel="noopener" style="color:#7dd3fc">授權聲明</a>）。
         </p>
       </section>
 
@@ -108,7 +128,8 @@
 
     <section class="md-card">
       <div class="md-playbar">
-        <button type="button" id="play">播放</button>
+        <button type="button" id="run-through">⚡ 一鍵導覽實測 (Run Through)</button>
+        <button type="button" id="play" class="secondary">播放</button>
         <button type="button" id="download" class="secondary">⬇ 匯出 CSV（161 筆）</button>
         <label class="btn ghost" style="cursor:pointer;margin:0">
           📂 匯入 Isaac Lab / 實機 CSV 疊圖
@@ -123,7 +144,18 @@
           <input id="seek" type="range" min="0" max="8" step="0.05" value="0">
         </div>
       </div>
-      <p id="status" role="status" style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">調整任何參數會自動重算曲線與 MAE 並回到 t = 0.00 s；CSV 格式符合 DATA.md（161 筆資料列）。</p>
+      <div id="tour-box" class="md-tour-box" hidden aria-live="polite">
+        <div class="md-tour-head">
+          <strong id="tour-title" style="color:#a9ec70;font-size:14px">一鍵導覽實測</strong>
+          <div class="md-tour-pills" id="tour-pills"></div>
+        </div>
+        <p id="tour-desc" style="margin:0;font-size:13px;color:var(--fg);line-height:1.55"></p>
+        <table class="md-tour-table" id="tour-table" hidden>
+          <thead><tr><th>步驟</th><th>條件設定</th><th style="text-align:right">MAE (1–8 s)</th></tr></thead>
+          <tbody id="tour-tbody"></tbody>
+        </table>
+      </div>
+      <p id="status" role="status" style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">新手建議先按「⚡ 一鍵導覽實測」自動跑完 4 組經典對照；調整任何參數會自動重算曲線與 MAE 並回到 t = 0.00 s。</p>
     </section>
 
     <div class="md-grid">
@@ -148,7 +180,14 @@
     </div>
   </main>
 
-  <script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+  <script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+
   (() => {
     const el = id => document.getElementById(id);
     const STRATEGIES = {
@@ -169,12 +208,220 @@
       });
     }
 
+    // --- Real Pollen Robotics MicroDuck 3D Studio Stage ---
+    const duckCanvas = el('duck');
+    const duckHud = el('duck-hud');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b121b);
+    scene.fog = new THREE.FogExp2(0x0b121b, 0.38);
+
+    const camera = new THREE.PerspectiveCamera(35, Math.max(1, duckCanvas.clientWidth || 480) / Math.max(1, duckCanvas.clientHeight || 290), 0.01, 20);
+    camera.position.set(0.36, 0.25, 0.40);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: duckCanvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.72;
+    pmrem.dispose();
+
+    const orbit = new OrbitControls(camera, renderer.domElement);
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.08;
+    orbit.target.set(0, 0.115, 0);
+    orbit.minDistance = 0.22;
+    orbit.maxDistance = 1.4;
+    orbit.maxPolarAngle = Math.PI * 0.49;
+    orbit.update();
+
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x162230, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
+    keyLight.position.set(0.9, 1.5, 1.0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 0.1;
+    keyLight.shadow.camera.far = 4.5;
+    keyLight.shadow.camera.left = -0.5;
+    keyLight.shadow.camera.right = 0.5;
+    keyLight.shadow.camera.top = 0.5;
+    keyLight.shadow.camera.bottom = -0.5;
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+    rimLight.position.set(-0.9, 0.8, -0.9);
+    scene.add(rimLight);
+
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x0d1620, roughness: 0.88, metalness: 0.12 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.001;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(3.2, 32, 0x2c465c, 0x162634);
+    grid.position.y = 0;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.55;
+    scene.add(grid);
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.155, 0.162, 64), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.001;
+    scene.add(ring);
+
+    const modelHolder = new THREE.Group();
+    modelHolder.rotation.y = -Math.PI / 2; // face +Z toward camera front-right
+    scene.add(modelHolder);
+
+    let duckRig = null;
+    let baseGroundY = 0;
+    const _jointQuat = new THREE.Quaternion();
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+    function materialPropsForMesh(meshName, rgba) {
+      const lower = meshName.toLowerCase();
+      const color = [rgba[0], rgba[1], rgba[2]];
+      const opacity = rgba[3] ?? 1;
+      if (lower.includes('bearing')) return { color, roughness: 0.22, metalness: 0.85, opacity };
+      if (lower.includes('xl330')) return { color, roughness: 0.42, metalness: 0.24, opacity };
+      if (lower.includes('lens') || lower.includes('noenoeil')) return { color, roughness: 0.08, metalness: 0.25, opacity };
+      if (lower.includes('sole')) return { color, roughness: 0.82, metalness: 0.02, opacity };
+      if (lower.includes('pcb') || lower.includes('elec_') || lower.includes('speaker')) return { color, roughness: 0.48, metalness: 0.35, opacity };
+      return { color, roughness: 0.34, metalness: 0.06, opacity };
+    }
+
+    function setJoint(name, angle) {
+      if (!duckRig) return;
+      const j = duckRig.joints.get(name);
+      if (!j) return;
+      const a = j.range ? clamp(angle, j.range[0], j.range[1]) : angle;
+      _jointQuat.setFromAxisAngle(j.axis, a);
+      j.body.quaternion.copy(j.baseQuat).multiply(_jointQuat);
+    }
+
+    async function loadDuck() {
+      const base = '../../assets/microduck';
+      try {
+        const [kinResp, gltf] = await Promise.all([
+          fetch(`${base}/kinematics.json`).then(r => { if (!r.ok) throw new Error('kinematics HTTP ' + r.status); return r.json(); }),
+          new GLTFLoader().loadAsync(`${base}/microduck.glb`)
+        ]);
+        const geomByName = new Map();
+        gltf.scene.traverse(o => {
+          if (!o.isMesh || !o.geometry) return;
+          const name = o.userData.meshFile || o.name || o.geometry.name;
+          if (!name || geomByName.has(name)) return;
+          const welded = o.geometry;
+          welded.deleteAttribute('normal');
+          const scaled = welded.clone();
+          scaled.scale(1000, 1000, 1000);
+          const display = toCreasedNormals(scaled, Math.PI / 5);
+          display.scale(1e-3, 1e-3, 1e-3);
+          geomByName.set(name, display);
+          if (o.name && o.name !== name) geomByName.set(o.name, display);
+        });
+        const placer = new THREE.Group();
+        const root = new THREE.Group();
+        root.rotation.x = -Math.PI / 2;
+        placer.add(root);
+        const bodies = new Map();
+        const joints = new Map();
+        for (const b of kinResp.bodies) {
+          const g = new THREE.Group();
+          g.name = b.name;
+          g.position.set(b.pos[0], b.pos[1], b.pos[2]);
+          g.quaternion.set(b.quat[1], b.quat[2], b.quat[3], b.quat[0]).normalize();
+          bodies.set(b.name, g);
+        }
+        for (const b of kinResp.bodies) {
+          const g = bodies.get(b.name);
+          if (b.parent && bodies.has(b.parent)) bodies.get(b.parent).add(g);
+          else root.add(g);
+        }
+        for (const b of kinResp.bodies) {
+          if (!b.joint || (b.joint.type && b.joint.type !== 'hinge')) continue;
+          const g = bodies.get(b.name);
+          joints.set(b.joint.name, {
+            body: g,
+            axis: new THREE.Vector3(...b.joint.axis).normalize(),
+            baseQuat: g.quaternion.clone(),
+            range: b.joint.range ?? null
+          });
+        }
+        const matCache = new Map();
+        const seen = new Set();
+        for (const b of kinResp.bodies) {
+          const g = bodies.get(b.name);
+          for (const geom of b.geoms) {
+            if ((geom.type && geom.type !== 'mesh') || !geom.mesh) continue;
+            const dk = `${b.name}|${geom.mesh}|${geom.pos}|${geom.quat}`;
+            if (seen.has(dk)) continue;
+            seen.add(dk);
+            const displayGeom = geomByName.get(geom.mesh);
+            if (!displayGeom) continue;
+            const rgba = geom.color ? [geom.color[0], geom.color[1], geom.color[2], geom.color[3] ?? 1] : [0.85, 0.85, 0.85, 1];
+            const spec = materialPropsForMesh(geom.mesh, rgba);
+            const mk = `${spec.color.join(',')}|${spec.roughness}|${spec.metalness}|${spec.opacity}`;
+            if (!matCache.has(mk)) {
+              matCache.set(mk, new THREE.MeshStandardMaterial({
+                color: new THREE.Color(...spec.color), roughness: spec.roughness, metalness: spec.metalness,
+                transparent: spec.opacity < 1, opacity: spec.opacity
+              }));
+            }
+            const mesh = new THREE.Mesh(displayGeom, matCache.get(mk));
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            if (geom.pos) mesh.position.set(...geom.pos);
+            if (geom.quat) mesh.quaternion.set(geom.quat[1], geom.quat[2], geom.quat[3], geom.quat[0]).normalize();
+            g.add(mesh);
+          }
+        }
+        placer.updateWorldMatrix(true, true);
+        const nb = new THREE.Box3().setFromObject(placer);
+        baseGroundY = Number.isFinite(nb.min.y) ? -nb.min.y : 0;
+        placer.position.y = baseGroundY;
+        modelHolder.add(placer);
+        duckRig = { placer, joints };
+        duckHud.textContent = '✓ 原廠 MicroDuck 3D (Apache 2.0)';
+        draw();
+      } catch (err) {
+        console.warn('[MicroDuck Sim-to-Real] 3D load failed:', err);
+        duckHud.textContent = '⚠ 3D 模型載入失敗，請見 microduck.html';
+      }
+    }
+
+    function resizeDuckRenderer() {
+      const box = duckCanvas.parentElement;
+      if (!box) return;
+      const w = Math.max(240, box.clientWidth);
+      const h = Math.max(220, box.clientHeight);
+      if (duckCanvas.width !== w * (renderer.getPixelRatio() || 1) || duckCanvas.height !== h * (renderer.getPixelRatio() || 1)) {
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+    }
+    window.addEventListener('resize', resizeDuckRenderer);
+    resizeDuckRenderer();
+
     let rows = [];
     let overlayRows = null;
     let time = 0;
     let running = false;
     let last = 0;
     let frame = 0;
+
+    function animateOrbit() {
+      orbit.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(animateOrbit);
+    }
+    requestAnimationFrame(animateOrbit);
 
     function draw() {
       const idx = Math.max(0, Math.min(rows.length - 1, Math.round(time * 20)));
@@ -183,44 +430,43 @@
       el('clock').textContent = time.toFixed(2) + ' s';
       el('current').textContent = '目前指令 ' + row.command.toFixed(3) + ' m/s · 回應 ' + row.measured.toFixed(3) + ' m/s · 第 ' + (idx + 1) + ' / 161 筆';
 
-      // 2D Gait Replay
-      const d = el('duck').getContext('2d');
-      d.clearRect(0, 0, 480, 220);
-      d.strokeStyle = el('ground').value === 'low' ? '#38bdf8' : '#49626b';
-      d.lineWidth = 2.5;
-      d.beginPath(); d.moveTo(30, 183); d.lineTo(450, 183); d.stroke();
-      if (el('ground').value === 'low') {
-        d.fillStyle = 'rgba(56,189,248,0.14)';
-        d.fillRect(30, 183, 420, 16);
-      }
+      // Update 3D MicroDuck floor & gait pose from replay trace
+      const isLow = el('ground').value === 'low';
+      floorMat.color.setHex(isLow ? 0x0f2738 : 0x0d1620);
+      floorMat.roughness = isLow ? 0.16 : 0.88;
+      floorMat.metalness = isLow ? 0.55 : 0.12;
+      ringMat.color.setHex(isLow ? 0x38bdf8 : 0xa9ec70);
+
       let distSum = 0;
       for (let i = 0; i <= idx; i++) distSum += rows[i].measured;
-      const phase = (distSum / 20) * 44;
-      const bob = row.measured > 0.001 ? Math.sin(phase * 2) * 4 : 0;
-      for (let i = 0; i < 2; i++) {
-        const step = Math.sin(phase + i * Math.PI) * 29;
-        const x = 222 + i * 25;
-        const y = 182 - Math.max(0, step) * 0.46;
-        d.strokeStyle = i ? '#f4a449' : '#b96f33';
-        d.lineWidth = 9;
-        d.lineCap = 'round';
-        d.beginPath();
-        d.moveTo(x, 120 + bob);
-        d.lineTo(x + step * 0.36, 150 + bob);
-        d.lineTo(x + step, y);
-        d.lineTo(x + step + 16, y);
-        d.stroke();
+      const dist = distSum / 20;
+      grid.position.z = ((dist * 1.4) % 0.1);
+
+      if (duckRig) {
+        const amp = clamp(row.measured / 0.30, 0, 1.25);
+        const phase = dist * 46;
+        const swingL = Math.sin(phase) * 0.34 * amp;
+        const swingR = -swingL;
+        const liftL = Math.max(0, Math.cos(phase)) * 0.28 * amp;
+        const liftR = Math.max(0, -Math.cos(phase)) * 0.28 * amp;
+        const err = Math.abs(row.command - row.measured);
+        const wobble = (el('policy').value === 'untrained' ? 0.14 : (isLow ? 0.08 : 0.03)) * Math.sin(phase * 1.7) * clamp(err * 5 + 0.15, 0, 1);
+
+        setJoint('left_hip_pitch', swingL);
+        setJoint('left_knee', -liftL);
+        setJoint('left_ankle', liftL * 0.65 - swingL * 0.45);
+        setJoint('right_hip_pitch', swingR);
+        setJoint('right_knee', -liftR);
+        setJoint('right_ankle', liftR * 0.65 - swingR * 0.45);
+        setJoint('left_hip_roll', Math.sin(phase) * 0.08 * amp + wobble);
+        setJoint('right_hip_roll', Math.sin(phase) * 0.08 * amp - wobble);
+        setJoint('head_yaw', Math.sin(phase * 0.5) * 0.12 * amp);
+        setJoint('head_pitch', Math.sin(phase * 2) * 0.06 * amp);
+
+        duckRig.placer.position.y = baseGroundY + Math.abs(Math.sin(phase)) * 0.008 * amp;
+        duckRig.placer.rotation.z = wobble * 0.6;
+        duckRig.placer.rotation.x = clamp(row.measured * 0.16, 0, 0.08) + (isLow ? Math.sin(phase) * 0.05 : 0);
       }
-      function oval(x, y, rx, ry, color) {
-        d.fillStyle = color;
-        d.beginPath();
-        d.ellipse(x, y + bob, rx, ry, 0, 0, Math.PI * 2);
-        d.fill();
-      }
-      oval(225, 108, 64, 34, '#abd6ac');
-      oval(275, 76, 30, 35, '#c9e9b2');
-      oval(306, 82, 22, 8, '#f4a449');
-      oval(283, 68, 4, 4, '#101b20');
 
       // Velocity Tracking Plot
       const c = el('plot').getContext('2d');
@@ -270,7 +516,13 @@
       el('play').textContent = '播放';
     }
 
-    function reset() {
+    function calcMae(trace) {
+      const active = trace.slice(20);
+      return active.reduce((sum, r) => sum + Math.abs(r.command - r.measured), 0) / active.length;
+    }
+
+    function reset(opts) {
+      if (!opts?.fromTour) stopTour(false);
       pause();
       time = 0;
       const speed = Number(el('speed').value);
@@ -278,11 +530,136 @@
       el('speedLabel').textContent = speed.toFixed(2) + ' m/s';
       el('lagLabel').textContent = lag + ' ms';
       rows = makeTrace(el('policy').value, el('ground').value, speed, lag);
-      const active = rows.slice(20);
-      const mae = active.reduce((sum, r) => sum + Math.abs(r.command - r.measured), 0) / active.length;
+      const mae = calcMae(rows);
       el('metric').textContent = mae.toFixed(3) + ' m/s';
       draw();
+      return mae;
     }
+
+    // One-click guided Run Through (4-step classic Sim-to-Real comparison)
+    const TOUR_STEPS = [
+      {
+        label: '1. 訓練前',
+        title: '步驟 1 / 4：訓練前 (untrained) · 一般地面 · 0 ms',
+        desc: '未經訓練的策略幾乎跟不上 0.25 m/s 指令，實測速度遠低於虛線目標，MAE 偏高。',
+        policy: 'untrained', ground: 'normal', speed: 0.25, lag: 0,
+        hilite: ['policy']
+      },
+      {
+        label: '2. 平地訓練',
+        title: '步驟 2 / 4：平地訓練後 (baseline) · 一般地面 · 0 ms',
+        desc: '切換成平地訓練策略後，回應曲線快速追上虛線指令，MAE 大幅下降！',
+        policy: 'baseline', ground: 'normal', speed: 0.25, lag: 0,
+        hilite: ['policy']
+      },
+      {
+        label: '3. 虛實落差',
+        title: '步驟 3 / 4：Sim-to-Real 落差 — 低摩擦 + 200 ms 延遲 (baseline)',
+        desc: '把同一組平地策略放到低摩擦地面並加上 200 ms 延遲：起步變慢且穩態速度明顯下滑！',
+        policy: 'baseline', ground: 'low', speed: 0.25, lag: 200,
+        hilite: ['ground', 'lag']
+      },
+      {
+        label: '4. 隨機化救援',
+        title: '步驟 4 / 4：Domain Randomization 救援 — 隨機化策略 (robust)',
+        desc: '保留低摩擦與 200 ms 延遲，改用隨機化訓練策略（robust），速度追蹤誤差明顯壓回！',
+        policy: 'robust', ground: 'low', speed: 0.25, lag: 200,
+        hilite: ['policy']
+      }
+    ];
+
+    let tourActive = false;
+    let tourTimer = 0;
+    let tourFrame = 0;
+    let tourResults = [];
+
+    function clearHilites() {
+      document.querySelectorAll('.md-hilite').forEach(node => node.classList.remove('md-hilite'));
+    }
+
+    function renderTourPills(activeIdx) {
+      el('tour-pills').innerHTML = TOUR_STEPS.map((st, i) => {
+        const cls = i < activeIdx ? 'is-done' : (i === activeIdx ? 'is-active' : '');
+        return `<span class="md-tour-pill ${cls}">${st.label}</span>`;
+      }).join('');
+    }
+
+    function renderTourTable() {
+      if (!tourResults.length) { el('tour-table').hidden = true; return; }
+      el('tour-table').hidden = false;
+      el('tour-tbody').innerHTML = tourResults.map(r =>
+        `<tr><td>${r.label}</td><td>${r.policy} / ${r.ground} / ${r.lag} ms</td><td class="mae-col">${r.mae.toFixed(3)} m/s</td></tr>`
+      ).join('');
+    }
+
+    function stopTour(keepSummary) {
+      tourActive = false;
+      clearTimeout(tourTimer);
+      cancelAnimationFrame(tourFrame);
+      clearHilites();
+      const btn = el('run-through');
+      btn.classList.remove('is-running');
+      btn.textContent = '⚡ 一鍵導覽實測 (Run Through)';
+      if (!keepSummary && !tourResults.length) el('tour-box').hidden = true;
+    }
+
+    function runTourStep(idx) {
+      if (!tourActive) return;
+      if (idx >= TOUR_STEPS.length) {
+        stopTour(true);
+        renderTourPills(TOUR_STEPS.length);
+        el('tour-title').textContent = '✅ 導覽實測完成！4 組對照已記錄';
+        el('tour-desc').textContent = '現在你可以自己微調滑桿、點擊「匯出 CSV」下載 161 筆數據，或上傳 Isaac Lab / 實機 CSV 疊圖比較！';
+        el('status').textContent = '✓ 一鍵導覽實測完成。點「播放」可細看目前曲線，或自由調整參數做單變因實驗。';
+        return;
+      }
+      const st = TOUR_STEPS[idx];
+      clearHilites();
+      st.hilite.forEach(hid => el(hid)?.classList.add('md-hilite'));
+      el('policy').value = st.policy;
+      el('ground').value = st.ground;
+      el('speed').value = String(st.speed);
+      el('lag').value = String(st.lag);
+      const mae = reset({ fromTour: true });
+      tourResults.push({ label: st.label, policy: st.policy, ground: st.ground, lag: st.lag, mae });
+      el('tour-box').hidden = false;
+      el('tour-title').textContent = st.title;
+      el('tour-desc').textContent = st.desc;
+      renderTourPills(idx);
+      renderTourTable();
+      el('status').textContent = `導覽進行中（${idx + 1}/${TOUR_STEPS.length}）— 正在快速回放 0–8 s 曲線…`;
+
+      const start = performance.now();
+      const durMs = 2600;
+      const scrub = now => {
+        if (!tourActive) return;
+        const frac = Math.min(1, (now - start) / durMs);
+        time = frac * 8;
+        draw();
+        if (frac < 1) {
+          tourFrame = requestAnimationFrame(scrub);
+        } else {
+          tourTimer = setTimeout(() => runTourStep(idx + 1), 650);
+        }
+      };
+      tourFrame = requestAnimationFrame(scrub);
+    }
+
+    el('run-through').onclick = () => {
+      if (tourActive) {
+        stopTour(true);
+        el('status').textContent = '已停止一鍵導覽實測，你可以隨時自由操作或再按一次重跑。';
+        return;
+      }
+      pause();
+      tourResults = [];
+      renderTourTable();
+      tourActive = true;
+      const btn = el('run-through');
+      btn.classList.add('is-running');
+      btn.textContent = '■ 停止導覽';
+      runTourStep(0);
+    };
 
     function tick(now) {
       time = Math.min(8, time + (now - last) / 1000);
@@ -293,6 +670,7 @@
     }
 
     el('play').onclick = () => {
+      if (tourActive) stopTour(true);
       if (running) { pause(); return; }
       if (time >= 8) time = 0;
       running = true;
@@ -300,8 +678,8 @@
       el('play').textContent = '暫停';
       frame = requestAnimationFrame(tick);
     };
-    el('seek').oninput = () => { pause(); time = Number(el('seek').value); draw(); };
-    for (const id of ['policy', 'ground', 'speed', 'lag']) el(id).oninput = reset;
+    el('seek').oninput = () => { if (tourActive) stopTour(true); pause(); time = Number(el('seek').value); draw(); };
+    for (const id of ['policy', 'ground', 'speed', 'lag']) el(id).oninput = () => reset();
 
     el('download').onclick = () => {
       const csv = [
@@ -359,6 +737,7 @@
     };
 
     reset();
+    loadDuck();
   })();
   </script>
   <script src="../../tech-info.js?v=8" data-lab="microduck_sim2real"></script>
