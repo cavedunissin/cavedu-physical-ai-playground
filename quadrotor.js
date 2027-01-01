@@ -55,14 +55,28 @@ const drone = {
 };
 
 // Racing Gates (6 elevated 3D gates forming an arena loop)
+// Gate yaw is derived from the course, not hand-tuned: the ring normal
+// (sin yaw, 0, cos yaw) points along the bisector of the incoming and
+// outgoing course directions, so the drone actually flies through the
+// ring opening. (Hand-set yaws left gates 1 and 4 nearly edge-on to the
+// incoming course: inDir·normal ≈ 0.08 / -0.01, i.e. side-on rings.)
 const GATE_DEFS = [
-  { pos: new THREE.Vector3(4.2, 2.3, -2.4), yaw: -0.35 },
-  { pos: new THREE.Vector3(3.8, 3.3, 2.8), yaw: 0.45 },
-  { pos: new THREE.Vector3(-0.2, 2.7, 4.4), yaw: 1.52 },
-  { pos: new THREE.Vector3(-4.4, 2.0, 2.2), yaw: 2.65 },
-  { pos: new THREE.Vector3(-4.0, 3.4, -2.8), yaw: -2.45 },
-  { pos: new THREE.Vector3(0.0, 2.2, -4.3), yaw: -1.52 }
+  { pos: new THREE.Vector3(4.2, 2.3, -2.4) },
+  { pos: new THREE.Vector3(3.8, 3.3, 2.8) },
+  { pos: new THREE.Vector3(-0.2, 2.7, 4.4) },
+  { pos: new THREE.Vector3(-4.4, 2.0, 2.2) },
+  { pos: new THREE.Vector3(-4.0, 3.4, -2.8) },
+  { pos: new THREE.Vector3(0.0, 2.2, -4.3) }
 ];
+GATE_DEFS.forEach((def, i) => {
+  const prev = GATE_DEFS[(i + GATE_DEFS.length - 1) % GATE_DEFS.length].pos;
+  const next = GATE_DEFS[(i + 1) % GATE_DEFS.length].pos;
+  const inDir = def.pos.clone().sub(prev).normalize();
+  const outDir = next.clone().sub(def.pos).normalize();
+  const bisector = inDir.add(outDir); // horizontal course direction at this gate
+  def.yaw = Math.atan2(bisector.x, bisector.z);
+  def.normal = new THREE.Vector3(Math.sin(def.yaw), 0, Math.cos(def.yaw));
+});
 let activeGate = 0;
 let gatesPassed = 0;
 let gateFlashTimer = 0;
@@ -394,17 +408,11 @@ function stepPhysics(dt) {
   simTime += dt;
   if (gustTimer > 0) gustTimer = Math.max(0, gustTimer - dt);
   if (gateFlashTimer > 0) gateFlashTimer = Math.max(0, gateFlashTimer - dt);
+  const prevPos = drone.pos.clone();
 
   // Determine target setpoint (Autopilot gate racing vs Manual hover)
   if (autopilot) {
-    const gDef = GATE_DEFS[activeGate];
-    targetPos.copy(gDef.pos);
-    if (drone.pos.distanceTo(gDef.pos) < 0.72) {
-      lastPassedGate = activeGate;
-      gateFlashTimer = 0.45;
-      gatesPassed++;
-      activeGate = (activeGate + 1) % GATE_DEFS.length;
-    }
+    targetPos.copy(GATE_DEFS[activeGate].pos);
   } else {
     targetPos.set(params.targetX, params.targetY, params.targetZ);
   }
@@ -507,6 +515,40 @@ function stepPhysics(dt) {
   drone.pos.x = clamp(drone.pos.x, -9.5, 9.5);
   drone.pos.z = clamp(drone.pos.z, -9.5, 9.5);
   drone.pos.y = clamp(drone.pos.y, 0.14, 7.5);
+
+  // Gate pass判定: the drone must actually go through the ring, not just
+  // come near its centre. (The old sphere test, distance < 0.72 m, counted
+  // the gate while the drone was still up to 0.71 m in front of the ring
+  // plane, and would count a side pass that never enters the ring.)
+  // Pass = this step's segment crosses the gate plane within the ring
+  // opening (radial < 0.72 m; inner edge of the torus is at 0.885 m), or
+  // the drone is inside the ring slab (|axial| < 0.25 m, radial < 0.72 m)
+  // in case it settles hovering in the ring without a clean crossing.
+  if (autopilot) {
+    const gDef = GATE_DEFS[activeGate];
+    const relPrev = prevPos.sub(gDef.pos);
+    const relNow = drone.pos.clone().sub(gDef.pos);
+    const axialPrev = relPrev.dot(gDef.normal);
+    const axialNow = relNow.dot(gDef.normal);
+    let throughRing = false;
+    if ((axialPrev < 0 && axialNow >= 0) || (axialPrev > 0 && axialNow <= 0)) {
+      const s = axialPrev / (axialPrev - axialNow);
+      const cross = relPrev.clone().lerp(relNow, s);
+      const radial = cross.sub(gDef.normal.clone().multiplyScalar(cross.dot(gDef.normal))).length();
+      throughRing = radial < 0.72;
+    }
+    if (!throughRing && Math.abs(axialNow) < 0.25) {
+      const radialNow = relNow.clone()
+        .sub(gDef.normal.clone().multiplyScalar(axialNow)).length();
+      throughRing = radialNow < 0.72;
+    }
+    if (throughRing) {
+      lastPassedGate = activeGate;
+      gateFlashTimer = 0.45;
+      gatesPassed++;
+      activeGate = (activeGate + 1) % GATE_DEFS.length;
+    }
+  }
 }
 
 // --- Visual Sync ---
