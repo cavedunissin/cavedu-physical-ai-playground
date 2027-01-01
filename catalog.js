@@ -508,6 +508,16 @@ const LABS = [
     badge: 'NEW · Sim-to-Real'
   },
   {
+    id: 'heuristic_learning',
+    name: 'Heuristic Learning × Physical AI｜實證工廠實驗室',
+    category: 'MuJoCo 實證配對與論文',
+    group: 'systems',
+    tags: ['arXiv:2612.48653', 'MuJoCo 4.0', '10-Seed A/B'],
+    desc: '收錄真實 MuJoCo 4.0.0 UR5e 工作站 10-Seed 配對實測（20/20 Replay Verified，週期縮短 6.23%）、南京大學 Heuristic Learning 論文七大法則、負例驗證與 A/B/C 觀測等待消融沙盒。',
+    href: 'labs/heuristic-learning/index.html',
+    badge: 'NEW · 論文實證'
+  },
+  {
     id: 'robotics_timeline',
     name: '機器人發展重要編年史 (1954–2026) 互動時間軸',
     category: '機器人歷史與里程碑',
@@ -591,6 +601,7 @@ const CAVEDU_REFS = {
   genie4_world: ['CAVEDU 世界模型與 Physical AI 教學', 'https://blog.cavedu.com/?s=Gemini'],
   mujoco_workcell: ['CAVEDU 智慧工廠與 MuJoCo 物理模擬教學', 'https://blog.cavedu.com/?s=MuJoCo'],
   microduck_sim2real: ['CAVEDU MicroDuck 與雙足強化學習專題', 'https://blog.cavedu.com/?s=MicroDuck'],
+  heuristic_learning: ['CAVEDU MuJoCo 與智慧工廠實證專題', 'https://blog.cavedu.com/?s=MuJoCo'],
   robotics_timeline: ['CAVEDU 機器人教育起點與里程碑', 'https://blog.cavedu.com/'],
   gripper_prompt: ['SO-101 虛實整合課程', 'https://blog.cavedu.com/2026/04/25/nvidia-so101-sim2real/']
 };
@@ -649,6 +660,7 @@ const NVIDIA_REFS = {
   genie4_world: ['Google AI Studio — Genie 4 Interactive Worlds', 'https://aistudio.google.com/docs/genie'],
   mujoco_workcell: ['coolbeevip/mujoco-skills × MuJoCo Menagerie (UR5e + 2F-85)', 'https://github.com/coolbeevip/mujoco-skills'],
   microduck_sim2real: ['Pollen Robotics Microduck × Isaac Lab (train-a-microduck)', 'https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/train_microduck.html'],
+  heuristic_learning: ['Heuristic Learning Paper (arXiv:2612.48653) × Skill', 'https://arxiv.org/abs/2612.48653'],
   robotics_timeline: ['NVIDIA Physical AI Overview', 'https://www.nvidia.com/en-us/ai/cosmos/'],
   gripper_prompt: ['Isaac Sim 機械手臂 URDF 至抓取搬運', 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html']
 };
@@ -1854,6 +1866,16 @@ function thumbnail(c, id, t = 0) {
     x.stroke();
     x.fillStyle = '#fde047'; x.beginPath(); x.arc(70, 96, 7, 0, Math.PI * 2); x.fill();
     x.fillStyle = '#a9ec70'; x.font = '10px monospace'; x.fillText('MICRODUCK · SIM-TO-REAL MAE', 20, 24);
+  } else if (id === 'heuristic_learning') {
+    // Paired A vs B bars + replay verified badge
+    for (let i = 0; i < 6; i++) {
+      const bx = 34 + i * 42;
+      const ha = 44 + ((i * 13) % 24);
+      const hb = ha - 10;
+      x.fillStyle = '#8ad9f6'; x.fillRect(bx, 118 - ha, 13, ha);
+      x.fillStyle = '#a9ec70'; x.fillRect(bx + 15, 118 - hb, 13, hb);
+    }
+    x.fillStyle = '#fde047'; x.font = '10px monospace'; x.fillText('HEURISTIC LEARNING · -6.23%', 20, 24);
   } else if (id === 'robotics_timeline') {
     // 1954 -> 1999 RCX -> 2026 Physical AI timeline
     x.strokeStyle = '#38bdf8'; x.lineWidth = 2.5;

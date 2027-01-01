@@ -776,7 +776,7 @@
         microduck: 2, mug_haptics: 2, air: 2, thermal: 2, wind: 2, photo: 2, slam: 2, data: 2, world: 2,
         gap: 3, so101: 3, quadruped: 3, bimanual: 3, quadrotor: 3, dexhand: 3, umi: 3, sensor_fusion: 3, microduck_sim2real: 3,
         humanoid_arena: 3, industrial_arms: 3, hvac: 3, learn: 3, tactile: 3, asset: 3, fleet: 3, factory: 3, perception_grasp: 3, live_vlm: 3, vss_agent: 3, jetson_edge_loop: 3, gemini_live: 3,
-        xlerobot: 4, thermal3d: 4, vla: 4, gemini: 4, incontext: 4, leisaac: 4, simready_pipeline: 4, groot_dual: 4, genie4_world: 4, mujoco_workcell: 4,
+        xlerobot: 4, thermal3d: 4, vla: 4, gemini: 4, incontext: 4, leisaac: 4, simready_pipeline: 4, groot_dual: 4, genie4_world: 4, mujoco_workcell: 4, heuristic_learning: 4,
         engineering: 5, world_models: 5, parallel_rl: 5
       };
       const stCount = DIFF_STARS[lab.id] || 2;

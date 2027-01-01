@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Heuristic Learning × Physical AI｜實證工廠實驗室 | CAVEDU</title>
+  <link rel="stylesheet" href="../../style.css?v=4">
+  <style>
+    header { flex-wrap:wrap; gap:10px; }
+    header nav { flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+    .hl-wrap { max-width:1320px; margin:0 auto; padding:10px 16px 32px; overflow-x:hidden; }
+    .hl-banner { padding:10px 16px; border-radius:12px; background:linear-gradient(135deg, rgba(16,36,45,.96), rgba(11,22,28,.96)); border:1px solid rgba(169,236,112,.32); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .hl-badge { display:inline-block; padding:2px 9px; border-radius:999px; background:rgba(169,236,112,.14); border:1px solid rgba(169,236,112,.45); color:#a9ec70; font-family:var(--font-mono); font-size:11px; font-weight:700; margin-bottom:3px; }
+    .hl-grid { display:grid; grid-template-columns:minmax(320px,1.02fr) minmax(360px,1.18fr); gap:12px; align-items:stretch; }
+    @media (max-width:920px) { .hl-grid { grid-template-columns:1fr; } }
+    .hl-card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+    .hl-img-box { position:relative; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:#091018; margin-top:6px; }
+    .hl-img-box img { width:100%; height:245px; object-fit:cover; display:block; }
+    .hl-img-hud { position:absolute; left:8px; top:8px; padding:2px 8px; border-radius:999px; font-family:var(--font-mono); font-size:10.5px; color:#e6f0f8; background:rgba(8,14,22,.8); border:1px solid rgba(169,236,112,.4); }
+    .hl-kpi-row { display:grid; grid-template-columns:repeat(4,minmax(90px,1fr)); gap:8px; margin-top:8px; }
+    @media (max-width:600px) { .hl-kpi-row { grid-template-columns:repeat(2,1fr); } }
+    .hl-kpi { padding:7px 10px; border-radius:9px; background:rgba(16,36,45,.72); border:1px solid var(--line); }
+    .hl-kpi span { display:block; font-size:10.5px; color:var(--muted); font-family:var(--font-mono); }
+    .hl-kpi strong { font-size:16px; font-family:var(--font-mono); color:#a9ec70; }
+    .hl-canvas-box { background:#0c1720; border:1px solid var(--line); border-radius:10px; padding:8px; margin-top:6px; }
+    .hl-canvas-box canvas { width:100%; height:auto; display:block; }
+    .hl-pill-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .hl-metric-btn { padding:4px 10px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--muted); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+    .hl-metric-btn.is-active { background:rgba(56,189,248,.18); border-color:#38bdf8; color:#7dd3fc; }
+    #run-through { background:linear-gradient(135deg,#a9ec70,#38bdf8); color:#0b161c; font-weight:800; border:none; }
+    #run-through.is-running { background:#f87171; color:#0b161c; }
+    .hl-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; padding:5px; border-radius:12px; background:rgba(8,14,22,.6); border:1px solid var(--line); }
+    .hl-tab { padding:7px 14px; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--muted); font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+    .hl-tab:hover { color:var(--fg); background:rgba(255,255,255,.05); }
+    .hl-tab.is-active { color:#0b161c; background:#a9ec70; }
+    .hl-panel { margin-top:10px; }
+    .hl-panel[hidden] { display:none !important; }
+    .hl-table { width:100%; border-collapse:collapse; font-size:12.5px; font-family:var(--font-mono); }
+    .hl-table th, .hl-table td { text-align:left; padding:6px 8px; border-top:1px solid var(--line); }
+    .hl-table th { color:var(--muted); font-weight:600; font-family:inherit; }
+    .hl-table tr.is-sel { background:rgba(169,236,112,.12); }
+    .hl-table tr.hl-row { cursor:pointer; }
+    .hl-table tr.hl-row:hover { background:rgba(56,189,248,.08); }
+    .hl-two { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:12px; }
+    .hl-rule { padding:8px 10px; border-radius:8px; background:rgba(16,36,45,.6); border:1px solid var(--line); margin-bottom:7px; font-size:12.5px; line-height:1.5; }
+    .hl-rule strong { color:#7dd3fc; }
+    .hl-code { margin:6px 0 0; padding:10px 12px; border-radius:8px; background:#091018; border:1px solid var(--line); color:#d9e8f5; font-family:var(--font-mono); font-size:11.5px; overflow-x:auto; line-height:1.5; }
+    .hl-tour-bar { margin-top:8px; padding:8px 12px; border-radius:10px; background:rgba(16,36,45,.86); border:1px solid rgba(169,236,112,.45); font-size:12.5px; color:var(--fg); }
+    .hl-refs a { color:#7dd3fc; text-decoration:none; }
+    .hl-refs a:hover { text-decoration:underline; }
+    .hl-ctrl { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; align-items:end; margin-bottom:8px; }
+    .hl-ctrl label { display:block; font-size:12.5px; }
+    .hl-ctrl input[type=range] { width:100%; margin-top:5px; accent-color:var(--accent); }
+    .hl-out { font-family:var(--font-mono); color:#7dd3fc; float:right; font-weight:700; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../../index.html"><img src="../../logo.png" alt="CAVEDU logo">CAVEDU<span> / PHYSICAL AI</span></a>
+    <nav>
+      <a href="../../mujoco-workcell.html">UR5e 工作站 ↗</a>
+      <a href="../../index.html#labs">返回全部實驗 ↗</a>
+    </nav>
+  </header>
+
+  <main class="hl-wrap">
+    <section class="hl-banner">
+      <div style="flex:1;min-width:260px">
+        <span class="hl-badge">🟢 REAL MUJOCO 4.0.0 DATA · 10-Seed 配對實測 · 20/20 Replay Verified (max error 0.0)</span>
+        <h1 style="margin:2px 0 4px;font-size:21px">Heuristic Learning × Physical AI｜實證工廠實驗室</h1>
+        <p style="margin:0;color:var(--muted);font-size:12.5px;line-height:1.5">
+          依據南京大學最新論文 <a href="https://arxiv.org/abs/2612.48653" target="_blank" rel="noopener" style="color:#7dd3fc"><strong>Heuristic Learning (arXiv:2612.48653)</strong></a>，在原生 UR5e + Robotiq 2F-85 工廠實測「<strong>A 固定等待 9 ticks</strong> vs <strong>B 觀測式等待</strong>」配對實驗。
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" id="run-through">⚡ 一鍵導覽實測 (Run Through)</button>
+        <a class="btn secondary" href="https://arxiv.org/abs/2612.48653" target="_blank" rel="noopener">📄 論文 PDF ↗</a>
+        <a class="btn ghost" href="https://github.com/giogio444/heuristic-learning" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </section>
+
+    <div class="hl-grid">
+      <!-- Left: Real MuJoCo 4.0.0 EGL Final Render + KPIs -->
+      <section class="hl-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <h2 style="margin:0;font-size:15px">原生 MuJoCo 4.0.0 重播畫面（Seed 201 · B 組終態）</h2>
+          <span style="font-family:var(--font-mono);font-size:11px;color:#a9ec70">EGL 實拍</span>
+        </div>
+        <div class="hl-img-box">
+          <img src="native_final_B201.png" alt="MuJoCo 4.0.0 UR5e 工廠 B 組 seed 201 實際重播終態畫面">
+          <span class="hl-img-hud">UR5e + 2F-85 · 3/3 工件完成 · 0 碰撞</span>
+        </div>
+        <div class="hl-kpi-row">
+          <div class="hl-kpi"><span>每件模擬週期變化</span><strong>-6.23%</strong></div>
+          <div class="hl-kpi"><span>模擬吞吐量變化</span><strong style="color:#7dd3fc">+6.64%</strong></div>
+          <div class="hl-kpi"><span>任務／工件成功率</span><strong style="color:#fde047">10/10 · 30/30</strong></div>
+          <div class="hl-kpi"><span>Replay 最大誤差</span><strong>0.0</strong></div>
+        </div>
+      </section>
+
+      <!-- Right: Interactive 10-Seed Paired Comparison Chart -->
+      <section class="hl-card" style="display:flex;flex-direction:column;justify-content:space-between">
+        <div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+            <h2 style="margin:0;font-size:15px">10-Seed 配對實測比較（Seed 201–331，A/B 交替順序）</h2>
+            <div class="hl-pill-row">
+              <button type="button" class="hl-metric-btn is-active" data-metric="sim">模擬週期 (s)</button>
+              <button type="button" class="hl-metric-btn" data-metric="xy">XY 誤差 (mm)</button>
+              <button type="button" class="hl-metric-btn" data-metric="pen">最大穿透 (mm)</button>
+            </div>
+          </div>
+          <div class="hl-canvas-box">
+            <canvas id="hl-chart" width="600" height="240" aria-label="A 與 B 十組 seed 配對比較圖"></canvas>
+          </div>
+        </div>
+        <div>
+          <div id="hl-detail" style="margin-top:8px;padding:8px 11px;border-radius:9px;background:rgba(16,36,45,.72);border:1px solid var(--line);font-family:var(--font-mono);font-size:12px;color:var(--fg)">
+            點選下方表格任一 Seed 可高亮檢視（平均週期 A: 36.53 s / 3 件 = 12.1767 s/件 vs B: 34.26 s / 3 件 = 11.4187 s/件）。
+          </div>
+          <div id="hl-tour-bar" class="hl-tour-bar" hidden aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tabbed Secondary Panels -->
+    <div class="hl-tabs" role="tablist" aria-label="實證資料與論文分頁">
+      <button type="button" class="hl-tab is-active" data-tab="data">📊 10-Seed 配對實測數據</button>
+      <button type="button" class="hl-tab" data-tab="paper">📄 相關論文與上游證據 (arXiv:2612.48653)</button>
+      <button type="button" class="hl-tab" data-tab="sandbox">🔬 觀測等待消融沙盒 (A vs B vs C)</button>
+      <button type="button" class="hl-tab" data-tab="repro">⚖️ 誠實邊界與重現指令</button>
+    </div>
+
+    <!-- Tab 1: Raw Paired Data -->
+    <section class="hl-card hl-panel" data-panel="data">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+        <span style="font-size:12.5px;color:var(--muted)">負例驗證（相機黑屏 `A-401 / B-401`）：<strong style="color:#a9ec70">兩組皆安全失敗、0 件通過</strong>｜85 mm 偏移恢復探針（`A-402 / B-402`）：<strong style="color:#a9ec70">兩組各補救 1 次後均成功</strong></span>
+        <a class="btn secondary" style="padding:4px 10px;font-size:12px" href="paired_results.csv" download="paired_results.csv">⬇ 下載原始 paired_results.csv</a>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="hl-table" id="hl-table">
+          <thead>
+            <tr>
+              <th>Seed</th><th>完成 (A/B)</th><th>A 總時間 (s)</th><th>B 總時間 (s)</th><th>縮短 (s)</th>
+              <th>A XY 誤差 (mm)</th><th>B XY 誤差 (mm)</th><th>A 穿透 (mm)</th><th>B 穿透 (mm)</th><th>碰撞</th>
+            </tr>
+          </thead>
+          <tbody id="hl-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: Paper & Upstream Evidence -->
+    <section class="hl-card hl-panel" data-panel="paper" hidden>
+      <div class="hl-two">
+        <div class="hl-refs">
+          <h3 style="margin:0 0 8px;font-size:15px">📄 核心論文與開源 Skill</h3>
+          <div class="hl-rule">
+            <strong>Heuristic Learning（南京大學，2026）</strong><br>
+            論文：<a href="https://arxiv.org/abs/2612.48653" target="_blank" rel="noopener">https://arxiv.org/abs/2612.48653</a><br>
+            Skill 原庫：<a href="https://github.com/giogio444/heuristic-learning" target="_blank" rel="noopener">giogio444/heuristic-learning</a>（MIT，commit <code>07aae51f</code>）<br>
+            WC-01 工廠：<a href="https://github.com/coolbeevip/mujoco-industrial-workcell" target="_blank" rel="noopener">coolbeevip/mujoco-industrial-workcell</a>（commit <code>851fbc3d</code>）
+          </div>
+          <h3 style="margin:10px 0 6px;font-size:14.5px">上游論文量測亮點（引自 `upstream_evidence.txt`，非本機重跑）</h3>
+          <table class="hl-table" style="font-size:12px">
+            <thead><tr><th>任務 / Benchmark</th><th>關鍵量測數據</th></tr></thead>
+            <tbody>
+              <tr><td>Baxter Rack 路徑規劃</td><td>compact: 16 waypoints (19.099) vs pRRTC: 100 (48.768)</td></tr>
+              <tr><td>CMU 88_11 人體動作追蹤</td><td>61.54 mm vs 362.62 mm（G1 new -9.9% / H2 -10.2%）</td></tr>
+              <tr><td>SportsMOT Transfer HOTA</td><td>Bidirectional +12.981 / GapReturn +4.05 / Centerline +0.525</td></tr>
+              <tr><td>Camera / Balloon2 追蹤</td><td>速度比 6.42×，ATE 下降 34.25%（20.4 vs 131.4 min）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;font-size:15px">🧭 論文 Skill 七大「下一步試什麼」啟發法則</h3>
+          <div class="hl-rule"><strong>1. 五個提案幾乎總是同意？</strong> 找出兩個應該分歧的案例，追蹤執行路徑在哪裡收斂。</div>
+          <div class="hl-rule"><strong>2. 改兩輪只是重排候選？</strong> 統計正確答案缺席的比例，固定預算下改「候選生成方式」。</div>
+          <div class="hl-rule"><strong>3. 加訊號變差、拿掉也變差？</strong> 把它拆開到生成／過濾／評分三個階段分別測試。</div>
+          <div class="hl-rule"><strong>4. 兩個修改單獨穩、合起來不穩？</strong> 在相同輸入與數值精度下跑原版、單改 A、單改 B、A+B。</div>
+          <div class="hl-rule"><strong>5. 小實驗與部署排名相反？</strong> 每次只改一個條件（一次一變因），直到排名反轉。</div>
+          <div class="hl-rule"><strong>6. 上游準確度上升但下游變差？</strong> 把上游結果餵給同一套下游程式，量測最終任務 outcome。</div>
+          <div class="hl-rule"><strong>7. 沒人記得複雜模組為何存在？</strong> 固定其餘管線，把單一決策換成簡單規則重播分歧案例。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Interactive Observation-Wait Ablation Sandbox -->
+    <section class="hl-card hl-panel" data-panel="sandbox" hidden>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0;font-size:15px">🔬 觀測式等待消融示意：A (固定 9 ticks) vs B (觀測式) vs C (固定 3 ticks)</h3>
+        <span style="font-size:11px;color:#fde047;font-family:var(--font-mono)">🟡 教學概念示意曲線（說明為何下一輪必須補 C 組消融）</span>
+      </div>
+      <div class="hl-ctrl">
+        <label for="sb-pos">位置誤差門檻 pos_err_tol <output id="sb-pos-val" class="hl-out">0.025 rad</output>
+          <input id="sb-pos" type="range" min="0.008" max="0.050" step="0.002" value="0.025">
+        </label>
+        <label for="sb-vel">速度門檻 vel_tol <output id="sb-vel-val" class="hl-out">0.08 rad/s</output>
+          <input id="sb-vel" type="range" min="0.02" max="0.18" step="0.01" value="0.08">
+        </label>
+        <label for="sb-load">模擬負載／阻尼擾動 <output id="sb-load-val" class="hl-out">1.0×</output>
+          <input id="sb-load" type="range" min="0.7" max="2.6" step="0.1" value="1.0">
+        </label>
+      </div>
+      <div class="hl-canvas-box">
+        <canvas id="sb-plot" width="900" height="210" aria-label="觀測等待與固定等待收斂曲線對照"></canvas>
+      </div>
+      <p id="sb-readout" style="margin:8px 0 0;font-family:var(--font-mono);font-size:12px;color:var(--muted)"></p>
+    </section>
+
+    <!-- Tab 4: Honest Limits & Repro -->
+    <section class="hl-card hl-panel" data-panel="repro" hidden>
+      <div class="hl-two">
+        <div>
+          <h3 style="margin:0 0 6px;font-size:15px">⚠️ 關鍵限制與誠實邊界</h3>
+          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.7">
+            <li><strong>不是 RL、不是 Sim2Real、也不是 AGY Skill 因果對比</strong>：本 v0.1 pilot 是原生 MuJoCo 控制器配對基準。</li>
+            <li><strong>關鍵消融尚未完成</strong>：本次 B 組每個等待實際皆為 <strong>3 ticks</strong>，尚不能證明「感測自適應」優於「固定 3 ticks」；下一輪必須新增 <strong>C 組固定 3 ticks</strong> 與事先凍結的擾動測試。</li>
+            <li><strong>同程式空間非安全隔離</strong>：上游 Python Script 與評估器仍在同一程序內，尚非惡意策略隔離沙盒。</li>
+            <li><strong>frozen SHA256</strong>：<code>9a107d50ebc3d4a6...</code>（<code>experiment.py</code>，驗證後才執行 10 個 held-out seed）。</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="margin:0 0 6px;font-size:15px">🧪 本機重現指令（Python 3.12 · Linux EGL）</h3>
+          <pre class="hl-code">git clone https://github.com/coolbeevip/mujoco-industrial-workcell.git
+cd mujoco-industrial-workcell
+git checkout 851fbc3d9494a7aafe79b5af1e18e46d2e3a5278
+python -m pip install mujoco==4.0.0 mujoco-studio==4.0.0 numpy==2.6.0
+export WORKCELL_ROOT="$PWD" MUJOCO_GL=egl
+python experiment.py --seeds 201 204 210 217 231 249 273 299 313 331 \
+  --count 3 --output ./rerun</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    const el = id => document.getElementById(id);
+    // Exact verified rows from paired_results.csv (CAVEDU_Heuristic_Learning_Raw_Evidence_v0.1.zip)
+    const PAIRS = [
+      { seed: 201, A_s: 36.42, B_s: 34.14, red: 2.28, A_xy: 1.692, B_xy: 1.880, A_pen: 0.946, B_pen: 0.903 },
+      { seed: 204, A_s: 35.60, B_s: 33.32, red: 2.28, A_xy: 1.507, B_xy: 1.473, A_pen: 0.938, B_pen: 0.960 },
+      { seed: 210, A_s: 36.04, B_s: 33.76, red: 2.28, A_xy: 1.733, B_xy: 1.447, A_pen: 0.834, B_pen: 0.921 },
+      { seed: 217, A_s: 35.86, B_s: 33.58, red: 2.28, A_xy: 2.238, B_xy: 2.098, A_pen: 0.448, B_pen: 0.830 },
+      { seed: 231, A_s: 35.30, B_s: 33.02, red: 2.28, A_xy: 2.484, B_xy: 2.269, A_pen: 0.874, B_pen: 0.772 },
+      { seed: 249, A_s: 35.10, B_s: 32.82, red: 2.28, A_xy: 1.406, B_xy: 1.303, A_pen: 0.937, B_pen: 0.966 },
+      { seed: 273, A_s: 34.94, B_s: 32.68, red: 2.26, A_xy: 1.877, B_xy: 2.121, A_pen: 0.910, B_pen: 0.948 },
+      { seed: 299, A_s: 38.40, B_s: 36.12, red: 2.28, A_xy: 1.963, B_xy: 1.856, A_pen: 0.724, B_pen: 0.673 },
+      { seed: 313, A_s: 37.56, B_s: 35.28, red: 2.28, A_xy: 1.618, B_xy: 1.671, A_pen: 0.979, B_pen: 0.912 },
+      { seed: 331, A_s: 40.08, B_s: 37.84, red: 2.24, A_xy: 2.083, B_xy: 2.123, A_pen: 0.953, B_pen: 0.567 }
+    ];
+    let metric = 'sim';
+    let selectedSeed = 201;
+
+    function getVals(p) {
+      if (metric === 'sim') return [p.A_s, p.B_s, 's', 30, 42];
+      if (metric === 'xy') return [p.A_xy, p.B_xy, 'mm', 0, 2.8];
+      return [p.A_pen, p.B_pen, 'mm', 0, 1.2];
+    }
+
+    function drawChart() {
+      const cv = el('hl-chart');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+      const padL = 42, padR = 14, padT = 26, padB = 28;
+      const [, , unit, yMin, yMax] = getVals(PAIRS[0]);
+      const yOf = v => H - padB - ((v - yMin) / (yMax - yMin)) * (H - padT - padB);
+
+      ctx.strokeStyle = 'rgba(148,184,209,0.2)';
+      ctx.fillStyle = '#9bb3c8';
+      ctx.font = '11px monospace';
+      for (let i = 0; i <= 4; i++) {
+        const v = yMin + (i / 4) * (yMax - yMin);
+        const y = yOf(v);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(v.toFixed(metric === 'sim' ? 0 : 1), 6, y + 4);
+      }
+      ctx.fillStyle = '#8ad9f6'; ctx.fillText('■ A 固定 9 ticks', padL, 14);
+      ctx.fillStyle = '#a9ec70'; ctx.fillText('■ B 觀測等待', padL + 132, 14);
+      ctx.fillStyle = '#9bb3c8'; ctx.fillText('(' + unit + ')', W - 46, 14);
+
+      const slot = (W - padL - padR) / PAIRS.length;
+      const bw = Math.min(18, slot * 0.34);
+      PAIRS.forEach((p, idx) => {
+        const [a, b] = getVals(p);
+        const cx = padL + idx * slot + slot / 2;
+        if (p.seed === selectedSeed) {
+          ctx.fillStyle = 'rgba(169,236,112,0.12)';
+          ctx.fillRect(padL + idx * slot + 2, padT, slot - 4, H - padT - padB);
+        }
+        ctx.fillStyle = '#8ad9f6';
+        ctx.fillRect(cx - bw - 1, yOf(a), bw, H - padB - yOf(a));
+        ctx.fillStyle = '#a9ec70';
+        ctx.fillRect(cx + 1, yOf(b), bw, H - padB - yOf(b));
+        ctx.fillStyle = p.seed === selectedSeed ? '#fde047' : '#b8cbdc';
+        ctx.fillText(String(p.seed), cx - 11, H - 10);
+      });
+    }
+
+    function selectSeed(seed) {
+      selectedSeed = seed;
+      const p = PAIRS.find(r => r.seed === seed) || PAIRS[0];
+      el('hl-detail').innerHTML =
+        `Seed <strong>${p.seed}</strong>｜A: ${p.A_s.toFixed(2)} s · XY ${p.A_xy.toFixed(3)} mm · 穿透 ${p.A_pen.toFixed(3)} mm ` +
+        `→ B: <strong style="color:#a9ec70">${p.B_s.toFixed(2)} s (-${p.red.toFixed(2)} s)</strong> · XY ${p.B_xy.toFixed(3)} mm · 穿透 ${p.B_pen.toFixed(3)} mm`;
+      document.querySelectorAll('#hl-tbody tr').forEach(tr => tr.classList.toggle('is-sel', Number(tr.dataset.seed) === seed));
+      drawChart();
+    }
+
+    // Build table
+    el('hl-tbody').innerHTML = PAIRS.map(p => `
+      <tr class="hl-row" data-seed="${p.seed}">
+        <td><strong>${p.seed}</strong></td><td>3/3 vs 3/3</td>
+        <td>${p.A_s.toFixed(2)}</td><td style="color:#a9ec70">${p.B_s.toFixed(2)}</td><td style="color:#fde047">-${p.red.toFixed(2)}</td>
+        <td>${p.A_xy.toFixed(3)}</td><td>${p.B_xy.toFixed(3)}</td>
+        <td>${p.A_pen.toFixed(3)}</td><td>${p.B_pen.toFixed(3)}</td><td>0 / 0</td>
+      </tr>`).join('');
+    document.querySelectorAll('#hl-tbody tr').forEach(tr => {
+      tr.onclick = () => selectSeed(Number(tr.dataset.seed));
+    });
+
+    document.querySelectorAll('.hl-metric-btn').forEach(btn => {
+      btn.onclick = () => {
+        metric = btn.dataset.metric;
+        document.querySelectorAll('.hl-metric-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+        drawChart();
+      };
+    });
+
+    function switchTab(name) {
+      document.querySelectorAll('.hl-tab').forEach(b => b.classList.toggle('is-active', b.dataset.tab === name));
+      document.querySelectorAll('.hl-panel').forEach(p => { p.hidden = p.dataset.panel !== name; });
+      if (name === 'sandbox') drawSandbox();
+    }
+    document.querySelectorAll('.hl-tab').forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
+
+    // Interactive Observation-Wait Ablation Sandbox (A vs B vs C fixed 3 ticks)
+    function drawSandbox() {
+      const posTol = Number(el('sb-pos').value);
+      const velTol = Number(el('sb-vel').value);
+      const load = Number(el('sb-load').value);
+      el('sb-pos-val').textContent = posTol.toFixed(3) + ' rad';
+      el('sb-vel-val').textContent = velTol.toFixed(2) + ' rad/s';
+      el('sb-load-val').textContent = load.toFixed(1) + '×';
+
+      const cv = el('sb-plot');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+      const padL = 48, padR = 20, padT = 24, padB = 28;
+      const ticks = 20;
+      const xOf = k => padL + (k / ticks) * (W - padL - padR);
+      const yOf = e => H - padB - Math.min(1, e / 0.14) * (H - padT - padB);
+
+      // Compute conceptual joint error & velocity per tick
+      const errs = [], vels = [];
+      for (let k = 0; k <= ticks; k++) {
+        const tau = 1.15 * load;
+        errs.push(0.13 * Math.exp(-k / tau) * (1 + 0.18 * Math.sin(k * 1.1)));
+        vels.push(0.28 * Math.exp(-k / (tau * 1.15)));
+      }
+      // Find B trigger (2 consecutive ticks <= tol, min 3 ticks)
+      let streak = 0, bTick = ticks;
+      for (let k = 0; k <= ticks; k++) {
+        if (Math.abs(errs[k]) <= posTol && vels[k] <= velTol) streak++;
+        else streak = 0;
+        if (k >= 2 && streak >= 2) { bTick = k; break; }
+      }
+
+      ctx.strokeStyle = 'rgba(148,184,209,0.2)'; ctx.fillStyle = '#9bb3c8'; ctx.font = '11px monospace';
+      for (let k = 0; k <= ticks; k += 5) {
+        const x = xOf(k); ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+        ctx.fillText(k + 't', x - 6, H - 10);
+      }
+      // Tolerance line
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = '#fde047';
+      ctx.beginPath(); ctx.moveTo(padL, yOf(posTol)); ctx.lineTo(W - padR, yOf(posTol)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fde047'; ctx.fillText('pos_err_tol', W - 108, yOf(posTol) - 5);
+
+      // Error curve
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6; ctx.beginPath();
+      errs.forEach((e, k) => k ? ctx.lineTo(xOf(k), yOf(e)) : ctx.moveTo(xOf(k), yOf(e)));
+      ctx.stroke();
+
+      // Markers: C=3, B=bTick, A=9
+      const mark = (k, color, label, dy) => {
+        const x = xOf(k);
+        ctx.strokeStyle = color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+        ctx.fillStyle = color; ctx.fillText(label, Math.min(W - 95, Math.max(padL, x - 18)), padT - 7 + dy);
+      };
+      mark(3, '#f472b6', 'C=3t', 0);
+      mark(bTick, '#a9ec70', 'B=' + bTick + 't', 12);
+      mark(9, '#8ad9f6', 'A=9t', 0);
+
+      const safeC = Math.abs(errs[3]) <= posTol && vels[3] <= velTol;
+      el('sb-readout').textContent = safeC
+        ? `負載 ${load.toFixed(1)}×：此時 C(固定 3t) 與 B(觀測 ${bTick}t) 幾乎同時達標——這正是為何 pilot 必須補做高擾動 C 組消融！`
+        : `負載 ${load.toFixed(1)}×：⚠️ C(固定 3t) 尚未收斂就放行（誤差 ${Math.abs(errs[3]).toFixed(3)} rad），B(觀測式) 自動延後至 ${bTick} ticks 才繼續！`;
+    }
+    for (const id of ['sb-pos', 'sb-vel', 'sb-load']) el(id).oninput = drawSandbox;
+
+    // One-click Run Through walkthrough
+    let tourTimer = 0, tourOn = false;
+    const TOUR = [
+      () => { switchTab('data'); metric = 'sim'; document.querySelectorAll('.hl-metric-btn').forEach(b => b.classList.toggle('is-active', b.dataset.metric === 'sim')); selectSeed(201); return '1/4｜真實配對資料：Seed 201 的 B 組從 36.42 s 縮短到 34.14 s（-2.28 s），20/20 重播誤差 0.0。'; },
+      () => { metric = 'xy'; document.querySelectorAll('.hl-metric-btn').forEach(b => b.classList.toggle('is-active', b.dataset.metric === 'xy')); selectSeed(231); return '2/4｜品質未退步：切換 XY 放置誤差（平均 A 1.860 mm vs B 1.824 mm），0 碰撞／0 掉落。'; },
+      () => { switchTab('paper'); return '3/4｜相關論文：查看南京大學 Heuristic Learning (arXiv:2612.48653) 七大法則與上游實證數字。'; },
+      () => { switchTab('sandbox'); el('sb-load').value = '2.2'; drawSandbox(); return '4/4｜消融關鍵：拉高負載至 2.2× 時，固定 3 ticks (C) 會提前放行，觀測等待 (B) 自動多等幾 ticks！'; }
+    ];
+    el('run-through').onclick = () => {
+      if (tourOn) {
+        tourOn = false; clearTimeout(tourTimer);
+        el('run-through').classList.remove('is-running');
+        el('run-through').textContent = '⚡ 一鍵導覽實測 (Run Through)';
+        return;
+      }
+      tourOn = true;
+      el('run-through').classList.add('is-running');
+      el('run-through').textContent = '■ 停止導覽';
+      el('hl-tour-bar').hidden = false;
+      let i = 0;
+      const step = () => {
+        if (!tourOn) return;
+        if (i >= TOUR.length) {
+          tourOn = false;
+          el('run-through').classList.remove('is-running');
+          el('run-through').textContent = '⚡ 一鍵導覽實測 (Run Through)';
+          el('hl-tour-bar').textContent = '✅ 導覽完成！可自由切換 4 個分頁、下載 paired_results.csv 或拉動沙盒負載滑桿。';
+          return;
+        }
+        el('hl-tour-bar').textContent = '導覽中 ' + TOUR[i++]();
+        tourTimer = setTimeout(step, 2600);
+      };
+      step();
+    };
+
+    selectSeed(201);
+  })();
+  </script>
+  <script src="../../tech-info.js?v=10" data-lab="heuristic_learning"></script>
+</body>
+</html>

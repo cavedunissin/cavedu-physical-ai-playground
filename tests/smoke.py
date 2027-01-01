@@ -68,6 +68,7 @@ STANDALONE_PAGES = [
     ("genie4-world.html", "#btn-world-setup"),
     ("mujoco-workcell.html", "#btn-run"),
     ("labs/microduck/index.html", "#play"),
+    ("labs/heuristic-learning/index.html", "#hl-chart"),
     ("robotics-timeline.html", "main"),
     ("gripper-prompt.html", "#btnRun"),
     ("rcx-easter-egg.html", "#rcx-screen"),

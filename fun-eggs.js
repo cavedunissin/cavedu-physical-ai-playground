@@ -12,6 +12,7 @@
     genie4_world: { label: '🌌 全面啟動摺疊教室', sound: 'laser', effect: 'snow', quote: 'Genie 4 收到中途引導：教室走廊開始下起像素雪花啦！' },
     mujoco_workcell: { label: '🕵️ 嚴格驗收官模式', sound: 'laser', effect: 'neon', quote: '獨立 Evaluator 上線：禁止瞬移工件、禁止偷看真值，穿透超過 2 mm 直接退貨！' },
     microduck_sim2real: { label: '🧊 冰上小鴨滑步模式', sound: 'quack', effect: 'snow', quote: '摩擦係數驟降！看看 baseline 策略怎麼在冰上劈腿，快換 robust 策略救場 🦆' },
+    heuristic_learning: { label: '🧪 嚴謹論文審稿人模式', sound: 'chime', effect: 'neon', quote: 'Reviewer #2：B 組全部都是 3 ticks，請補上 C 組固定 3 ticks 消融實驗再來談自適應！' },
     jetbot_race: { label: '🦆 黃色小鴨極速漂移', sound: 'quack', effect: 'confetti', quote: 'JetBot 切換 60 FPS 狂飆模式：鴨鴨賽車手準備過彎超車！' },
     sensor_fusion: { label: '🦇 蝙蝠超音波模式', sound: 'laser', effect: 'neon', quote: '攝影機全黑也沒關係！LiDAR + IMU 蝙蝠雷達接管全場！' },
     groot_dual: { label: '⚡ 反射神經覺醒', sound: 'laser', effect: 'neon', quote: 'System 1 速度拉滿：System 2 還在想中午吃什麼，手已經閃完障礙了！' },
