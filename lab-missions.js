@@ -128,31 +128,34 @@
   // Inject CSS
   const style = document.createElement('style');
   style.textContent =
-    '.lm-wrap{margin-top:16px;display:grid;gap:14px}' +
-    '.lm-card{padding:14px 16px;border-radius:12px;background:rgba(13,20,30,.86);border:1px solid rgba(148,184,209,.2)}' +
-    '.lm-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}' +
-    '.lm-title{font-size:14px;font-weight:700;color:#f1f5f9;display:flex;align-items:center;gap:8px}' +
-    '.lm-badge{font-family:var(--font-mono);font-size:11px;padding:3px 9px;border-radius:999px;background:rgba(169,236,112,.14);color:#a9ec70;border:1px solid rgba(169,236,112,.35)}' +
-    '.lm-progress-track{height:6px;border-radius:999px;background:rgba(148,163,184,.18);overflow:hidden;margin-bottom:12px}' +
+    '.lm-wrap{margin-top:10px;display:grid;gap:8px}' +
+    '.lm-details{border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow:hidden}' +
+    '.lm-details>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;font-size:13px;font-weight:700;color:var(--fg)}' +
+    '.lm-details>summary::-webkit-details-marker{display:none}' +
+    '.lm-card{padding:12px 14px;border-top:1px solid var(--line);background:var(--panel)}' +
+    '.lm-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}' +
+    '.lm-title{font-size:13.5px;font-weight:700;color:var(--fg);display:flex;align-items:center;gap:8px}' +
+    '.lm-badge{font-family:var(--font-mono);font-size:11px;padding:2px 8px;border-radius:999px;background:var(--ti-accent-bg);color:var(--ti-accent-fg);border:1px solid var(--ti-accent-line)}' +
+    '.lm-progress-track{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:10px}' +
     '.lm-progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#a9ec70);transition:width .25s ease}' +
-    '.lm-list{display:grid;gap:8px}' +
-    '.lm-item{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;border-radius:9px;background:rgba(15,23,42,.62);border:1px solid rgba(148,163,184,.16);transition:border-color .2s,background .2s}' +
-    '.lm-item.done{border-color:rgba(169,236,112,.48);background:rgba(20,42,32,.48)}' +
-    '.lm-check{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0;border:1px solid rgba(148,163,184,.35);color:#94a3b8;margin-top:1px}' +
-    '.lm-item.done .lm-check{background:#a9ec70;color:#081018;border-color:#a9ec70}' +
-    '.lm-item h4{margin:0;font-size:13px;color:#e2e8f0}' +
-    '.lm-item p{margin:3px 0 0;font-size:12px;color:#94a3b8;line-height:1.45}' +
-    '.lm-gap-hint{margin-top:10px;padding:8px 11px;border-radius:9px;font-size:12px;line-height:1.5;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);color:#bae6fd}' +
+    '.lm-list{display:grid;gap:7px}' +
+    '.lm-item{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:9px;background:var(--surface-subtle);border:1px solid var(--line);transition:border-color .2s,background .2s}' +
+    '.lm-item.done{border-color:var(--ti-accent-line);background:var(--ti-accent-bg)}' +
+    '.lm-check{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0;border:1px solid var(--line-strong);color:var(--muted);margin-top:1px}' +
+    '.lm-item.done .lm-check{background:var(--ti-btn-bg);color:var(--ti-btn-fg);border-color:var(--ti-btn-bg)}' +
+    '.lm-item h4{margin:0;font-size:12.5px;color:var(--fg)}' +
+    '.lm-item p{margin:2px 0 0;font-size:11.5px;color:var(--muted);line-height:1.4}' +
+    '.lm-gap-hint{margin-top:8px;padding:7px 10px;border-radius:9px;font-size:12px;line-height:1.45;background:var(--surface-subtle);border:1px solid var(--line-strong);color:var(--fg)}' +
     '.lm-gap-hint.warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.45);color:#fde68a}' +
     '.lm-spark-wrap{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}' +
-    '.lm-spark{width:100%;height:74px;border-radius:8px;background:rgba(6,10,16,.75);border:1px solid rgba(148,163,184,.15);display:block}' +
+    '.lm-spark{width:100%;height:70px;border-radius:8px;background:rgba(6,10,16,.85);border:1px solid var(--line);display:block}' +
     '.lm-snap-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}' +
-    '.lm-snap-table th,.lm-snap-table td{padding:6px 8px;border-bottom:1px solid rgba(148,163,184,.14);text-align:left;font-family:var(--font-mono)}' +
-    '.lm-snap-table th{color:#7dd3fc;font-weight:600}' +
-    '.cfd-mode-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}' +
-    '.cfd-mode-btn{padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;text-decoration:none;border:1px solid rgba(148,184,209,.28);color:#cbd5e1;background:rgba(15,23,42,.65);transition:all .15s}' +
-    '.cfd-mode-btn:hover{border-color:#38bdf8;color:#fff}' +
-    '.cfd-mode-btn.active{background:rgba(169,236,112,.16);border-color:#a9ec70;color:#a9ec70}';
+    '.lm-snap-table th,.lm-snap-table td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;font-family:var(--font-mono)}' +
+    '.lm-snap-table th{color:var(--cyan);font-weight:600}' +
+    '.cfd-mode-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}' +
+    '.cfd-mode-btn{padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--line-strong);color:var(--fg);background:var(--panel);transition:all .15s}' +
+    '.cfd-mode-btn:hover{border-color:var(--cyan)}' +
+    '.cfd-mode-btn.active{background:var(--ti-accent-bg);border-color:var(--ti-accent-line);color:var(--ti-accent-fg)}';
   document.head.append(style);
 
   // If thermal.html, add unified 4-mode switcher bar right below header
@@ -182,39 +185,41 @@
   const wrap = document.createElement('div');
   wrap.className = 'lm-wrap';
   wrap.innerHTML =
-    '<div class="lm-card">' +
-      '<div class="lm-head">' +
-        '<div class="lm-title">🎯 10 分鐘實驗闖關任務（Guided Lab Missions）</div>' +
-        '<div style="display:flex;gap:8px;align-items:center">' +
-          '<span class="lm-badge" id="lm-timer">實作時間 00:00</span>' +
+    '<details class="lm-details">' +
+      '<summary>' +
+        '<span>🎯 10 分鐘實驗闖關與波形記錄（點開查看任務／快照表）</span>' +
+        '<span style="display:flex;gap:6px;align-items:center">' +
+          '<span class="lm-badge" id="lm-timer">00:00</span>' +
           '<span class="lm-badge" id="lm-count">完成 0 / ' + list.length + '</span>' +
+        '</span>' +
+      '</summary>' +
+      '<div class="lm-card">' +
+        '<div class="lm-progress-track"><div class="lm-progress-bar" id="lm-bar"></div></div>' +
+        '<div class="lm-list" id="lm-list">' +
+          list.map((m, idx) =>
+            '<div class="lm-item" data-idx="' + idx + '">' +
+              '<div class="lm-check">' + (idx + 1) + '</div>' +
+              '<div><h4>' + m.title + '</h4><p>' + m.desc + '</p></div>' +
+            '</div>'
+          ).join('') +
         '</div>' +
+        (labId === 'gap' ? '<div class="lm-gap-hint" id="lm-gap-hint" role="status"></div>' : '') +
       '</div>' +
-      '<div class="lm-progress-track"><div class="lm-progress-bar" id="lm-bar"></div></div>' +
-      '<div class="lm-list" id="lm-list">' +
-        list.map((m, idx) =>
-          '<div class="lm-item" data-idx="' + idx + '">' +
-            '<div class="lm-check">' + (idx + 1) + '</div>' +
-            '<div><h4>' + m.title + '</h4><p>' + m.desc + '</p></div>' +
-          '</div>'
-        ).join('') +
-      '</div>' +
-      (labId === 'gap' ? '<div class="lm-gap-hint" id="lm-gap-hint" role="status"></div>' : '') +
-    '</div>' +
-    '<div class="lm-card">' +
-      '<div class="lm-head">' +
-        '<div class="lm-title">📈 即時主要指標波形 & 實驗對照記錄（Snapshot Logger）</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button type="button" id="lm-snap-btn" class="secondary">📸 記錄本次調參快照</button>' +
-          '<button type="button" id="lm-csv-btn" class="ghost">⬇ 匯出對照 CSV</button>' +
+      '<div class="lm-card">' +
+        '<div class="lm-head">' +
+          '<div class="lm-title">📈 即時主要指標波形 & 實驗對照記錄</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button type="button" id="lm-snap-btn" class="secondary" style="padding:4px 10px;font-size:12px">📸 記快照</button>' +
+            '<button type="button" id="lm-csv-btn" class="ghost" style="padding:4px 10px;font-size:12px">⬇ 匯出 CSV</button>' +
+          '</div>' +
         '</div>' +
+        '<div class="lm-spark-wrap">' +
+          '<canvas id="lm-spark" class="lm-spark" width="520" height="70"></canvas>' +
+          '<div id="lm-spark-val" style="font-family:var(--font-mono);font-size:12px;color:var(--cyan);min-width:110px;text-align:right">--</div>' +
+        '</div>' +
+        '<div id="lm-snap-box"></div>' +
       '</div>' +
-      '<div class="lm-spark-wrap">' +
-        '<canvas id="lm-spark" class="lm-spark" width="520" height="74"></canvas>' +
-        '<div id="lm-spark-val" style="font-family:var(--font-mono);font-size:12px;color:#7dd3fc;min-width:110px;text-align:right">--</div>' +
-      '</div>' +
-      '<div id="lm-snap-box"></div>' +
-    '</div>';
+    '</details>';
 
   targetSection.append(wrap);
 

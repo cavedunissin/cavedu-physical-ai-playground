@@ -26,6 +26,10 @@
   --ti-code-fg: #cbd5e1;
   --ti-btn-bg: #a9ec70;
   --ti-btn-fg: #0f172a;
+  --surface-subtle: rgba(15, 25, 36, 0.78);
+  --surface-banner: linear-gradient(135deg, rgba(16, 36, 45, 0.95), rgba(11, 22, 28, 0.95));
+  --hud-bg: rgba(8, 14, 22, 0.78);
+  --hud-fg: #eef4f8;
   --radius: 12px;
   --font-sans: 'Noto Sans TC', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Outfit', 'Noto Sans TC', system-ui, sans-serif;
@@ -59,6 +63,10 @@ html[data-theme="light"] {
   --ti-code-fg: #e2e8f0;
   --ti-btn-bg: #15803d;
   --ti-btn-fg: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-banner: linear-gradient(135deg, #f0fdf4, #e0f2fe);
+  --hud-bg: rgba(15, 23, 42, 0.82);
+  --hud-fg: #f8fafc;
 }
 
 html[data-theme="light"] body {
@@ -85,10 +93,31 @@ html[data-theme="light"] .tir-next-wrap,
 html[data-theme="light"] .tir-next-card,
 html[data-theme="light"] .lm-card,
 html[data-theme="light"] .lm-item,
+html[data-theme="light"] .md-card,
+html[data-theme="light"] .hl-card,
+html[data-theme="light"] .md-banner,
+html[data-theme="light"] .hl-banner,
+html[data-theme="light"] .md-tabs,
+html[data-theme="light"] .hl-tabs,
+html[data-theme="light"] .md-road-item,
+html[data-theme="light"] .hl-rule,
+html[data-theme="light"] .hl-kpi,
+html[data-theme="light"] .md-metric-row,
+html[data-theme="light"] .md-tour-box,
+html[data-theme="light"] .hl-tour-bar,
 html[data-theme="light"] .tech-info-panel {
   background: #ffffff !important;
   border-color: rgba(15, 23, 42, 0.14) !important;
   color: #0f172a !important;
+}
+html[data-theme="light"] .hud-pill,
+html[data-theme="light"] .scene-hint,
+html[data-theme="light"] .hud-legend,
+html[data-theme="light"] .md-3d-hud,
+html[data-theme="light"] .md-3d-hint,
+html[data-theme="light"] .hl-img-hud {
+  background: var(--hud-bg) !important;
+  color: var(--hud-fg) !important;
 }
 
 html[data-theme="light"] .tir-heading,
