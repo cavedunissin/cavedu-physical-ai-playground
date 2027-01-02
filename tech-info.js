@@ -1,10 +1,6 @@
 (() => {
   const _rootPrefix = /\/labs\/[^/]+(\/|$)/.test(location.pathname) ? '../../' : (/\/worldforge(\/|$)/.test(location.pathname) ? '../' : '');
-  if (!window.CAVEDU_I18N && !document.querySelector('script[src*="i18n.js"]')) {
-    const s = document.createElement('script');
-    s.src = _rootPrefix + 'i18n.js';
-    document.head.append(s);
-  }
+  document.documentElement.lang = 'zh-Hant';
   if (!document.querySelector('script[src*="fun-eggs.js"]')) {
     const fe = document.createElement('script');
     fe.src = _rootPrefix + 'fun-eggs.js?v=4';
@@ -361,20 +357,28 @@
       '<input id="rc_' + f.key + '" type="range" min="' + f.min + '" max="' + f.max + '" step="' + f.step + '" value="' + f.def + '"></label>';
   };
 
-  const section = document.createElement('section');
-  section.className = 'tech-info-panel';
-  section.innerHTML =
-    '<h3>隨機測試案例與 AI 輔助 Prompt</h3>' +
-    '<p>抽取不同操作條件，照著案例在本頁手動調整並觀察結果；建議條件僅供探索練習，並非標準答案。</p>' +
-    '<div id="randomCase" aria-live="polite"></div>' +
-    (fields.length ? '<div id="caseParams" style="display:grid;gap:10px;margin:14px 0">' + fields.map(fieldHtml).join('') + '</div>' : '') +
-    '<div class="controls">' +
-    '<button id="drawCase" type="button">抽一個隨機案例</button>' +
-    (fields.length ? '<button id="applyCase" type="button" class="secondary">套用到頁面</button>' : '') +
-    '<button id="copyCase" type="button" class="secondary">複製 AI 提示</button>' +
-    '</div>' +
-    '<p id="copyStatus" role="status"></p>';
-  (document.querySelector('main') || document.body).append(section);
+  // Compact hidden parameter store (no duplicate visible sliders) — mounted in Knowledge Dock Tab 2
+  const hiddenParamsHtml = fields.length
+    ? '<div id="caseParams" hidden>' + fields.map(fieldHtml).join('') + '</div>'
+    : '';
+  const randomCaseHtml =
+    '<div class="tir-card" style="margin-bottom:10px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">' +
+        '<h4 style="margin:0">🎲 隨機測試案例與 AI 輔助提示詞</h4>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+          '<button id="drawCase" type="button" class="secondary" style="padding:4px 10px;font-size:12px">🎲 抽案例並套用</button>' +
+          (fields.length ? '<button id="applyCase" type="button" class="ghost" style="padding:4px 10px;font-size:12px">套用到頁面</button>' : '') +
+          '<button id="copyCase" type="button" class="ghost" style="padding:4px 10px;font-size:12px">📋 複製 AI 提示</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="randomCase" aria-live="polite" style="font-size:13px;line-height:1.55"></div>' +
+      hiddenParamsHtml +
+      '<p id="copyStatus" role="status" style="margin:4px 0 0;font-size:12px;color:var(--muted)"></p>' +
+    '</div>';
+  const section = document.createElement('div');
+  section.hidden = true;
+  section.innerHTML = randomCaseHtml;
+  document.body.append(section);
 
   let prompt = '';
   let lastKey = '';
@@ -947,9 +951,180 @@
         { label: 'Meta FAIR V-JEPA 2', url: 'https://github.com/facebookresearch/vjepa2' }
       ]
     },
+    parallel_rl: {
+      keyTech: ['大規模平行 PPO 強化學習', '獎勵設計與 Reward Hacking', '向量化模擬吞吐', '策略收斂概念視覺化'],
+      summary: '示範在數百個平行環境中進行強化學習時，獎勵函數漏洞如何誘發作弊行為（如原地抖動、躺平刷分）。',
+      papers: [
+        { title: 'Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning', venue: 'Rudin et al. · CoRL 2022', url: 'https://arxiv.org/abs/2109.11978' },
+        { title: 'Concrete Problems in AI Safety (Reward Hacking / Specification Gaming)', venue: 'Amodei et al. · arXiv 2016', url: 'https://arxiv.org/abs/1606.06565' }
+      ],
+      sources: [{ label: 'NVIDIA Isaac Lab', url: 'https://isaac-sim.github.io/IsaacLab/main/' }, { label: 'MuJoCo Playground', url: 'https://playground.mujoco.org/' }]
+    },
+    beat_party: {
+      keyTech: ['Web Audio FFT 頻譜分析', '節拍偵測 (Onset Detection)', '多機異質機器人同步', 'Three.js 原廠資產展演'],
+      summary: '以即時音訊頻譜能量與節拍峰值驅動 SO-101、Unitree Go2、Pollen MicroDuck 與 Allegro Hand 四機同步律動。',
+      papers: [
+        { title: 'Real-Time Hand-Clap and Beat Tracking Audio Analysis (Onset & Spectral Flux)', venue: 'Bello et al. · IEEE TSAP 2005', url: 'https://doi.org/10.1109/TSA.2005.851947' },
+        { title: 'Design and Control of a Bipedal Robotic Character', venue: 'Grandia et al. · ICRA 2024', url: 'https://arxiv.org/abs/2402.07855' }
+      ],
+      sources: [{ label: 'Google DeepMind MuJoCo Menagerie', url: 'https://github.com/google-deepmind/mujoco_menagerie' }]
+    },
+    xlerobot: {
+      keyTech: ['低成本雙臂遙操作', 'MediaPipe 雙手 21 點追蹤', '第一人稱視角操作', 'WebSocket 真機橋接'],
+      summary: '結合雙原廠 SO-101 機械臂網格、MediaPipe 雙手即時追蹤與選用本機 WebSocket Bridge，體驗居家雙臂協作。',
+      papers: [
+        { title: 'Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware (ALOHA / ACT)', venue: 'Zhao et al. · RSS 2023', url: 'https://arxiv.org/abs/2304.13705' },
+        { title: 'AnyTeleop: A General Vision-Based Dexterity Robot Teleoperation System', venue: 'Qin et al. · RSS 2023', url: 'https://arxiv.org/abs/2307.04577' }
+      ],
+      sources: [{ label: 'Vector-Wangel XLeRobot', url: 'https://github.com/Vector-Wangel/XLeRobot' }, { label: 'Hugging Face LeRobot', url: 'https://github.com/huggingface/lerobot' }]
+    },
+    mug_haptics: {
+      keyTech: ['擬真視聽力回饋 (Pseudo-Haptics)', '彈簧阻尼重量感模型', 'Web Audio 陶瓷碰撞合成', 'MediaPipe 雙手捏合'],
+      summary: '無需力回饋硬體，透過視覺彈簧阻尼延遲、鏡頭微震動與程序化陶瓷撞擊聲，在瀏覽器產生重量與碰撞體感。',
+      papers: [
+        { title: 'Simulating Haptic Feedback Using Vision: A Survey of Pseudo-Haptic Feedback', venue: 'Anatole Lécuyer · Presence (MIT Press) 2009', url: 'https://doi.org/10.1162/pres.18.1.39' },
+        { title: 'MediaPipe Hands: On-device Real-time Hand Tracking', venue: 'Zhang et al. · CVPRW 2020', url: 'https://arxiv.org/abs/2006.10214' }
+      ],
+      sources: [{ label: 'CAVEDU mug-pseudo-haptics-studio', url: 'https://github.com/cavedunissin/mug-pseudo-haptics-studio' }]
+    },
+    perception_grasp: {
+      keyTech: ['開放詞彙物件偵測 (NanoOWL)', '實例分割 (NanoSAM)', 'Mask PCA 主軸抓取姿態', '視覺感知到抓取閉環'],
+      summary: '對比分類標籤、邊界框 (BBox) 與分割遮罩 (Mask) 對斜放物體夾取角度與避障安全的決定性差異。',
+      papers: [
+        { title: 'Simple Open-Vocabulary Object Detection with Vision Transformers (OWL-ViT)', venue: 'Minderer et al. · ECCV 2022', url: 'https://arxiv.org/abs/2205.06230' },
+        { title: 'Segment Anything (SAM)', venue: 'Kirillov et al. · ICCV 2023', url: 'https://arxiv.org/abs/2304.02643' }
+      ],
+      sources: [{ label: 'NVIDIA Jetson AI Lab', url: 'https://www.jetson-ai-lab.com/' }]
+    },
+    live_vlm: {
+      keyTech: ['邊緣多模態視覺語言模型 (VLM)', '非同步抽幀串流', 'Ollama 本機推理對接', '即時安全事件觸發'],
+      summary: '示範邊緣裝置如何以非同步抽幀連接 VLM 監控攝影機畫面並觸發 E-STOP，支援直連本機或 Jetson Ollama。',
+      papers: [
+        { title: 'Visual Instruction Tuning (LLaVA)', venue: 'Liu et al. · NeurIPS 2023', url: 'https://arxiv.org/abs/2304.08485' },
+        { title: 'VILA: On Pre-training for Visual Language Models', venue: 'Lin et al. (NVIDIA / MIT) · CVPR 2024', url: 'https://arxiv.org/abs/2312.07533' }
+      ],
+      sources: [{ label: 'NVIDIA Jetson AI Lab — Live VLM WebUI', url: 'https://www.jetson-ai-lab.com/' }]
+    },
+    vss_agent: {
+      keyTech: ['長影片時序理解', '自然語言事件檢索', 'VLM 誤報過濾', '向量相似度搜尋'],
+      summary: '對比傳統單幀 CV 偵測誤報與 VLM 時序上下文檢索，快速定位機器人作業異常片段。',
+      papers: [
+        { title: 'LongVILA: Scaling Long-Context Visual Language Models for Long Videos', venue: 'Xue et al. (NVIDIA) · arXiv 2024', url: 'https://arxiv.org/abs/2408.10188' },
+        { title: 'Learning Transferable Visual Models From Natural Language Supervision (CLIP)', venue: 'Radford et al. · ICML 2021', url: 'https://arxiv.org/abs/2103.00020' }
+      ],
+      sources: [{ label: 'NVIDIA Jetson AI Lab — VSS', url: 'https://www.jetson-ai-lab.com/' }]
+    },
+    jetson_edge_loop: {
+      keyTech: ['邊緣推論延遲與相位裕度', 'Action Chunking', 'Receding Horizon 控制', '閉迴路追蹤誤差'],
+      summary: '量化推論延遲、控制頻率 (Hz) 與 Action Horizon 如何影響高速移動目標的閉迴路穩定度。',
+      papers: [
+        { title: 'Diffusion Policy: Visuomotor Policy Learning via Action Diffusion', venue: 'Chi et al. · RSS 2023', url: 'https://arxiv.org/abs/2303.04137' },
+        { title: 'Feedback Systems: An Introduction for Scientists and Engineers', venue: 'Åström & Murray · Princeton Univ. Press 2021', url: 'https://fbswiki.org/' }
+      ],
+      sources: [{ label: 'NVIDIA Jetson AI Lab', url: 'https://www.jetson-ai-lab.com/' }]
+    },
+    jetbot_race: {
+      keyTech: ['Duckietown 視覺循跡', 'Pure Pursuit 前瞻轉向', '模型 FPS 與車速耦合', '推論延遲安全上限'],
+      summary: '切換 ResNet-18 / NanoOWL / VLM 7B，觀察邊緣 AI 推論幀率如何直接決定自走車的安全過彎速度上限。',
+      papers: [
+        { title: 'Duckietown: An Open, Inexpensive and Flexible Platform for Autonomy Education and Research', venue: 'Paull et al. · ICRA 2017', url: 'https://doi.org/10.1109/ICRA.2017.7989179' },
+        { title: 'Implementation of the Pure Pursuit Path Tracking Algorithm', venue: 'R. C. Coulter · CMU-RI-TR-92-01', url: 'https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/' }
+      ],
+      sources: [{ label: 'Duckietown', url: 'https://duckietown.com/' }]
+    },
+    sensor_fusion: {
+      keyTech: ['逆變異數加權融合', 'Kalman Filter 狀態估測', 'Camera × LiDAR × IMU', '感測退化與遮蔽補償'],
+      summary: '即時開關單一感測器並觀察誤差橢圓與漂移，理解為何多模態融合是自駕與自主移動機器人的核心。',
+      papers: [
+        { title: 'A New Approach to Linear Filtering and Prediction Problems (Kalman Filter)', venue: 'R. E. Kalman · ASME J. Basic Eng. 1960', url: 'https://doi.org/10.1115/1.3662552' },
+        { title: 'Probabilistic Robotics', venue: 'Thrun, Burgard & Fox · MIT Press 2005', url: 'http://www.probabilistic-robotics.org/' }
+      ],
+      sources: [{ label: 'NVIDIA Isaac ROS', url: 'https://nvidia-isaac-ros.github.io/' }]
+    },
+    groot_dual: {
+      keyTech: ['System 2 + System 1 雙系統', '慢速語意規劃 (VLM)', '高頻即時反應避障', '通用人形基礎模型'],
+      summary: '概念視覺化 NVIDIA GR00T N1 如何透過慢速推理大腦與高頻反應小腦分工，在突發障礙下維持安全與任務連續。',
+      papers: [
+        { title: 'GR00T N1: An Open Foundation Model for Generalist Humanoid Robots', venue: 'NVIDIA GEAR Team · arXiv 2025', url: 'https://arxiv.org/abs/2503.14734' },
+        { title: 'HiRT: Enhancing Robot Control with Hierarchical Real-Time Transformers', venue: 'Zhang et al. · arXiv 2024', url: 'https://arxiv.org/abs/2409.02944' }
+      ],
+      sources: [{ label: 'NVIDIA Isaac-GR00T', url: 'https://github.com/NVIDIA/Isaac-GR00T' }]
+    },
+    gemini_live: {
+      keyTech: ['雙向即時語音與視覺', 'WebRTC Live Interactions', 'mode="immediate" 插話急停', '具身安全中斷控制'],
+      summary: '結合麥克風與視覺串流，體驗口語指揮機械臂與毫秒級 Barge-in 安全急停機制。',
+      papers: [
+        { title: 'Gemini Robotics: Bringing AI into the Physical World', venue: 'Gemini Robotics Team (Google DeepMind) · arXiv 2025', url: 'https://arxiv.org/abs/2503.20020' },
+        { title: 'Gemini Live API Technical Documentation (Full-Duplex Turn-Taking & Barge-In)', venue: 'Google AI Developer Docs', url: 'https://ai.google.dev/gemini-api/docs/live' }
+      ],
+      sources: [{ label: 'Google AI Studio — Live Interactions', url: 'https://aistudio.google.com/docs/interactions-overview' }]
+    },
+    genie4_world: {
+      keyTech: ['單張照片生成互動世界', 'world_setup 與鍵盤控制', '中途文字引導 (Steering)', '即時世界基礎模型'],
+      summary: '以單張環境照片建立可操控探索的 16:9 互動世界，體驗世界模型於環境預演與導航教學之應用。',
+      papers: [
+        { title: 'Genie: Generative Interactive Environments', venue: 'Bruce et al. (Google DeepMind) · ICML 2024', url: 'https://arxiv.org/abs/2402.15391' },
+        { title: 'Genie 2: A Large-Scale Foundation World Model', venue: 'Parker-Holder et al. (Google DeepMind) · 2024', url: 'https://deepmind.google/discover/blog/genie-2-a-large-scale-foundation-world-model/' }
+      ],
+      sources: [{ label: 'Google AI Studio — Genie 4', url: 'https://aistudio.google.com/docs/genie' }]
+    },
+    mujoco_workcell: {
+      keyTech: ['UR5e × Robotiq 2F-85', 'P0-01～P0-11 獨立物理驗收', '負例防假通關', '雙指實接觸與穩定檢核'],
+      summary: '透過三色工件分揀工作站規格，示範如何以獨立物理驗收器防止假通關、穿透與搬運掉落。',
+      papers: [
+        { title: 'MuJoCo: A Physics Engine for Model-Based Control', venue: 'Todorov, Erez & Tassa · IROS 2012', url: 'https://doi.org/10.1109/IROS.2012.6386109' },
+        { title: 'Applications and Extensions of Heuristic Learning in Robotics and Computer Vision', venue: 'Zeng & Long (Nanjing Univ.) · arXiv:2612.48653', url: 'https://arxiv.org/abs/2612.48653' }
+      ],
+      sources: [{ label: 'coolbeevip/mujoco-skills', url: 'https://github.com/coolbeevip/mujoco-skills' }, { label: 'MuJoCo Menagerie', url: 'https://github.com/google-deepmind/mujoco_menagerie' }]
+    },
+    microduck_sim2real: {
+      keyTech: ['Domain Randomization', 'Sim-to-Real MAE 量化', 'A/B/C/D 參數矩陣', 'CSV 實測疊加對照'],
+      summary: '免 GPU 離線回放 20 Hz 合成步態，結合原廠 Pollen Robotics 3D 模型比較摩擦、延遲、重力與策略差異。',
+      papers: [
+        { title: 'Sim-to-Real Transfer of Robotic Control with Dynamics Randomization', venue: 'Peng et al. · ICRA 2018', url: 'https://arxiv.org/abs/1710.06537' },
+        { title: 'Design and Control of a Bipedal Robotic Character', venue: 'Grandia et al. · ICRA 2024', url: 'https://arxiv.org/abs/2402.07855' }
+      ],
+      sources: [{ label: 'Isaac Lab — Train a Microduck', url: 'https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/train_microduck.html' }]
+    },
+    heuristic_learning: {
+      keyTech: ['Heuristic Learning 實證迭代', '觀測式等待 vs 固定等待', '10-Seed 配對與重播驗證', '消融實驗 (A/B/C)'],
+      summary: '收錄真實 MuJoCo 4.0.0 UR5e 10-Seed 配對實驗（20/20 Replay Verified，週期縮短 6.23%）與論文七大啟發法則。',
+      papers: [
+        { title: 'Applications and Extensions of Heuristic Learning: Joint Optimization and Incremental Module Replacement', venue: 'Zeng & Long (Nanjing Univ.) · arXiv:2612.48653', url: 'https://arxiv.org/abs/2612.48653' },
+        { title: 'MuJoCo: A Physics Engine for Model-Based Control', venue: 'Todorov, Erez & Tassa · IROS 2012', url: 'https://doi.org/10.1109/IROS.2012.6386109' }
+      ],
+      sources: [{ label: 'giogio444/heuristic-learning (MIT)', url: 'https://github.com/giogio444/heuristic-learning' }, { label: 'coolbeevip/mujoco-industrial-workcell', url: 'https://github.com/coolbeevip/mujoco-industrial-workcell' }]
+    },
+    robotics_timeline: {
+      keyTech: ['機器人發展里程碑', '1999 LEGO RCX 教育起點', 'ROS 與開源生態', 'Physical AI 基礎模型'],
+      summary: '串聯 1954 Unimate、1999 LEGO Mindstorms RCX 到 2026 Physical AI 基礎模型的技術演進脈絡。',
+      papers: [
+        { title: 'Springer Handbook of Robotics (2nd Ed.)', venue: 'Siciliano & Khatib (Eds.) · Springer 2016', url: 'https://doi.org/10.1007/978-3-319-32552-1' },
+        { title: 'Open X-Embodiment: Robotic Learning Datasets and RT-X Models', venue: 'Open X-Embodiment Collaboration · ICRA 2024', url: 'https://arxiv.org/abs/2310.08864' }
+      ],
+      sources: [{ label: 'CAVEDU 教育團隊', url: 'https://blog.cavedu.com/' }]
+    },
+    gripper_prompt: {
+      keyTech: ['Prompt-to-Parameter', 'URDF 參數 Diff 檢視', '閉迴路夾取重測', '人機協作硬體調參'],
+      summary: '以自然語言提示調整夾爪長度、指尖摩擦係數與夾持力，檢視參數檔 Diff 並重跑夾取驗證。',
+      papers: [
+        { title: 'Eureka: Human-Level Reward Design via Coding Large Language Models', venue: 'Ma et al. · ICLR 2024', url: 'https://arxiv.org/abs/2310.12931' },
+        { title: 'RoboGen: Unleashing Infinite Data for Automated Robot Learning via Generative Simulation', venue: 'Wang et al. · ICML 2024', url: 'https://arxiv.org/abs/2311.01455' }
+      ],
+      sources: [{ label: 'Isaac Sim Manipulator Workflow', url: 'https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/tutorial_manipulator_workflow.html' }]
+    },
+    rcx_easter_egg: {
+      keyTech: ['1999 LEGO Mindstorms RCX', 'Hitachi H8/300 MCU', 'NQC 循跡程式', '建構主義機器人教育'],
+      summary: '探索 1999 年 CAVEDU 踏入機器人教育的起點：黃色 RCX 積木主機、紅外線傳輸與光感測器循跡程式。',
+      papers: [
+        { title: 'Mindstorms: Children, Computers, and Powerful Ideas', venue: 'Seymour Papert · Basic Books 1980', url: 'https://dl.acm.org/doi/10.5555/1095592' },
+        { title: 'The LEGO MINDSTORMS Robotics Invention System', venue: 'Martin, Mikhak & Silverman (MIT Media Lab) · IEEE RAM 2000', url: 'https://doi.org/10.1109/100.848269' }
+      ],
+      sources: [{ label: 'CAVEDU 教育團隊', url: 'https://blog.cavedu.com/' }]
+    },
     home: {
       keyTech: ['Physical AI 具身智慧', '瀏覽器端即時物理模擬 (MuJoCo / Rapier / LBM)', 'VLA 與模仿學習', 'Sim-to-Real 數位分身'],
-      summary: 'CAVEDU Physical AI Playground 整合 50 個互動式物理與機器人實驗，涵蓋從基礎運動學、流體熱傳到 VLA、靈巧手、人形控制、世界模型與擬真力回饋的完整技術光譜。',
+      summary: 'CAVEDU Physical AI Playground 整合 56 個互動式物理與機器人實驗，涵蓋基礎運動學、流體熱傳、VLA、靈巧手、人形控制、世界模型、擬真力回饋與真實 MuJoCo 實證數據。',
       papers: [
         { title: 'MuJoCo: A physics engine for model-based control', venue: 'Todorov, Erez & Tassa · IROS 2012', url: 'https://doi.org/10.1109/IROS.2012.6386109' },
         { title: 'Cosmos World Foundation Model Platform for Physical AI', venue: 'NVIDIA · arXiv 2025', url: 'https://arxiv.org/abs/2501.03575' },
@@ -1143,16 +1318,27 @@
     '</div>';
 
   const ref = RESEARCH_REFS[id] || RESEARCH_REFS.home;
+  const apaText = ref.papers.map(p => `${p.venue}. ${p.title}. ${p.url}`).join('\n');
+  const bibText = ref.papers.map((p, i) => {
+    const k = `${id}_${i + 1}`;
+    return `@article{${k},\n  title={${p.title}},\n  note={${p.venue}},\n  url={${p.url}}\n}`;
+  }).join('\n\n');
   const researchHtml =
-    '<div class="tir-block">' +
-    '<div class="tir-heading">關鍵技術・代表論文・重要技術來源</div>' +
-    '<p class="tir-summary">' + esc(ref.summary) + '</p>' +
-    '<div class="tir-tags">' + ref.keyTech.map(t => '<span class="tir-tag">' + esc(t) + '</span>').join('') + '</div>' +
+    '<div class="tir-block" style="margin:0;padding:12px 14px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">' +
+      '<div class="tir-heading" style="margin:0;font-size:.95rem">關鍵技術・代表論文・技術來源</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button type="button" id="copyApaBtn" class="ghost" style="padding:3px 9px;font-size:11.5px">📋 複製 APA</button>' +
+        '<button type="button" id="copyBibBtn" class="ghost" style="padding:3px 9px;font-size:11.5px">📋 複製 BibTeX</button>' +
+      '</div>' +
+    '</div>' +
+    '<p class="tir-summary" style="margin-bottom:8px;font-size:.86rem">' + esc(ref.summary) + '</p>' +
+    '<div class="tir-tags" style="margin-bottom:10px">' + ref.keyTech.map(t => '<span class="tir-tag">' + esc(t) + '</span>').join('') + '</div>' +
     '<div class="tir-grid">' +
     '<div class="tir-card"><h4>代表論文 · Key Papers</h4><ul class="tir-list">' +
     ref.papers.map(p => '<li><a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer">' + esc(p.title) + '</a><span class="tir-venue">' + esc(p.venue) + '</span></li>').join('') +
     '</ul></div>' +
-    '<div class="tir-card"><h4>重要技術來源 · Official Sources</h4><ul class="tir-list">' +
+    '<div class="tir-card"><h4>技術來源 · Sources</h4><ul class="tir-list">' +
     ref.sources.map(s => '<li><a class="tir-src-link" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' + esc(s.label) + '</a></li>').join('') +
     '</ul></div>' +
     '</div>' +
@@ -1189,6 +1375,7 @@
     microduck_sim2real: { title: 'NVIDIA Jetson Orin Nano Super & 機器人開發套件', url: 'https://robotkingdom.com.tw/products/?q=Jetson+Orin', searchUrl: 'https://robotkingdom.com.tw/products/?q=伺服馬達', note: '將雙足步態策略與 Domain Randomization 概念延伸至 Jetson 邊緣運算與實體伺服控制。' },
     heuristic_learning: { title: 'SO-ARM101 AI 機械手臂實驗 PRO 套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '在桌面級機械臂驗證觀測式等待（關節誤差與速度門檻）相較固定延遲的週期節省。' },
     robotics_timeline: { title: 'CAVEDU 機器人教育實作套件專區', url: 'https://robotkingdom.com.tw/products/?q=ROS2', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '從經典教育機器人到現代 ROS 2 與 Physical AI 實體開發套件。' },
+    gripper_prompt: { title: 'WOWOROBO SO-ARM101 夾爪與機械手臂開發套件', url: 'https://robotkingdom.com.tw/product/woworobo-so-arm101-ai-arm-kit-pro-3d-assembly/', searchUrl: 'https://robotkingdom.com.tw/products/?q=夾爪', note: '搭配真實 3D 列印夾爪與防滑貼片，把 Prompt 調整的長度／摩擦參數落實到實體抓取。' },
     arm: { title: 'RK-MeArm / SO-ARM 開源教育機械手臂', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=MeArm', note: '適合課堂入門逆向運動學（IK）與多軸伺服馬達控制的實體手臂。' },
     hand: { title: 'AI 手勢控制機械手臂入門套件', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '用電腦攝影機與 MediaPipe 手勢遙操作真實桌面機械手臂。' },
     industrial_arms: { title: '高自由度工業與協作機械手臂選購專區', url: 'https://robotkingdom.com.tw/products/?q=機械手臂', searchUrl: 'https://robotkingdom.com.tw/products/?q=so-arm', note: '從教育型 6-DOF 機械臂進階至工業自動化手臂與夾爪周邊。' },
@@ -1374,37 +1561,6 @@
       '">' + esc(item.title.replace(/^Interactive Lab #\d+：/, '')) + '</a>';
   }).join('');
 
-  const topBanner = document.createElement('div');
-  topBanner.className = 'cavedu-info-banner';
-  topBanner.style.cssText = 'margin:10px 0 4px;padding:9px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:grid;gap:7px;font-size:12px;';
-  topBanner.innerHTML =
-    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">' +
-      '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + '">' + esc(em.badge) + '</strong>' +
-      '<span style="font-family:var(--font-mono);padding:2px 8px;border-radius:999px;background:var(--ti-pill-bg);border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);white-space:nowrap">' + starsTxt + ' ' + esc(diff.level) + ' · 約 ' + esc(diff.time) + '</span>' +
-      '<span style="color:var(--fg);opacity:.9">' + esc(em.limit) + '</span>' +
-      '<span id="cavedu-visit-pill" style="margin-left:auto;font-family:var(--font-mono);font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--ti-pill-bg);border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);white-space:nowrap">👁️ 瀏覽統計載入中…</span>' +
-    '</div>' +
-    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' +
-      '<span style="font-size:11.5px;font-weight:700;color:var(--ti-label);white-space:nowrap">🗺️ 建議學習路徑：</span>' + pathHtml +
-    '</div>' +
-    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' +
-      '<span style="font-size:11.5px;font-weight:700;color:var(--ti-label);white-space:nowrap">🧪 CAVEDU 四大實驗室：</span>' +
-      '<a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-accent-bg);color:var(--ti-accent-fg);border:1px solid var(--ti-accent-line);font-weight:700">Physical AI</a>' + '<a href="https://cavedunissin.github.io/cavedu-steam-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">STEAM</a>' + '<a href="https://cavedunissin.github.io/cavedu-ai-literacy-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">AI 素養</a>' + '<a href="https://cavedunissin.github.io/cavedu-maker-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">Maker</a>' + '' +
-    '</div>';
-  const mainEl = document.querySelector('main');
-  const firstBlock = mainEl?.firstElementChild;
-  if (mainEl && id !== 'home') {
-    const labGrid = mainEl.querySelector(':scope > .labgrid');
-    if (labGrid) {
-      labGrid.after(topBanner);
-    } else if (getComputedStyle(mainEl).display === 'grid') {
-      topBanner.style.margin = '10px 22px 0';
-      mainEl.before(topBanner);
-    } else if (firstBlock) {
-      firstBlock.after(topBanner);
-    }
-  }
-
   // Record cross-tab visited state into shared localStorage so index "已體驗" stays accurate
   let visitedCount = 0;
   try {
@@ -1417,21 +1573,60 @@
     visitedCount = arr.length;
   } catch {}
 
+  const rcxUnlocked = visitedCount >= 10;
+  const rcxPillHtml = rcxUnlocked
+    ? '<a href="' + prefix + 'rcx-easter-egg.html" style="font-family:var(--font-mono);padding:2px 8px;border-radius:999px;background:var(--ti-btn-bg);color:var(--ti-btn-fg);font-weight:700;text-decoration:none;white-space:nowrap">🧱 已解鎖 RCX 彩蛋 →</a>'
+    : '<a href="' + prefix + 'robotics-timeline.html" title="玩滿 10 個 Lab 解鎖 1999 LEGO RCX 特別頁" style="font-family:var(--font-mono);padding:2px 8px;border-radius:999px;background:var(--ti-pill-bg);border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);text-decoration:none;white-space:nowrap">🧱 RCX ' + visitedCount + '/10</a>';
+
+  // Restore ?p_<id>=<value> permalink params on load (teacher-shareable lab state)
+  try {
+    const sp = new URLSearchParams(location.search);
+    for (const [k, v] of sp.entries()) {
+      if (!k.startsWith('p_')) continue;
+      const target = document.getElementById(k.slice(2));
+      if (!target) continue;
+      if (target.type === 'checkbox') {
+        target.checked = v === '1' || v === 'true';
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        target.value = v;
+        target.dispatchEvent(new Event(target.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+      }
+    }
+  } catch {}
+
+  const buildPermalink = () => {
+    const u = new URL(location.href);
+    [...u.searchParams.keys()].forEach(k => { if (k.startsWith('p_')) u.searchParams.delete(k); });
+    document.querySelectorAll('main input[type="range"][id], main select[id]').forEach(ctrl => {
+      if (ctrl.id === 'seek' || ctrl.closest('#caseParams')) return;
+      u.searchParams.set('p_' + ctrl.id, ctrl.value);
+    });
+    return u.toString();
+  };
+
+  // Single ultra-compact meta bar (replaces stacked topBanner + rcxBar)
+  const topBanner = document.createElement('div');
+  topBanner.className = 'cavedu-info-banner';
+  topBanner.style.cssText = 'margin:8px 0 4px;padding:6px 12px;border-radius:10px;background:' + modeColors.bg + ';border:1px solid ' + modeColors.bd + ';display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:11.5px;';
+  topBanner.innerHTML =
+    '<strong style="font-family:var(--font-mono);color:' + modeColors.fg + '" title="' + esc(em.limit) + '">' + esc(em.badge) + '</strong>' +
+    '<span style="font-family:var(--font-mono);padding:2px 8px;border-radius:999px;background:var(--ti-pill-bg);border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);white-space:nowrap">' + starsTxt + ' ' + esc(diff.level) + ' · ' + esc(diff.time) + '</span>' +
+    rcxPillHtml +
+    '<button type="button" id="cavedu-permalink-btn" class="ghost" style="margin-left:auto;padding:2px 9px;font-size:11px;border-radius:999px;min-height:auto">🔗 分享目前參數</button>' +
+    '<span id="cavedu-visit-pill" style="font-family:var(--font-mono);font-size:11px;padding:2px 8px;border-radius:999px;background:var(--ti-pill-bg);border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);white-space:nowrap;display:none"></span>';
+  const mainEl = document.querySelector('main');
+  const firstBlock = mainEl?.firstElementChild;
   if (mainEl && id !== 'home') {
-    const unlocked = visitedCount >= 10;
-    const rcxBar = document.createElement('div');
-    rcxBar.className = 'cavedu-info-banner';
-    rcxBar.style.cssText = 'margin:6px 0 4px;padding:7px 12px;border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;' +
-      (unlocked
-        ? 'background:var(--ti-accent-bg);border:1px solid var(--ti-accent-line);color:var(--fg);'
-        : 'background:var(--ti-bg);border:1px solid var(--line);color:var(--fg);');
-    rcxBar.innerHTML = unlocked
-      ? '<span>🧱 <strong>已解鎖 10-Lab 大彩蛋！</strong>探索 CAVEDU 1999 年從 LEGO Mindstorms RCX 踏入機器人教育的起點</span>' +
-        '<span style="display:flex;gap:8px;flex-wrap:wrap"><a href="' + prefix + 'rcx-easter-egg.html" style="padding:3px 10px;border-radius:999px;background:var(--ti-btn-bg);color:var(--ti-btn-fg);font-weight:800;text-decoration:none">開啟 1999 RCX 彩蛋頁 →</a>' +
-        '<a href="' + prefix + 'robotics-timeline.html" style="padding:3px 10px;border-radius:999px;border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);text-decoration:none">📜 編年史</a></span>'
-      : '<span>🧱 <strong>CAVEDU 隱藏彩蛋進度：</strong>已探索 <strong style="color:var(--ti-accent-fg)">' + visitedCount + ' / 10</strong> 個 Lab（玩滿 10 個解鎖 1999 LEGO RCX 特別頁！）</span>' +
-        '<a href="' + prefix + 'robotics-timeline.html" style="padding:2px 9px;border-radius:999px;border:1px solid var(--ti-pill-line);color:var(--ti-pill-fg);text-decoration:none">📜 機器人編年史 →</a>';
-    topBanner.after(rcxBar);
+    const labGrid = mainEl.querySelector(':scope > .labgrid');
+    if (labGrid) {
+      labGrid.after(topBanner);
+    } else if (getComputedStyle(mainEl).display === 'grid') {
+      topBanner.style.margin = '8px 22px 0';
+      mainEl.before(topBanner);
+    } else if (firstBlock) {
+      firstBlock.after(topBanner);
+    }
   }
 
   // Real pageview counter via GoatCounter public counts (hidden until enabled)
@@ -1482,55 +1677,164 @@
     code: '// 核心控制與模擬迴路\nfunction step(state, dt) {\n  const action = controller(state);\n  return integratePhysics(state, action, dt);\n}'
   };
   const codeCardHtml =
-    '<div style="margin:12px 0;padding:11px 14px;border-radius:10px;background:var(--ti-bg);border:1px solid var(--line)">' +
-      '<div style="font-size:12px;font-weight:800;color:var(--ti-label);margin-bottom:4px">💡 關鍵技術一句話</div>' +
-      '<p style="margin:0 0 8px;color:var(--fg);font-size:13px;line-height:1.55">' + esc(kol.tech) + '</p>' +
-      '<div style="font-size:11.5px;font-weight:700;color:var(--ti-accent-fg);margin-bottom:4px">&lt;/&gt; 核心實作程式概念</div>' +
+    '<div style="margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--ti-bg);border:1px solid var(--line)">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">' +
+        '<div style="font-size:12px;font-weight:800;color:var(--ti-label)">💡 關鍵技術一句話</div>' +
+        '<span style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">JavaScript · ' + esc(m[id] || m.home) + '</span>' +
+      '</div>' +
+      '<p style="margin:0 0 6px;color:var(--fg);font-size:13px;line-height:1.5">' + esc(kol.tech) + '</p>' +
       '<pre style="margin:0;padding:8px 10px;border-radius:8px;background:var(--ti-code-bg);border:1px solid var(--line);color:var(--ti-code-fg);font-family:var(--font-mono);font-size:11.5px;overflow-x:auto;line-height:1.45"><code>' + esc(kol.code) + '</code></pre>' +
+      '<p style="margin:7px 0 0;font-size:11.5px;color:var(--muted)">ⓘ 模型邊界：' + esc(em.limit) + '</p>' +
     '</div>';
 
+  const sixLabsHtml =
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px">' +
+      '<span style="font-size:11.5px;font-weight:700;color:var(--ti-label);white-space:nowrap">🧪 CAVEDU 六大實驗室：</span>' +
+      '<a href="https://cavedunissin.github.io/cavedu-physical-ai-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-accent-bg);color:var(--ti-accent-fg);border:1px solid var(--ti-accent-line);font-weight:700">Physical AI</a>' +
+      '<a href="https://cavedunissin.github.io/cavedu-steam-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">STEAM</a>' +
+      '<a href="https://cavedunissin.github.io/cavedu-ai-literacy-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">AI 素養</a>' +
+      '<a href="https://cavedunissin.github.io/cavedu-maker-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">Maker</a>' +
+      '<a href="https://cavedunissin.github.io/cavedu-ai-game-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">AI Game</a>' +
+      '<a href="https://cavedunissin.github.io/cavedu-music-playground/" style="padding:2px 9px;border-radius:999px;font-size:11.5px;text-decoration:none;background:var(--ti-pill-bg);color:var(--ti-pill-fg);border:1px solid var(--ti-pill-line)">Music</a>' +
+    '</div>';
+
+  const portfolioHtml =
+    '<div class="tir-card" style="margin-top:8px">' +
+      '<h4 style="margin:0 0 8px">📄 學習歷程實驗報告（A4 列印 / PDF · 含畫面截圖、參數與論文引用）</h4>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px">' +
+        '<input id="pf-student" type="text" placeholder="姓名／班級／學號（選填）" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg-elevated);color:var(--fg);font:inherit;font-size:12.5px">' +
+        '<input id="pf-note" type="text" maxlength="120" placeholder="一句實驗觀察與發現（≤120 字）" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg-elevated);color:var(--fg);font:inherit;font-size:12.5px">' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" id="pf-export-btn" class="secondary" style="padding:5px 12px;font-size:12px">📄 匯出學習歷程報告（PDF）</button>' +
+        '<button type="button" id="pf-link-btn" class="ghost" style="padding:5px 12px;font-size:12px">🔗 複製目前參數派課連結</button>' +
+      '</div>' +
+    '</div>';
+
+  // Unified 4-Tab Knowledge Dock (replaces stacked sections & duplicate execBadgeHtml!)
+  if (!document.getElementById('knowledge-dock-css')) {
+    const kd = document.createElement('style');
+    kd.id = 'knowledge-dock-css';
+    kd.textContent =
+      '.kd-wrap{margin:10px 0 18px;padding:12px 14px;border-radius:14px;background:var(--ti-bg);border:1px solid var(--line);}' +
+      '.kd-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:4px;border-radius:10px;background:var(--ti-pill-bg);border:1px solid var(--line);}' +
+      '.kd-tab{padding:6px 12px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;}' +
+      '.kd-tab:hover{color:var(--fg);}' +
+      '.kd-tab.is-active{background:var(--ti-btn-bg);color:var(--ti-btn-fg);}' +
+      '.kd-panel[hidden]{display:none !important;}';
+    document.head.append(kd);
+  }
+
   const info = document.createElement('section');
-  info.className = 'tech-info-panel';
+  info.className = 'tech-info-panel kd-wrap';
   if (mainEl && getComputedStyle(mainEl).display === 'grid') {
     info.style.gridColumn = '1 / -1';
   }
   info.innerHTML =
-    '<h3>技術與模組套件</h3>' +
-    execBadgeHtml +
-    codeCardHtml +
-    '<p>JavaScript · ' + esc(m[id] || m.home) + '</p>' +
-    rkHtml +
-    nextSectionHtml +
-    researchHtml +
-    '<div class="tir-card" style="margin:14px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">' +
-      '<div><strong style="color:var(--ti-accent-fg);font-size:.9rem">GitBook 講義互動內嵌（?embed=1）</strong><div style="font-size:.8rem;color:var(--muted);margin-top:2px">一鍵嵌入到 CAVEDU GitBook 教材，自動隱藏頁首並保留完整 3D 模擬與控制台。</div></div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
-        '<button type="button" id="copyGitbookUrl" class="secondary">📋 複製 GitBook 嵌入網址</button>' +
-        '<button type="button" id="copyGitbookIframe" class="ghost">&lt;/&gt; 複製 iframe</button>' +
-        '<a class="btn ghost" href="https://cavedu.gitbook.io/cavedu" target="_blank" rel="noopener noreferrer">CAVEDU GitBook 講義庫 ↗</a>' +
-      '</div>' +
+    '<div class="kd-tabs" role="tablist" aria-label="知識塢分頁">' +
+      '<button type="button" class="kd-tab is-active" data-kd="paper" role="tab" aria-selected="true">📄 論文與原理</button>' +
+      '<button type="button" class="kd-tab" data-kd="mission" role="tab" aria-selected="false">🎯 案例與學習歷程</button>' +
+      '<button type="button" class="kd-tab" data-kd="path" role="tab" aria-selected="false">🧭 學習路徑與下一步</button>' +
+      '<button type="button" class="kd-tab" data-kd="kit" role="tab" aria-selected="false">🛠️ 套件與教材嵌入</button>' +
     '</div>' +
-    '<p>本實驗為 CAVEDU Physical AI Playground 教育與技術展示用途，模擬結果僅供概念驗證與學習參考，不應直接作為正式工程設計、安全評估或商業決策依據。</p>' +
-    '<p><a href="https://cavedu.gitbook.io/cavedu" target="_blank" rel="noopener">CAVEDU GitBook 講義</a> · ' +
-    '<a href="https://blog.cavedu.com/" target="_blank" rel="noopener">CAVEDU 技術文章</a> · ' +
-    '<a href="https://threejs.org/docs/" target="_blank" rel="noopener">Three.js 文件</a> · ' +
-    '<a href="https://developer.mozilla.org/" target="_blank" rel="noopener">Web API 文件</a></p>';
+    '<div class="kd-panel" data-kd-panel="paper">' + codeCardHtml + researchHtml + '</div>' +
+    '<div class="kd-panel" data-kd-panel="mission" hidden id="kd-mission-slot">' + portfolioHtml + '</div>' +
+    '<div class="kd-panel" data-kd-panel="path" hidden>' +
+      '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px">' +
+        '<span style="font-size:12px;font-weight:700;color:var(--ti-label);white-space:nowrap">🗺️ 建議學習路徑：</span>' + pathHtml +
+      '</div>' +
+      nextSectionHtml.replace('class="tir-next-wrap"', 'class="tir-next-wrap" style="margin:0;padding:12px 14px"') +
+      sixLabsHtml +
+    '</div>' +
+    '<div class="kd-panel" data-kd-panel="kit" hidden>' +
+      rkHtml.replace('margin:14px 0;', 'margin:0 0 10px;') +
+      '<div class="tir-card" style="margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">' +
+        '<div><strong style="color:var(--ti-accent-fg);font-size:.9rem">GitBook 講義互動內嵌（?embed=1）</strong><div style="font-size:.8rem;color:var(--muted);margin-top:2px">自動隱藏頁首並保留完整模擬與控制台。</div></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+          '<button type="button" id="copyGitbookUrl" class="secondary">📋 複製嵌入網址</button>' +
+          '<button type="button" id="copyGitbookIframe" class="ghost">&lt;/&gt; 複製 iframe</button>' +
+          '<a class="btn ghost" href="https://cavedu.gitbook.io/cavedu" target="_blank" rel="noopener noreferrer">GitBook ↗</a>' +
+        '</div>' +
+      '</div>' +
+      '<p style="margin:0;font-size:.8rem;color:var(--muted)">本實驗為 CAVEDU Physical AI Playground 教育原型，模擬數值僅供學習參考。<a href="https://cavedu.gitbook.io/cavedu" target="_blank" rel="noopener">GitBook</a> · <a href="https://blog.cavedu.com/" target="_blank" rel="noopener">部落格</a> · <a href="https://threejs.org/docs/" target="_blank" rel="noopener">Three.js</a> · <a href="https://developer.mozilla.org/" target="_blank" rel="noopener">MDN</a></p>' +
+    '</div>';
   (document.querySelector('main') || document.body).append(info);
 
-  const wireCopy = (btnId, text, okMsg) => {
+  // Move random-case card cleanly into Tab 2 right above the portfolio exporter
+  const missionSlot = info.querySelector('#kd-mission-slot');
+  if (missionSlot && section.firstElementChild) {
+    missionSlot.prepend(section.firstElementChild);
+  }
+  section.remove();
+
+  // Tab switching logic
+  info.querySelectorAll('.kd-tab').forEach(tb => {
+    tb.addEventListener('click', () => {
+      const k = tb.dataset.kd;
+      info.querySelectorAll('.kd-tab').forEach(b => {
+        const active = b === tb;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      info.querySelectorAll('.kd-panel').forEach(p => { p.hidden = p.dataset.kdPanel !== k; });
+    });
+  });
+
+  // One-click A4 Print-to-PDF Portfolio Report
+  const pfBtn = info.querySelector('#pf-export-btn');
+  if (pfBtn) {
+    pfBtn.addEventListener('click', () => {
+      const student = (info.querySelector('#pf-student')?.value || '').trim() || '（未填寫）';
+      const note = (info.querySelector('#pf-note')?.value || '').trim() || '（請於報告補充實驗觀察與結論）';
+      let snap = '';
+      try {
+        const cv = document.querySelector('main canvas');
+        if (cv) snap = cv.toDataURL('image/png');
+      } catch {}
+      const paramsList = [];
+      document.querySelectorAll('main input[type="range"][id], main select[id]').forEach(ctrl => {
+        if (ctrl.id === 'seek' || ctrl.closest('#caseParams')) return;
+        const lbl = document.querySelector('label[for="' + ctrl.id + '"]')?.childNodes?.[0]?.textContent?.trim() || ctrl.id;
+        paramsList.push(`<li><b>${esc(lbl)}</b>：${esc(ctrl.value)}</li>`);
+      });
+      const papersHtml = ref.papers.map(p => `<li>${esc(p.title)} (${esc(p.venue)}) — ${esc(p.url)}</li>`).join('');
+      const win = window.open('', '_blank', 'width=860,height=1000');
+      if (!win) return;
+      win.document.write(
+        `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${esc(title)} — 學習歷程報告</title>` +
+        `<style>body{font-family:system-ui,'Noto Sans TC',sans-serif;max-width:760px;margin:24px auto;color:#0f172a;line-height:1.55}h1{font-size:20px;margin:0 0 6px}img{max-width:100%;max-height:300px;border:1px solid #cbd5e1;border-radius:8px;display:block;margin:10px 0}ul{margin:6px 0;padding-left:20px}small{color:#64748b}@media print{button{display:none}}</style></head><body>` +
+        `<button onclick="window.print()" style="float:right;padding:6px 14px;cursor:pointer">🖨️ 列印 / 存成 PDF</button>` +
+        `<h1>CAVEDU Physical AI 學習歷程實驗報告</h1><small>${esc(title)} · 產生時間：${new Date().toLocaleString('zh-TW')} · 實作等級：${esc(em.badge)}</small>` +
+        `<p><strong>學生／學號：</strong>${esc(student)}　｜　<strong>實驗觀察：</strong>${esc(note)}</p>` +
+        (snap ? `<img src="${snap}" alt="實驗畫面快照">` : '') +
+        `<h3>當下參數快照</h3><ul>${paramsList.join('') || '<li>預設參數</li>'}</ul>` +
+        `<h3>參考論文引用</h3><ul>${papersHtml}</ul>` +
+        `<p><small>驗證網址：${esc(buildPermalink())}</small></p></body></html>`
+      );
+      win.document.close();
+    });
+  }
+
+  const wireCopy = (btnId, textOrFn, okMsg) => {
     const btn = document.getElementById(btnId);
     if (!btn) return;
     btn.addEventListener('click', async () => {
       const orig = btn.textContent;
+      const text = typeof textOrFn === 'function' ? textOrFn() : textOrFn;
       try {
         await navigator.clipboard.writeText(text);
         btn.textContent = okMsg;
       } catch {
-        btn.textContent = '請手動複製網址';
+        btn.textContent = '請手動複製';
       }
       setTimeout(() => { btn.textContent = orig; }, 1600);
     });
   };
   wireCopy('copyGitbookUrl', embedUrl, '✓ 已複製嵌入網址');
   wireCopy('copyGitbookIframe', embedIframe, '✓ 已複製 iframe');
+  wireCopy('copyApaBtn', apaText, '✓ 已複製 APA');
+  wireCopy('copyBibBtn', bibText, '✓ 已複製 BibTeX');
+  wireCopy('cavedu-permalink-btn', buildPermalink, '✓ 已複製連結');
+  wireCopy('pf-link-btn', buildPermalink, '✓ 已複製派課連結');
+  if (typeof draw === 'function') draw(false);
 })();
