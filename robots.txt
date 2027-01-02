@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cavedunissin.github.io/cavedu-physical-ai-playground/sitemap.xml

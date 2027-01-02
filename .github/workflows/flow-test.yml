@@ -11,6 +11,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/flow.cjs
+      - run: node scripts/verify-catalog-integrity.mjs
       - run: node --check catalog.js
       - run: node --check landing.js
       - run: node --check labs.js
@@ -59,6 +60,7 @@ jobs:
       - run: node --input-type=module --check < live-vlm.js
       - run: node --input-type=module --check < vss-agent.js
       - run: node --input-type=module --check < jetson-edge-loop.js
+      - run: node --input-type=module --check < gripper-prompt.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:

@@ -21,7 +21,11 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p public
-          cp *.html *.js *.css *.png public/
+          cp *.html *.js *.css *.png *.svg *.xml *.txt public/ 2>/dev/null || cp *.html *.js *.css *.png public/
+          if [ -f favicon.svg ]; then cp favicon.svg public/; fi
+          if [ -f robots.txt ]; then cp robots.txt public/; fi
+          if [ -f sitemap.xml ]; then cp sitemap.xml public/; fi
+          if [ -f manifest.webmanifest ]; then cp manifest.webmanifest public/; fi
           if [ -d engineering ]; then cp -r engineering public/; fi
           if [ -d models ]; then cp -r models public/; fi
           if [ -d thumbs ]; then cp -r thumbs public/; fi
